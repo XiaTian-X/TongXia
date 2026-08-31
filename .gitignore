@@ -1,1 +1,4 @@
+__pycache__/
+*.pyc
 .pair/.last-test.log
+.pair/whoami
