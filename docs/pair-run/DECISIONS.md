@@ -1001,3 +1001,15 @@
   逐项只取拒绝理由的头一行、去掉 `拒绝认领 —— ` 前缀与行尾冒号,一行输出,满足 `drive.py` 取最后一行的约定。
 - 已否决: 在 `whose-turn` 里另拼一句类型非法的理由 —— 会和 `claim` 漂移;任一项被拦就停 —— 能认领的项还在时停下,会白叫一次人类;只在归属 tester 时判 —— dev 重跑校验解不开认领闸。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `tests/conformance/test_v1_unclaimable_stop.py`, `tests/conformance/mutation_check.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/troubleshooting.md`, `docs/improvements.md`
+## SETUP — 第五十三轮不开工作项,只核对路线图状态并修正 protocol-spec §3.3 一处措辞,经自审后人类批准(2026-11-12)
+
+- 理由: 编号开放条目只剩 60、61,都按设计在等数据(待澄清标记只跑过一轮,W83 的契约里一处都没有;严重度不排期)。
+  路线图余项核对下来,有三条的状态已经过时,会误导下一次挑工作项:
+  P1-3 要的书面形状、对方表态、人类落笔,已由提案 + sign + ratify(W67–W68)与纯追加分级(W70)兑现,改标"已被取代";
+  P1-10 的前提"回合大多烧在维护性改动上"被 `report` 否定(交接 436 次,协议开销 2 次),改标"暂不做"并写重开条件;
+  P1-12 的"三项没做"里第 2、3 项已由 W80、W55 解决,只剩 ① 可导航。
+  顺带改掉 W83 review-test 留下的一处文字:§3.3 新段"类型合法及之后几条"字面上把篡改与副本两条圈了进去,改成直接列出工作项级那几条。
+  改动是纯文字,由人类授权直接提交,不走 `handoff`;PLAN 与契约不动,`verify-setup` 不必重跑。
+- 已否决: 硬开一个工作项承载这些文字 —— 没有红绿可验,凭空多出四个回合;现在做 P1-10 —— 数据不支持它的前提;
+  做 P1-12 ① —— `.py` 在 GitHub 上没有符号锚这个难点没解,价值低;提前做开放条目 60 —— 还没有标记的使用数据。
+- 影响路径: `docs/improvements.md`, `docs/protocol-spec.md`, `docs/pair-run/DECISIONS.md`
