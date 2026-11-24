@@ -1100,3 +1100,55 @@ dev 补记里的读法我同意,另补几条我写断言时的读法,以及我**
   - 契约写了"判在现有四种 `stop` 之后",我只为这一种写断言,其余三种不逐一造。
 - **不写断言**:`status` 在 idle 时的输出;推荐认领哪一项;PLAN 一个工作项都没有时的输出。
   - 契约不做 `ENFORCEMENTS`,我不断言注册表里有没有它。
+
+## 补记(第五十五轮 W84、W85 立项之后重跑)
+
+起草人是 dev(立项时代笔),这份是非起草方的审查。两节新契约都读过,没有发现需要改契约才能写断言的缺陷;有一处措辞上的张力,写在 W84 末尾,我按判据读。
+
+### refactor 的异议(W84)
+
+判据能写断言:交接的退出码、`state.json` 的 `phase`、`changes_count`、代办的 `status` / `carried`、`status` 命令的输出,都可观测。
+
+- **场景怎么造**:harness 的测试命令是"`tests/` 下每个文件在 `src/` 下有同名文件"。
+  - 人类先提交 `tests/W1`、`src/W1` 与一个 refactor 项 R1(保护测试 `tests`)。
+  - dev "改名"= 删 `src/W1`、加 `src/W1_new`,于是红。
+  - tester "按异议改测试"= 删 `tests/W1`、加 `tests/W1_new`,于是绿。
+- **考古记录**:用例在 dev 交接前都先写好 `R1.md` 考古记录。契约没说异议那一回合要不要考古记录,我不写断言。
+- **异议**:
+  - 成功后 `phase == "spec"`。
+  - 带代办时 `changes_count` 不变、代办 `carried` 为真;不带代办时加 1。
+  - 没写 `R1-dispute.md` 拒绝,阶段不变。
+- **spec 回合**:
+  - 红着、绿着交接都成功,之后 `phase == "impl"`。
+  - 一个测试路径都不改(只写散文)拒绝。
+  - 代办开着时交接拒绝;`fulfill` 之后照常交接。
+  - tester `decline` 被带过的代办,计数补加 1。
+- **之后的 impl**:GREEN 加考古记录交接 → `review-impl`;红着交接照旧拒绝。
+- **`status` 简报**(refactor 的 spec 回合、tester 跑):
+  - 含"异议"与 `R1-dispute.md`。
+  - 不含"必须是 RED",也不含"按 … 的接口签名写测试"里的"接口签名"。
+- **不变的**:
+  - feature 的 impl 异议照旧回 spec。
+  - feature 刚认领的 spec 绿着交接照旧拒绝(要求 RED)。
+  - refactor 认领起点照旧是 impl;review-impl 的 `changes` 照旧回 impl。
+- **不写断言**:
+  - `--renamed` 在 refactor spec 照常可用:要造 junit 报告与基线,契约判据没列。
+  - `--test-gap` 照旧不行:refactor 的 review-impl 本来就不收。
+  - 打回到第 3 次撞死锁闸:与 feature 同一份计数,不另造。
+- **张力**:简报说 tester 可以"按异议改测试**或**在评审目录写明为什么不改",而表格与判据说 spec 回合"必须改动测试路径(现有检查)""一个测试都不改 → 拒绝"。
+  - 两者合起来的读法是:不同意也得至少动一个测试路径下的文件,只写散文交不了接。
+  - 这与 feature 打回后的修正回合一样(那条检查的拒绝文案里也有"写进评审目录"的说法)。
+  - 我按判据写"只写散文 → 拒绝",不为"写明不改即可交接"写断言。要不要让"不同意"有一条不动测试的出路,是以后的事,不在本项。
+
+### 提案目录在样板与孤儿判定里落全(W85)
+
+- **样板配置**:
+  - 在空目录里真的跑一次 `init`,读它写出的 `.pair/config.json` 的键。
+  - 断言 `examples/demo-project/.pair/config.json` 的键是它的超集,`proposal_paths == ["docs/proposals"]`。
+  - 不比取值。
+- **孤儿**:
+  - 用 harness 仓库,配置里 `proposal_paths` 设成 `["docs/proposals"]`。
+  - 提交 `docs/proposals/P1.md` 与一个谁都不拥有的 `lib/helper`,跑 `verify-setup`。
+  - 断言输出里提到 `lib/helper`,不提到 `docs/proposals/P1.md`。
+  - 再加一条对照:同一份文件,配置里不设 `proposal_paths` 时,它被报成孤儿。这样"不提到"不是因为孤儿判定压根没跑到它。
+- **不写断言**:孤儿警告的措辞、条目顺序。
