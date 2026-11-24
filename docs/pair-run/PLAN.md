@@ -1096,3 +1096,25 @@
     ④只读、退出码 0、一行、以 `stop ` 开头;
     ⑤`command-reference.md`(§6.6 的 `stop` 理由)、`protocol-spec.md`(§3.3)、`troubleshooting.md` 跟上;开放条目 62 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 每个待办项都认领不了时停下
+
+### 第五十五轮:refactor 能提异议,提案目录在样板与孤儿判定里落全(开放条目 63、64、65)
+
+> 第五十四轮独立运行暴露:`[refactor]` 改了保护测试直接引用的名字时,协议没有出路 —— impl 要求 GREEN 交不了接,流程里又没有 impl 打回这一步,
+> 而 `rules.md` 代办一节说的"先 request,再 handoff changes"对 refactor 不成立。同一次运行还发现样板配置缺 `proposal_paths`、提案被报成孤儿。
+> 后两处改的是 `pair.py` 与样板,合成一个 `[bug]` 项走红绿与评审,不在开轮时直接改。规划经 dev 自审后人类批准(2026-11-24),授权 dev 代笔立项。
+
+- [ ] **W84** [feature] — refactor 的 impl 能提异议:去 spec 由 tester 改测试,再回 impl
+  - **来源**:开放条目 63(第五十四轮独立运行)
+  - 验收标准:①refactor 的 impl 阶段 `handoff changes` 是异议,与 feature 同一套检查(异议文件三小节、豁免红绿、带着自己发出且开着的代办不计数、到 3 次撞死锁闸),成功后进 spec、归 tester;
+    ②refactor 的 spec 回合:发给它的代办先办、必须改动测试路径(现有检查),不判红绿;交接后进 impl、归 dev;
+    ③之后的 impl 照旧要求 GREEN 与考古记录,普通交接进 review-impl;refactor 的认领起点、普通 impl 交接、review-impl 的两种裁决都不变,feature 流程不变;
+    ④`status` 在 refactor 的 spec 回合给专门的简报:是 dev 对保护测试提了异议,先读异议文件与发给你的代办,本回合不判红绿;
+    ⑤`rules.md`(refactor 一节、代办一节)、`SKILL.md` 类型表、`protocol-spec.md` 与 `architecture.md` 的流程表跟上;开放条目 63 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → refactor 的异议
+
+- [ ] **W85** [bug] — 样板配置带上 `init` 写的全部键,孤儿判定排除提案目录
+  - **来源**:开放条目 64、65(第五十四轮独立运行)
+  - 验收标准:①`examples/demo-project/.pair/config.json` 的键包含 `init` 写入配置的全部键,`proposal_paths` 是 `["docs/proposals"]`;
+    ②`verify-setup` 的孤儿判定不把命中 `proposal_paths` 的已跟踪文件算作孤儿,真正的孤儿照旧报;
+    ③开放条目 64、65 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 提案目录在样板与孤儿判定里落全

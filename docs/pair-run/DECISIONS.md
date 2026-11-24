@@ -1025,3 +1025,12 @@
 - 已否决: 现在做 60 或 61 —— 数据不支持;照旧重跑 W1–W4 —— 碰不到第二十轮之后新加的机制;
   继续从路线图挑工作项 —— 余项的前提都不成立或价值低(第五十三轮已核对)。
 - 影响路径: `docs/improvements.md`, `docs/pair-run/DECISIONS.md`
+
+## SETUP — 第五十五轮做开放条目 63 与 64、65:refactor 的 impl 能提异议,样板配置与孤儿判定补上提案目录,规划经自审后人类批准(2026-11-24)
+
+- 理由: 第五十四轮独立运行里 refactor 改了保护测试引用的名字就无路可走:impl 要求 GREEN,流程里没有 impl 打回,`rules.md` 说的"先 request 再 handoff changes"对 refactor 不成立。
+  改名是最常见的重构,所以给 refactor 加和 feature 一样的异议出路:impl 的 changes 去 spec 由 tester 改测试,再回 impl。spec 不判红绿,因为 dev 的改动已经提交,tester 不同意时套件是红的。
+  64、65 主题相同(提案目录没落全),改的是 `pair.py` 与样板,合成一个 `[bug]` 项走红绿与评审,不在开轮时直接提交。
+- 已否决: 认领时预判保护测试引用了要删的名字 —— 要静态分析,判不准;refactor 加 review-test 阶段 —— tester 改的测试 dev 在下一个 impl 回合看得到,削弱了可以再提异议;
+  refactor 的 spec 要求 GREEN —— tester 拒绝代办时会被卡死;开轮时直接改 `pair.py` 修 65 —— 绕过红绿与评审。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
