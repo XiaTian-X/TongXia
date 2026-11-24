@@ -1988,7 +1988,9 @@ checklist 要求条目带可追溯标记(`[Gap]`、`[Ambiguity]`、`[Conflict]`�
 `drive.py` 连续两回合没有进展会自己停下,不会死循环;只是这种状态随着认领闸变多会更常见。方向:idle 且每个未完成项都过不了认领检查时,输出 `stop` 并点名原因。不排期。
 
 
-### 63. `[refactor]` 改了保护测试直接引用的名字,协议没有出路
+### 63. `[refactor]` 改了保护测试直接引用的名字,协议没有出路  ✅ 已解决(第五十五轮 W84)
+
+> 2026-11-24:第五十五轮 W84 落地。refactor 的 impl 也能提异议,进 spec 由 tester 办代办、改测试(不判红绿),交接回 impl;计数规则与 feature 的异议相同。`rules.md` 两处说法跟上。
 
 第五十四轮独立运行:W3 要把 `_to_cents` 改名、不留别名,而老用例导入的正是旧名。dev 在开工前审查里用克隆演练了三条路,都走不通:
 只改名则测试红、refactor 的 impl 要求绿;`request` 后 `handoff changes` 被拒,因为 `FLOWS["refactor"]` 没有 impl 打回这一步;

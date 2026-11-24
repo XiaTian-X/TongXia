@@ -268,6 +268,11 @@ PLAN 里 `- [ ] **W1** [类型] — 标题` 的类型标记不是装饰,它换�
 
 跳过 spec,只有 impl → review-impl。全程 GREEN。dev 重构,tester 评审。
 
+**例外是异议。** 重构要改的名字正被保护测试引用时(改名是最常见的重构),只改名测试就红,而 impl 要求 GREEN。
+这时和 feature 一样:先对测试路径 `request`,再写 `<ID>-dispute.md` 三小节、`handoff changes`。
+工作项进 spec 归 tester:先办代办,按异议改测试(认为测试没错也要落到测试文件上,理由写进评审目录),
+这个回合不判红绿;交接后回到 impl,dev 照旧交 GREEN 与考古记录,再进 review-impl。计数规则与 feature 的异议相同。
+
 **PLAN 里必须声明保护它的测试**,`claim` 会查路径存在且属于 tester:
 
 ```markdown
@@ -324,7 +329,7 @@ pair.py request --path <对方路径> "<改什么,含具体的值>" --reason "<�
 
 - 不交出回合,不计入打回次数;只在自己回合的 spec / impl 用,评审阶段只读、有问题走 `handoff changes`。
 - 对方在自己的回合里**自己动手改**,然后 `fulfill R<n>`;认为不该改就 `decline R<n> "理由"`。脚本不会替谁改文件。
-- dev 在 impl 被 tester 路径挡住、测试红着交不了接时:先 `request`,再照常写异议并 `handoff changes`。
+- dev 在 impl 被 tester 路径挡住、测试红着交不了接时:先 `request`,再照常写异议并 `handoff changes`。`[refactor]` 也一样(W84)。
   带着开着的代办,这次异议不计数;tester decline 其中一条,补计一次。
 - 发给你的代办,交接之前必须先 fulfill 或 decline;完成工作项时不能有开着的代办。
 
