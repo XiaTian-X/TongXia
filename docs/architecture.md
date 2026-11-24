@@ -127,10 +127,10 @@ agent 被人类唤醒
 |---|---|---|---|
 | `feature` / `bug` | spec | spec→impl→review-impl→review-test→DONE | spec=RED,其余=GREEN |
 | `cover` | spec | spec→review-test→DONE | 全程 GREEN,spec 必须真的写了测试 |
-| `refactor` | impl | impl→review-impl→DONE | 全程 GREEN,impl 必须交考古记录 |
+| `refactor` | impl | impl→review-impl→DONE;异议 impl→spec→impl | GREEN,异议后的 spec 不判;impl 必须交考古记录 |
 
 打回:`review-impl changes` → impl;`review-test changes` → spec;
-`impl changes`(异议)→ spec。异议路径**豁免红绿检查**。
+`impl changes`(异议)→ spec,refactor 也有这条边(W84),它的 spec 交接回 impl。异议路径**豁免红绿检查**。
 `review-test changes` 之后的 spec 回合若 GREEN 且契约自实现被审过之后没变,直接回 review-test。
 
 ## 强制力分布

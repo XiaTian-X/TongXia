@@ -105,7 +105,7 @@ dev 写 `authenticate() -> Session`,两边各自都"对",合起来是废的。
 |---|---|---|
 | `feature` / `bug` | spec → impl → review-impl → review-test | spec 必须 RED,impl 必须 GREEN |
 | `cover`(补测试) | spec → review-test | 全程 GREEN,必须新增测试 + 交出特征测试记录 |
-| `refactor`(重构) | impl → review-impl | 全程 GREEN,PLAN 里必须声明 `保护测试` |
+| `refactor`(重构) | impl → review-impl(异议时 impl → spec → impl) | 全程 GREEN,PLAN 里必须声明 `保护测试`;异议后的 spec 不判红绿 |
 
 ```
 spec (tester)  →  impl (dev)  →  review-impl (tester)  →  review-test (dev)

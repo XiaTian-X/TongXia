@@ -70,7 +70,7 @@
 | `feature` | `spec` | spec→impl→review-impl→review-test→DONE | spec=**RED**,其余=**GREEN** | — |
 | `bug` | 同 `feature` | 同 `feature` | 同 `feature` | — |
 | `cover` | `spec` | spec→review-test→DONE | 全程 **GREEN** | spec 回合**必须**新增或修改测试文件 |
-| `refactor` | `impl` | impl→review-impl→DONE | 全程 **GREEN** | impl 回合**必须**交出考古记录 |
+| `refactor` | `impl` | impl→review-impl→DONE | **GREEN**;异议后的 spec 不判 | impl 回合**必须**交出考古记录 |
 
 打回边:
 
@@ -79,6 +79,8 @@
 | `review-impl` | `changes` | `impl` |
 | `review-test` | `changes` | `spec` |
 | `impl` | `changes`(异议) | `spec` |
+
+`refactor` 也有 `impl` 的异议边(W84),它的 spec 只能经异议到达,普通交接回 `impl`,不判红绿。
 
 不在表内的 `(阶段, 裁决)` 组合被拒绝,提示"状态可能已损坏"。
 
