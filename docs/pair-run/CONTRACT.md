@@ -2755,3 +2755,54 @@ clarify 的问答改造(开放条目 60)、评审严重度(开放条目 61);扫�
 
 **不做** PLAN 一个工作项都没有(`verify-setup` 已判失败);`status` 在 idle 时也列出被拦的项(认领被拒时文案已说清,驱动器只认 `whose-turn`);
 推荐认领哪一项(顺序是 tester 的事);角色级检查进这道判断;每项理由的截断(只取头一行)。不进 `ENFORCEMENTS`:这是调度,不是强制点。
+
+## refactor 的异议
+
+- 依据: 人类定稿
+
+**背景** 第五十四轮独立运行:W3 要把 `_to_cents` 改名、不留别名,而保护测试导入的正是旧名。只改名则测试红,refactor 的 impl 要求 GREEN,交不了接;
+`request` 之后 `handoff changes` 被拒,因为 refactor 的流程里没有 impl 打回这一步;留别名转绿,tester 到 review-impl 改测试判越界,refactor 也不能带 `--test-gap`。
+改名是最常见的重构,dev 被保护测试挡住时要有和 feature 一样的出路。
+
+**行为** refactor 的流程加两条边:`impl` 的 `changes` → `spec`,`spec` 的普通交接 → `impl`。其余不变。
+
+| 时刻 | 行为 |
+|---|---|
+| refactor 的 impl,`handoff changes "…"` | 异议,与 feature 的异议同一套检查:必须写 `<ID>-dispute.md` 三小节;这一回合豁免红绿;带着自己发出且开着的代办不计数(tester decline 其中一条补计);计到 3 次撞死锁闸。成功后阶段 `spec`、归 tester |
+| refactor 的 spec(只能经异议到达) | 只能写 tester 路径与散文;发给它的代办要先办;必须改动测试路径(打回后修正回合的现有检查);**不判红绿**;`--renamed` 照常可用,`--test-gap` 照旧不行 |
+| refactor 的 spec 普通交接 | 阶段 `impl`、归 dev |
+| 之后的 impl | 照旧要求 GREEN 与考古记录;普通交接进 `review-impl` |
+
+- 不判红绿的理由:dev 的改动在异议那一回合已经提交,tester 若认为测试没错、不按异议改,套件就是红的,要求 GREEN 会把它卡死;要求 RED 也没有意义。
+- `status` 在 refactor 的 spec 回合给专门的简报:dev 对保护测试提了异议,先读 `<ID>-dispute.md` 与发给你的代办,按异议改测试或在评审目录写明为什么不改,本回合不判红绿。
+  不打 feature spec 那几句("按契约的接口签名写测试"、"交接前测试必须是 RED")。
+- 不变:refactor 认领后起点是 `impl`;impl 的普通交接进 `review-impl`;review-impl 的 `approve` 完成、`changes` 回 `impl`;feature / bug / cover 的流程一条不变。
+
+**判据** 用例:认领 refactor 项进 impl;dev 改名让保护测试红、写异议文件并对测试路径发 `request` 后 `handoff changes` → 成功,阶段 `spec`、归 tester、打回计数不加;
+tester fulfill、改测试、套件绿 → 普通交接成功,阶段 `impl`;dev 交 GREEN 并交考古记录 → 阶段 `review-impl`;
+refactor 的 spec 回合红着交接也成功(不判红绿);spec 回合一个测试都不改 → 拒绝;没写异议文件 → 拒绝;不带代办的异议 → 打回计数加 1;
+refactor 的 spec 回合 `status` 的简报里有"异议",没有"必须是 RED";feature 的 impl 异议照旧回 spec、spec 照旧要求 RED。
+变异点:refactor 没有 impl 打回那条边;refactor 的 spec 判 RED;判 GREEN;spec 交接去 `review-impl`;带代办的异议也计数;简报不区分 refactor。
+
+**不做** 认领时预判"保护测试引用了要删的名字"(要静态分析名字,判不准);refactor 加 review-test 阶段(tester 在 spec 改了的测试,下一个 impl 回合 dev 在 `inbox` 里看得到,削弱了可以再提异议);
+放开 refactor 的 `--test-gap`;改变异议的计数规则。
+
+## 提案目录在样板与孤儿判定里落全
+
+- 依据: 人类定稿
+
+**背景** 第五十四轮独立运行:`init` 写的配置有 `proposal_paths`,`make-demo.py` 复制的样板配置却没有,样板项目第一次 `discuss` 就被拒;
+`is_orphan` 排除了角色、共享、冻结、ignore 与记忆层,唯独没排除提案目录,批准落地的提案此后每次 `verify-setup` 都被报成"两个 agent 都写不了"的孤儿,而讨论回合其实能写。
+
+**行为**
+
+| 位置 | 要求 |
+|---|---|
+| `examples/demo-project/.pair/config.json` | 键包含 `init` 写入配置的全部键;`proposal_paths` 是 `["docs/proposals"]` |
+| `verify-setup` 的孤儿判定 | 命中 `proposal_paths` 的已跟踪文件不算孤儿;其余判定不变 |
+
+**判据** 用例:样板配置的键包含一次 `init` 实际写出的配置的全部键(从 `init` 的产物读,不在用例里抄一份键表),其中 `proposal_paths` 是 `["docs/proposals"]`;
+提案目录下有已跟踪文件时 `verify-setup` 的孤儿警告里没有它,同一仓库里一个真正的孤儿仍被报出。
+变异点:孤儿判定不排除提案目录;样板配置去掉 `proposal_paths`。
+
+**不做** 样板配置与 `init` 的取值逐项一致(样板的 `roles`、`frozen_paths` 本来就不同);提案目录与其他路径类别重叠的检查(已有);改变孤儿警告的文案。
