@@ -2055,6 +2055,34 @@ MUTATIONS = [
     ('认领不了_副本文案不提重钉',
      '要人类重钉(把正本复制成副本并提交)',
      '要处理'),
+
+    ('refactor异议_没有impl打回那条边',
+     '            ("impl", "changes"): "spec",\n            ("spec", None): "impl",\n            ("review-impl", "approve"): "DONE",',
+     '            ("spec", None): "impl",\n            ("review-impl", "approve"): "DONE",'),
+
+    ('refactor异议_spec判GREEN',
+     '        "expect": {"impl": "GREEN", "review-impl": "GREEN"},',
+     '        "expect": {"spec": "GREEN", "impl": "GREEN", "review-impl": "GREEN"},'),
+
+    ('refactor异议_spec硬判RED',
+     '    if expect == "RED" and green:\n',
+     '    if state["item_type"] == "refactor" and phase == "spec" and green:\n        die("refactor 的 spec 阶段结束时测试必须是 RED")\n    if expect == "RED" and green:\n'),
+
+    ('refactor异议_spec交接去review_impl',
+     '            ("spec", None): "impl",\n            ("review-impl", "approve"): "DONE",',
+     '            ("spec", None): "review-impl",\n            ("review-impl", "approve"): "DONE",'),
+
+    ('refactor异议_简报不区分refactor',
+     '    elif phase == "spec" and state["item_type"] == "refactor":\n        print(REFACTOR_SPEC_BRIEF % dict(\n            _brief_vars(cfg, state, phase),\n            dispute="%s/%s-dispute.md" % (cfg["shared_paths"][0], state["item"])))\n',
+     ''),
+
+    ('refactor异议_简报不点名异议文件',
+     'dispute="%s/%s-dispute.md" % (cfg["shared_paths"][0], state["item"])))',
+     'dispute="异议文件"))'),
+
+    ('refactor异议_spec不要求改测试',
+     '    if state.get("after_rebound") and phase == "spec" and verdict is None:',
+     '    if state.get("after_rebound") and phase == "spec" and verdict is None and state["item_type"] != "refactor":'),
 ]
 
 # unittest 的失败行有两种形态:

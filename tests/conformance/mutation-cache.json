@@ -1,5 +1,5 @@
 {
-  "baseline": "b3d9e2a1ef68e924",
+  "baseline": "4281e4bd29e84736",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -60,6 +60,27 @@
     ],
     "init 多栈不拒绝": [
       "test_v1_multi_stack.TestRefusesOnTwoStacks.test_两种测试命令时拒绝_点名文件与命令"
+    ],
+    "refactor异议_spec不要求改测试": [
+      "test_v1_refactor_dispute.TestSpec.test_一个测试都不改_拒绝"
+    ],
+    "refactor异议_spec交接去review_impl": [
+      "test_v1_refactor_dispute.TestAfterSpec.test_GREEN_交接进_review_impl"
+    ],
+    "refactor异议_spec判GREEN": [
+      "test_v1_refactor_dispute.TestSpec.test_红着交接也成功"
+    ],
+    "refactor异议_spec硬判RED": [
+      "test_v1_refactor_dispute.TestAfterSpec.test_GREEN_交接进_review_impl"
+    ],
+    "refactor异议_没有impl打回那条边": [
+      "test_v1_refactor_dispute.TestAfterSpec.test_GREEN_交接进_review_impl"
+    ],
+    "refactor异议_简报不区分refactor": [
+      "test_v1_refactor_dispute.TestBrief.test_简报说异议_点名异议文件_不要求_RED"
+    ],
+    "refactor异议_简报不点名异议文件": [
+      "test_v1_refactor_dispute.TestBrief.test_简报说异议_点名异议文件_不要求_RED"
     ],
     "report impl 回到子串": [
       "test_v1_report_anchored.TestImplLine.test_评审散文里的_phase_impl_不算未判定"
