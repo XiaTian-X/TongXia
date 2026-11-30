@@ -228,3 +228,7 @@ git 推不出 author 或 committer 身份时(没配 `user.*`,hostname 又不是 
 - **契约质量决定成败。** 两个 agent 从不交谈,只靠 `docs/CONTRACT.md` 对齐。
   契约含糊 → tester 测 `login() -> token`,dev 写 `authenticate() -> Session`,
   两边各自都"对",合起来是废的。这是唯一会致命的失败模式。
+
+## 许可与署名
+
+夏Xià将本仓库已跟踪的原创内容及其在 `pair-protocol` Python 安装包中的副本按《允夏宽松许可证》`2026.11.29` 授权。公开署名为「夏Xià」。第三方引文、图像及其他第三方内容保留各自的许可和署名。[许可全文](LICENSE.md) · [授权范围](PROJECT-RIGHTS.md) · [AI 使用说明](AI-USAGE.md)

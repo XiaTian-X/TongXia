@@ -248,3 +248,7 @@ feature / bug 项引用的小节里代码以外还有这种标记时,`claim` 会
 代码结构固定、文档只有零散几份、老套件可能是红的 —— 这些都有专门的处理方式:
 契约方向倒转、`cover` → 人类定稿 → `refactor` 的节奏、`scope` 范围收缩、
 门禁套件收窄。见 [references/brownfield.md](references/brownfield.md)。
+
+## 许可与署名
+
+本目录随同夏 TóngXià 分发。夏Xià将其中有权授权的原创脚本、指引和模板按《允夏宽松许可证》`2026.11.29` 授权，公开署名为「夏Xià」。第三方材料保留原许可与署名。项目由夏Xià与 AI 共同制作，使用了 Anthropic 的 AI 工具。[许可全文](LICENSE.md)

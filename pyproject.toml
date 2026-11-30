@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,6 +7,8 @@ name = "pair-protocol"
 version = "1.0.0"
 description = "同夏 TóngXià — 双 AI agent 结对编程协议：一个写测试、一个写实现，严格轮流、互相评审；红绿由测试判定，规则由脚本强制。以 Agent Skill 分发，Claude Code / Codex / Cursor / Gemini CLI 等通用"
 readme = "README.md"
+license = "LicenseRef-YunXia-Permissive-2026.11.29"
+license-files = ["LICENSE.md", "PROJECT-RIGHTS.md", "AI-USAGE.md", "THIRD-PARTY.md"]
 requires-python = ">=3.9"
 dependencies = []
 
