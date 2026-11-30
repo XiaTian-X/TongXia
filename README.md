@@ -245,4 +245,6 @@ git 推不出 author 或 committer 身份时(没配 `user.*`,hostname 又不是 
 
 ## 许可与署名
 
-夏Xià将本仓库已跟踪的原创内容及其在 `pair-protocol` Python 安装包中的副本按《允夏宽松许可证》`2026.11.29` 授权。公开署名为「夏Xià」。第三方引文、图像及其他第三方内容保留各自的许可和署名。[许可全文](LICENSE.md) · [授权范围](PROJECT-RIGHTS.md) · [AI 使用说明](AI-USAGE.md)
+本仓库已跟踪的原创内容及其在 `pair-protocol` Python 安装包中的副本已采用《允夏宽松许可证》`2026.11.29`。许可人和公开署名均为「夏Xià」。第三方引文、图像及其他第三方内容保留各自的许可和署名。
+
+[许可全文](LICENSE.md) · [授权范围](PROJECT-RIGHTS.md) · [第三方与保留声明](THIRD-PARTY.md) · [AI 使用说明](AI-USAGE.md)
