@@ -34,7 +34,7 @@
 | .github/copilot-instructions.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | .github/dependabot.yml | 5c8834d21523a8ec963a91d2adb7b2566d4eb906e18ca10ec5dd259190762273 | 所选协议范围 |
 | .github/workflows/mutation.yml | 9bf52b7c04de7d7c7a914fed2c300d8ffa92c4ca6f4b25738ff7fa9d7df4dd20 | 所选协议范围<br>公开说明：本项目编写的工作流配置适用本许可证。引用的外部 Actions 和工具保留原许可。 |
-| .github/workflows/tests.yml | 06184254dd8be32c36d9093e9335f3563fa7a0613e412a8ea8632a26d63ca1c3 | 所选协议范围<br>公开说明：本项目编写的工作流配置适用本许可证。引用的外部 Actions 和工具保留原许可。 |
+| .github/workflows/tests.yml | 21779ef9d83f10780a534b062d6d1245fd5fd271fce59a7898604db24d8ff71a | 所选协议范围<br>公开说明：本项目编写的工作流配置适用本许可证。引用的外部 Actions 和工具保留原许可。 |
 | .gitignore | 2418e50a562190b9de05a28f8f2b015d5f11c3f0a3815c74308edbecfa546f55 | 所选协议范围 |
 | .pair/.last-brief.md | 4df2e52e0365526021a444efcd308b2b923c84902f19100126dccaaf1e821994 | 排除于本次授权 |
 | .pair/.last-full-test.log | 647cdac667ff30a560e072bd874f6a991f09e420968f80f641af07d4bd796489 | 排除于本次授权 |
