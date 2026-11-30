@@ -19,6 +19,8 @@ dist/
 .pytest_cache/
 .venv/
 .coverage
+# 许可证工具的本地扫描和授权记录
+/.yunxia/
 # 密钥与凭据:任何时候都不该进仓库
 .env
 .env.*
