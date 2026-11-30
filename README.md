@@ -11,7 +11,8 @@
 ![python](https://img.shields.io/badge/python-%E2%89%A5%203.9-3776AB?logo=python&logoColor=white)
 ![dependencies](https://img.shields.io/badge/依赖-仅标准库-2ea44f)
 
-[快速开始](#快速开始) · [工作方式](#工作方式) · [为什么是这个设计](#为什么是这个设计) · [命令](#命令) · [文档](#文档)
+[快速开始](#快速开始) · [工作方式](#工作方式) · [为什么是这个设计](#为什么是这个设计) · [适用范围](#适用范围) · [命令](#命令)<br>
+[文档](#文档) · [仓库结构](#仓库结构) · [开发](#开发) · [已知边界](#已知边界) · [许可与署名](#许可与署名)
 
 </div>
 
@@ -154,6 +155,7 @@ JS 的 `*.test.ts`,靠 glob 负模式切分)。**Rust 的文件内单元测试�
 ```
 .agents/skills/pair-protocol/     ← 产物。复制这个目录就能接入任何项目
 ├── SKILL.md                        协议正文(渐进式加载,不常驻上下文)
+├── LICENSE.md                      单独安装 Skill 时随附的许可全文
 ├── references/                     按需加载的详解
 │   ├── rules.md                      硬性规则详解与判例
 │   ├── documents.md                  评审、异议、笔记、决策等文档的格式
@@ -162,10 +164,22 @@ JS 的 `*.test.ts`,靠 glob 负模式切分)。**Rust 的文件内单元测试�
 └── scripts/
     ├── pair.py                       执行层。单文件,仅 stdlib
     └── drive.py                      可选的自动驱动,默认不用
+.claude/skills/pair-protocol      ← Claude Code 的 Skill 入口，链接到同一份协议
+.cursor/rules/pair.mdc            ← Cursor 的结对协议入口
+.github/workflows/                ← 一致性测试与变异检查的 CI 配置
+.pair/                            ← 本仓库的结对配置、回合状态与固定执行器
 cli/pair_bootstrap/               ← 极薄 bootstrap:复制 skill → 调用 pair.py init
+docs/                             ← 文档索引见 docs/README.md
 tests/conformance/                ← 协议一致性测试 + 变异检查
 examples/demo-project/            ← 样板项目模板
+examples/make-demo.py             ← 从模板生成可运行的样板仓库
+pyproject.toml                    ← Python 包元数据、CLI 入口与打包配置
+AGENTS.md                         ← 本仓库的结对开发约定
 INSTALL.md                        ← 怎么接入已有项目
+LICENSE.md                        ← 仓库采用的允夏宽松许可证全文
+PROJECT-RIGHTS.md                 ← 许可人、公开署名和逐文件授权范围
+THIRD-PARTY.md                    ← 第三方与保留声明
+AI-USAGE.md                       ← 项目的 AI 使用说明
 ```
 
 CLI **不含任何协议逻辑**,只负责把 skill 搬进目标项目然后交给它。这条约束是

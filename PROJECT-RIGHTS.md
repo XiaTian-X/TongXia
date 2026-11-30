@@ -51,7 +51,7 @@
 | CONVENTIONS.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | GEMINI.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | INSTALL.md | 67801e53c6516f9e5636ed7c91fb630e3748d75aa11e48da40e539f8cc4de220 | 所选协议范围 |
-| README.md | 248f3c2e08a1c88886ca9c22ba2d7976690c15c68c0f76903293187ba8ebc5ef | 所选协议范围<br>公开说明：原创说明和排版适用本许可证。外链的同夏标志、徽章与图标按来源提供的许可使用。 |
+| README.md | b71cb62cd996814de2d0a79190034a6ce3acd28f7aeea4319a040e6bbf597c65 | 所选协议范围<br>公开说明：原创说明和排版适用本许可证。外链的同夏标志、徽章与图标按来源提供的许可使用。 |
 | cli/pair_bootstrap/__init__.py | 3fbad896c6c117b4fc383952c30b630d993aa3715a769fb7400bff1d7012832b | 所选协议范围 |
 | docs/README.md | d074cf31dd719a4ddcf871268c7fb9d33c4670bc7b767c3a8565288bf92c3783 | 所选协议范围 |
 | docs/architecture.md | 418ed4639a4bc9b1de00048000e6420e8695e90998928af94c6b59f8eda8ee3b | 所选协议范围 |
