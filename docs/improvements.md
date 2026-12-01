@@ -1999,13 +1999,17 @@ checklist 要求条目带可追溯标记(`[Gap]`、`[Ambiguity]`、`[Conflict]`�
 改名是最常见的重构。方向二选一:refactor 的 impl 也允许带着开着的代办提异议,回到 tester 办结代办再回 impl;
 或者认领时就判出"保护测试引用了要删的名字"并提示改用 feature。文档那一句无论哪种都要改。
 
-### 64. 样板项目的配置没有 `proposal_paths`
+### 64. 样板项目的配置没有 `proposal_paths`  ✅ 已解决(第五十五轮 W85)
+
+> 2026-12-01:第五十五轮 W85 落地。样板配置补上 `init` 写的全部键(`proposal_paths`、`full_test_cmd`、`scope`),用例从一次真实 `init` 的产物读键,样板再落后就会红。
 
 `init` 写的配置有 `"proposal_paths": ["docs/proposals"]`,`rules.md` 也说新项目默认如此,但 `examples/demo-project/.pair/config.json` 是旧的。
 用 `make-demo.py` 起步的人第一次 `discuss` 就会被拒(第五十四轮独立运行实际撞上,拒绝文案说清了怎么配,人类补上后一回合恢复)。
 方向:样板配置补上;可以加一条用例,让样板配置的键不少于 `init` 写的。
 
-### 65. `verify-setup` 把已提交的提案报成孤儿
+### 65. `verify-setup` 把已提交的提案报成孤儿  ✅ 已解决(第五十五轮 W85)
+
+> 2026-12-01:第五十五轮 W85 落地。孤儿判定排除 `proposal_paths`,真正的孤儿照报。
 
 `is_orphan` 排除了角色、共享、冻结、ignore 与记忆层,唯独没排除 `proposal_paths`。第五十四轮独立运行里两份批准落地的提案此后每次校验都被报成"两个 agent 都写不了",
 实际上讨论回合能写。误报,而且是一条结构上消不掉的警告。方向:孤儿判定排除提案目录。
