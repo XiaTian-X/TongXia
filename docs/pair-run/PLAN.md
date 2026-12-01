@@ -1103,7 +1103,7 @@
 > 而 `rules.md` 代办一节说的"先 request,再 handoff changes"对 refactor 不成立。同一次运行还发现样板配置缺 `proposal_paths`、提案被报成孤儿。
 > 后两处改的是 `pair.py` 与样板,合成一个 `[bug]` 项走红绿与评审,不在开轮时直接改。规划经 dev 自审后人类批准(2026-11-24),授权 dev 代笔立项。
 
-- [ ] **W84** [feature] — refactor 的 impl 能提异议:去 spec 由 tester 改测试,再回 impl
+- [x] **W84** [feature] — refactor 的 impl 能提异议:去 spec 由 tester 改测试,再回 impl
   - **来源**:开放条目 63(第五十四轮独立运行)
   - 验收标准:①refactor 的 impl 阶段 `handoff changes` 是异议,与 feature 同一套检查(异议文件三小节、豁免红绿、带着自己发出且开着的代办不计数、到 3 次撞死锁闸),成功后进 spec、归 tester;
     ②refactor 的 spec 回合:发给它的代办先办、必须改动测试路径(现有检查),不判红绿;交接后进 impl、归 dev;
