@@ -1034,3 +1034,13 @@
 - 已否决: 认领时预判保护测试引用了要删的名字 —— 要静态分析,判不准;refactor 加 review-test 阶段 —— tester 改的测试 dev 在下一个 impl 回合看得到,削弱了可以再提异议;
   refactor 的 spec 要求 GREEN —— tester 拒绝代办时会被卡死;开轮时直接改 `pair.py` 修 65 —— 绕过红绿与评审。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W84 — refactor 的异议复用 feature 的异议:流程表只加 impl→spec、spec→impl 两条边,spec 不判红绿,简报单写一段
+
+- 理由: 改名是最常见的重构,保护测试引用的正是旧名;没有异议边时 dev 只改名就红、又不能打回,只能留别名,而别名正是这类项要删的东西。
+  `DISPUTE_PHASES` 本来就不分类型,异议文件、红绿豁免、代办计数与 decline 补计、死锁闸、修正回合必须动测试、代办先办全是现有逻辑,所以只加两条边。
+  spec 不判红绿:dev 的改动在异议那一回合已提交,tester 不按异议改时套件是红的,要求 GREEN 会把它卡死;改对之后是绿的,要求 RED 没有意义。
+  refactor 的 spec 只能经异议到达,照打 feature 的 spec 简报会让 tester 去造一条 RED,所以单写一段,点名异议文件、先办代办、必须动测试。
+- 已否决: refactor 加 review-test 阶段 —— tester 在 spec 改的测试,下一个 impl 回合 dev 在 inbox 里看得到,削弱了可以再提异议;
+  认领时预判保护测试引用了要删的名字 —— 要静态分析,判不准;spec 走 `expect` 填 RED —— 打回后的 RED 豁免必然生效,等于没写。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `tests/conformance/test_v1_refactor_dispute.py`, `tests/conformance/mutation_check.py`, `.agents/skills/pair-protocol/references/rules.md`, `.agents/skills/pair-protocol/SKILL.md`, `docs/protocol-spec.md`, `docs/architecture.md`

@@ -90,9 +90,15 @@ FLOWS = {
         "start": "impl",
         "transitions": {
             ("impl", None): "review-impl",
+            # W84:改名是最常见的重构,保护测试引用的正是旧名。没有这两条边,dev 只改名就红、
+            # 又不能打回,只能留别名 —— 而那正是本项要删的东西。异议之后 tester 改测试,再回 impl。
+            ("impl", "changes"): "spec",
+            ("spec", None): "impl",
             ("review-impl", "approve"): "DONE",
             ("review-impl", "changes"): "impl",
         },
+        # spec 不判红绿(W84):dev 的改动在异议那一回合已提交,tester 不按异议改时套件是红的,
+        # 要求 GREEN 会把它卡死;按异议改对之后整体是绿的,要求 RED 也没有意义。
         "expect": {"impl": "GREEN", "review-impl": "GREEN"},
         "require_new_tests": (),
     },
@@ -1888,6 +1894,23 @@ PHASE_BRIEF = {
                 --checked "你具体检查了什么" --uncovered "还没覆盖到什么\"""",
 }
 
+# W84:refactor 的 spec 只能经 dev 的异议到达,要做的事与 feature 的 spec 不同 ——
+# 不是按契约写失败的测试,而是回应对保护测试的异议。照打 feature 那段会让 tester 去造一条 RED。
+REFACTOR_SPEC_BRIEF = """  dev 对保护测试提了异议 —— 本项是 refactor,只有经异议才会来到这个回合。
+
+  先读:
+    - %(dispute)s:哪条用例、为什么要改、应该改成什么
+    - 发给你的代办(上面列出的):交接前先 fulfill 或 decline
+
+  硬约束:
+    - 只能写:%(paths)s
+    - 必须改动测试路径。按异议改;认为测试没错、不按异议改,也要落到测试文件上,
+      理由写进评审目录 —— 不能空手把回合推回去
+    - 不许删除已有测试。确需删除(比如跟着改名)要显式带 --allow-deletion "理由"
+    - 本回合不判红绿:dev 的改动在异议那一回合已经提交,你不同意时套件就是红的
+%(notes)s
+  完成后: python3 %(prog)s handoff "一句话说明按异议改了什么,或为什么不改\""""
+
 
 def review_file_for(cfg, state, phase):
     """这一回合该写哪个评审文件。**能生成的就别校验** ——
@@ -2143,6 +2166,10 @@ def cmd_status(root, cfg, args):
         brief = UNDERSTAND_BRIEF if d.get("mode") == "understand" else DISCUSS_BRIEF
         print(brief % {"prog": PROG_HINT, "proposal": d.get("proposal"),
                        "plan": cfg["plan_file"], "contract": cfg["contract_file"]})
+    elif phase == "spec" and state["item_type"] == "refactor":
+        print(REFACTOR_SPEC_BRIEF % dict(
+            _brief_vars(cfg, state, phase),
+            dispute="%s/%s-dispute.md" % (cfg["shared_paths"][0], state["item"])))
     else:
         print(PHASE_BRIEF[phase] % _brief_vars(cfg, state, phase))
     if phase != "idle":
