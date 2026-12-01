@@ -8,8 +8,12 @@
       "src"
     ]
   },
+  "full_test_cmd": null,
   "shared_paths": [
     "docs/reviews"
+  ],
+  "proposal_paths": [
+    "docs/proposals"
   ],
   "frozen_paths": [
     "docs/PLAN.md",
@@ -28,6 +32,7 @@
     "GEMINI.md"
   ],
   "ignore_paths": [],
+  "scope": [],
   "plan_file": "docs/PLAN.md",
   "contract_file": "docs/CONTRACT.md",
   "sync": false,
