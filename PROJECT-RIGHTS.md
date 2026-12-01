@@ -3,14 +3,14 @@
 状态：依据记录中的用户授权生成；权限依据未经独立核验。
 
 - 项目：同夏 TóngXià（pair-protocol）
-- 许可人：夏Xià
-- 公开署名：夏Xià
+- 许可人：夏 Xià
+- 公开署名：夏 Xià
 - 身份：本人，就其有权许可的项目原创内容授权
 
 - 许可证：允夏宽松许可证 / YunXia Permissive License（`2026.11.29`，released）
 - 协议 ID：`yunxia-license`
 - 固定全文：`LICENSE.md`（SHA-256 `a95408fc50c874839c72333169f33d46806fed71fe6be51add8ba2c39109e47a`）
-- 交付范围：同夏仓库已跟踪的原创内容及其在 pair-protocol 源码发行包（sdist）和 wheel 中的副本。wheel 中 pair_bootstrap/ 对应 cli/pair_bootstrap/，pair_bootstrap/skill/ 对应 .agents/skills/pair-protocol/。仓库的 .claude/skills/pair-protocol 符号链接指向同一 Skill 目录。所有条目仅就夏Xià有权许可的原创部分授权，第三方内容保留原许可、署名及出处。
+- 交付范围：同夏仓库已跟踪的原创内容及其在 pair-protocol 源码发行包（sdist）和 wheel 中的副本。wheel 中 pair_bootstrap/ 对应 cli/pair_bootstrap/，pair_bootstrap/skill/ 对应 .agents/skills/pair-protocol/。仓库的 .claude/skills/pair-protocol 符号链接指向同一 Skill 目录。所有条目仅就夏 Xià 有权许可的原创部分授权，第三方内容保留原许可、署名及出处。
 - 接收者：获取源码仓库、独立 Skill 或 Python 发行包的接收者
 
 采用日期：2026-11-30
@@ -21,7 +21,7 @@
 | 文件 | 内容 SHA-256 | 范围 |
 |---|---|---|
 | .agents/skills/pair-protocol/LICENSE.md | a95408fc50c874839c72333169f33d46806fed71fe6be51add8ba2c39109e47a | 保留原许可 |
-| .agents/skills/pair-protocol/SKILL.md | 2fcb168b151abf0c1e1529f8dbe5feee60d52208b018731ff335f7a1fa143ced | 所选协议范围 |
+| .agents/skills/pair-protocol/SKILL.md | ec4b8444d0fec6f14362cd25e1ed186fc8d7cb80b35d16c8ea765cceff7d2e92 | 所选协议范围 |
 | .agents/skills/pair-protocol/references/brownfield.md | ff283ee4a6b8647c18ef6693377ca225ab099f754419528f0b5a4878ad580ebe | 所选协议范围 |
 | .agents/skills/pair-protocol/references/contract-templates.md | 8bc3bfb34339ec6a2dec1aa54aec85b8d190634d29105666b1a432d13ac2dcee | 所选协议范围 |
 | .agents/skills/pair-protocol/references/documents.md | 86ecda97790aa407fe357912dcc03d81aab5ffe692cebc692d4a67de91199068 | 所选协议范围 |
@@ -51,7 +51,7 @@
 | CONVENTIONS.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | GEMINI.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | INSTALL.md | 67801e53c6516f9e5636ed7c91fb630e3748d75aa11e48da40e539f8cc4de220 | 所选协议范围 |
-| README.md | ca276f4575e6eef88ed734fec18f75fde788b767b7cbe1b7a6a2cc609ba43f18 | 所选协议范围<br>公开说明：原创说明和排版适用本许可证。外链的同夏标志、徽章与图标按来源提供的许可使用。 |
+| README.md | e1ffb289210d77942fd1d1925fd8ee0d9b8c3d26629b23c9af38421c4d483063 | 所选协议范围<br>公开说明：原创说明和排版适用本项目宽松许可证。页首同夏 r1 主标志按《允夏品牌标识展示许可证》2026.11.30 展示，公开署名为「夏 Xià」。图样来源和标志采用声明见 README 的「许可与署名」。外部徽章与图标保留来源许可。 |
 | cli/pair_bootstrap/__init__.py | 3fbad896c6c117b4fc383952c30b630d993aa3715a769fb7400bff1d7012832b | 所选协议范围 |
 | docs/README.md | d074cf31dd719a4ddcf871268c7fb9d33c4670bc7b767c3a8565288bf92c3783 | 所选协议范围 |
 | docs/architecture.md | 418ed4639a4bc9b1de00048000e6420e8695e90998928af94c6b59f8eda8ee3b | 所选协议范围 |
