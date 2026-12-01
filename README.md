@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/XiaTian-X/xia-logo/main/tongxia/latest/tongxia-primary-latest.svg" alt="同夏 Tóng Xià" width="360">
+<img src="https://raw.githubusercontent.com/XiaTian-X/xia-logo/68cef3f5ecb9789096b37f6aa6295c9aea0de72e/tongxia/releases/r1/layouts/primary.svg" alt="同夏 Tóng Xià" width="360">
 
 **双 AI Agent 结对编程协议**
 
@@ -245,6 +245,10 @@ git 推不出 author 或 committer 身份时(没配 `user.*`,hostname 又不是 
 
 ## 许可与署名
 
-本仓库已跟踪的原创内容及其在 `pair-protocol` Python 安装包中的副本已采用《允夏宽松许可证》`2026.11.29`。许可人和公开署名均为「夏Xià」。第三方引文、图像及其他第三方内容保留各自的许可和署名。
+本仓库已跟踪的原创内容及其在 `pair-protocol` Python 安装包中的副本已采用《允夏宽松许可证》`2026.11.29`。许可人和公开署名均为「夏 Xià」。第三方引文、徽章和其他第三方内容保留各自的许可和署名。
+
+**「夏 Xià」是现行公开署名，「夏Xià」指同一许可人。** 已发布的许可证正文和既有声明中的旧署名继续有效，转交这些材料时请保留原署名。
 
 [许可全文](LICENSE.md) · [授权范围](PROJECT-RIGHTS.md) · [第三方与保留声明](THIRD-PARTY.md) · [AI 使用说明](AI-USAGE.md)
+
+页首的同夏 Tóng Xià 主标志（r1）按《允夏品牌标识展示许可证》`2026.11.30` 展示，署名为「夏 Xià」。[图样来源](https://github.com/XiaTian-X/xia-logo/blob/68cef3f5ecb9789096b37f6aa6295c9aea0de72e/tongxia/releases/r1/layouts/primary.svg) · [标志采用声明](https://github.com/XiaTian-X/xia-logo/blob/bc8c17ebc3375b2fdef9a6636a08129f70b696f3/README.md#使用声明) · [展示许可全文](https://github.com/XiaTian-X/xia-logo/blob/bc8c17ebc3375b2fdef9a6636a08129f70b696f3/LICENSE.md)
