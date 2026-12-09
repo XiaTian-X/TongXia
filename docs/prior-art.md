@@ -292,7 +292,9 @@ README 的适用范围,现在容易被误读成"必须两个不同厂商的 agen
 | **Agent Skills**(agentskills.io,Anthropic 开源) | 本项目的分发形态。`SKILL.md` + `scripts/` + `references/` 的三段式渐进披露正是这个规范。已被 Claude Code / Codex / Cursor / Gemini CLI / Copilot / VS Code / Goose / OpenCode / OpenHands / Amp / Junie / Kiro / Roo Code 等广泛支持 |
 | **AGENTS.md** | 跨工具入口约定。`init` 已经铺了 AGENTS.md / CLAUDE.md / GEMINI.md / .cursor / .windsurfrules / .clinerules,方向正确 |
 | **MCP** | agent ↔ 工具。本项目的执行层是 shell 脚本,不能跑 shell 的 harness 直接出局。MCP 是把这条边界打开的现成路 |
-| **A2A**(Agent2Agent) | agent ↔ agent,有正式的 task 生命周期与状态机。本项目的 `.pair/state.json` 是同类东西的仓库内土办法。**短期不必对齐** —— A2A 假设两端在线可寻址,而本项目刻意假设两端异步、互不可见 |
+| **A2A**(Agent2Agent) | agent ↔ agent,有正式的 task 生命周期与状态机,2026 年发布 1.0 稳定版。本项目的 `.pair/state.json` 是同类东西的仓库内土办法。**仍不对齐**(2026-12 复核)—— A2A 要求每一端是常驻、可寻址的 HTTP 服务(Agent Card、JSON-RPC / gRPC / REST),而本项目刻意假设两端异步、互不可见,写代码的命令行工具也没找到原生对外提供 A2A 的 |
+| **ACP**(Agent Client Protocol,Zed 发起) | 编辑器 ↔ agent。Claude Code、Codex、Gemini CLI 都能经它接入。以后可以作为 `drive.py` 统一拉起各家 agent 的一种方式;现在 `drive.py` 靠命令行参数已经厂商中立,不急 |
+| **宿主自带的会话间消息** | 会话 ↔ 会话(2026-12:Claude Code 原生有,Codex、Gemini CLI 没找到同等的第一方能力)。协议拦不住它,入口段落写明只用来唤醒,讨论与请求走仓库(路线图 P0-8) |
 
 ---
 
