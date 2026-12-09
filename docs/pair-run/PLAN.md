@@ -1112,7 +1112,7 @@
     ⑤`rules.md`(refactor 一节、代办一节)、`SKILL.md` 类型表、`protocol-spec.md` 与 `architecture.md` 的流程表跟上;开放条目 63 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → refactor 的异议
 
-- [ ] **W85** [bug] — 样板配置带上 `init` 写的全部键,孤儿判定排除提案目录
+- [x] **W85** [bug] — 样板配置带上 `init` 写的全部键,孤儿判定排除提案目录
   - **来源**:开放条目 64、65(第五十四轮独立运行)
   - 验收标准:①`examples/demo-project/.pair/config.json` 的键包含 `init` 写入配置的全部键,`proposal_paths` 是 `["docs/proposals"]`;
     ②`verify-setup` 的孤儿判定不把命中 `proposal_paths` 的已跟踪文件算作孤儿,真正的孤儿照旧报;
