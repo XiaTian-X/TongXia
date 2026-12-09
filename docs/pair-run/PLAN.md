@@ -1145,3 +1145,4 @@
   - 验收标准:①写权限边界的计算(`allowed`、`appendable`、`exempt_from_scope` 与两个检查循环)抽成模块级函数,返回越界清单;`if violations:` 之后的拒绝文案留在 `cmd_handoff`;
     ②搬动的行保持原文与缩进,这一块的 13 个变异锚点照旧匹配;③行为不变,全量绿,边界相关用例一条不改;④`cmd_handoff` 至少少 60 行
   - 对应契约:`docs/pair-run/CONTRACT.md` → 写权限边界抽成函数
+  - 保护测试: tests/conformance
