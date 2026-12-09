@@ -1044,3 +1044,11 @@
 - 已否决: refactor 加 review-test 阶段 —— tester 在 spec 改的测试,下一个 impl 回合 dev 在 inbox 里看得到,削弱了可以再提异议;
   认领时预判保护测试引用了要删的名字 —— 要静态分析,判不准;spec 走 `expect` 填 RED —— 打回后的 RED 豁免必然生效,等于没写。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `tests/conformance/test_v1_refactor_dispute.py`, `tests/conformance/mutation_check.py`, `.agents/skills/pair-protocol/references/rules.md`, `.agents/skills/pair-protocol/SKILL.md`, `docs/protocol-spec.md`, `docs/architecture.md`
+
+## W85 — 孤儿判定按配置的 proposal_paths 排除,与共享目录同一待遇;样板配置的键以一次真实 init 的产物为准,不抄键表
+
+- 理由: 提案目录是独立的一类路径,两个角色都能经 `discuss` 写,不是没人管。`is_orphan` 取 `cfg.get("proposal_paths")`,没配时缺省 `[]`,什么都不排除,旧项目行为不变。
+  `is_orphan` 另有三个调用方(未跟踪的操作系统文件放行、两处越界文案),随之把提案目录当有主路径,与共享目录一致。review-impl 认定这是同一判定的直接后果,不算越界。
+  样板配置落后于 `init` 是开放条目 64 的病根,用例从一次真实 `init` 的产物读键,`init` 以后加键而样板没跟上会红。补的 `full_test_cmd: null`、`scope: []` 等于 `load_config` 缺省值,只有 `proposal_paths` 改变样板行为。
+- 已否决: 用例里抄一份 `init` 的键表 —— 会和 `init` 一起过时;顺手改孤儿警告的文案 —— 契约「不做」;样板配置逐值对齐 `init` —— 样板的角色路径本来就和 `init` 推断的不同。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/.pair/config.json`, `tests/conformance/test_v1_proposal_paths_complete.py`, `tests/conformance/mutation_check.py`

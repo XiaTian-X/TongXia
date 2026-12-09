@@ -644,7 +644,7 @@ PATH_LISTING_LIMIT = 10
 
 
 def is_orphan(path, cfg):
-    """不属于任何角色、也不在共享/冻结/ignore_paths/记忆层里的已跟踪文件。
+    """不属于任何角色、也不在共享/提案/冻结/ignore_paths/记忆层里的已跟踪文件。
 
     **记忆层必须排除。** 它被挡在角色/冻结/共享之外不是配置疏忽,是
     cmd_verify_setup 的「记忆层路径自洽」那段自己强制的 —— 三种归法都会
@@ -656,6 +656,10 @@ def is_orphan(path, cfg):
     if matches_any(path, cfg["shared_paths"]):
         return False
     if matches_any(path, cfg["ignore_paths"]):
+        return False
+    # W85:提案目录是独立的一类路径,讨论回合两方都能写。漏了它,批准落地的提案
+    # 此后每次校验都被报成"两个 agent 都写不了",而这条警告结构上消不掉。
+    if matches_any(path, cfg.get("proposal_paths") or []):
         return False
     if any(path_matches(path, f) for f in cfg["frozen_paths"]):
         return False
