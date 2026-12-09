@@ -1052,3 +1052,13 @@
   样板配置落后于 `init` 是开放条目 64 的病根,用例从一次真实 `init` 的产物读键,`init` 以后加键而样板没跟上会红。补的 `full_test_cmd: null`、`scope: []` 等于 `load_config` 缺省值,只有 `proposal_paths` 改变样板行为。
 - 已否决: 用例里抄一份 `init` 的键表 —— 会和 `init` 一起过时;顺手改孤儿警告的文案 —— 契约「不做」;样板配置逐值对齐 `init` —— 样板的角色路径本来就和 `init` 推断的不同。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/.pair/config.json`, `tests/conformance/test_v1_proposal_paths_complete.py`, `tests/conformance/mutation_check.py`
+
+## SETUP — 第五十六轮做 P0-8 的立场与 P2-6 的唤醒行,并拆 cmd_handoff 的写权限边界块;规划经复审后人类批准(2026-12-09)
+
+- 理由: 宿主自带会话间消息之后,"让两个 agent 直接对话 —— 不做"的前提(协议不建它就不存在)没了。私聊挡不住,只能在入口文件给立场与更好的路,登记为仅文档约束。
+  2026-12 复核 Claude Code 的文档:别的会话发来的消息只算参考信息,所以入口段落要事先说好"收到消息先跑 `whose-turn`,以它为准",唤醒才会生效,判断权仍在 `pair.py`。
+  唤醒行默认关,打开时 ADR-010"人类是时钟"让位于 `whose-turn`:看得见但不停顿,停机靠 `stop`、死锁闸与 `max_item_turns`。判定在 `main()` 一处,不在各命令里各写一份。
+  大规模重构不做:单文件只用标准库是分发与裁判副本钉住的前提,475 个变异点锚在原文上;只按块拆热点,先拆 `cmd_handoff` 的写权限边界块,搬动时保持原文与缩进。
+- 已否决: `init` 写入 Claude Code 的权限拒绝规则来硬拦私聊 —— 宿主专属,而且会把唤醒与子 agent 通信一起关掉,只写进文档由人类选;唤醒默认打开 —— 自动化会把没暴露的缺陷放大;
+  每个会提交的命令里各打印一次唤醒 —— `discuss`、`resume`、`verify-setup` 都会翻转回合,容易漏;对齐 A2A —— 要求常驻 HTTP 服务,与异步、靠 git 交接的设计不合;一次性拆完 `cmd_handoff` —— 锚点大面积失配。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`

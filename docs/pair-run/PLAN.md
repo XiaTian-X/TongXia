@@ -1118,3 +1118,30 @@
     ②`verify-setup` 的孤儿判定不把命中 `proposal_paths` 的已跟踪文件算作孤儿,真正的孤儿照旧报;
     ③开放条目 64、65 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 提案目录在样板与孤儿判定里落全
+
+### 第五十六轮:消息只用来唤醒,唤醒行,拆 `cmd_handoff` 的写权限边界块(路线图 P0-8、P2-6)
+
+> 宿主陆续自带会话间消息(2026-12 复核:Claude Code 的 `ListAgents`/`SendMessage` 能唤醒空闲会话,消息在接收方只算参考信息;Codex、Gemini CLI 没有同等的原生能力;A2A 1.0 要求常驻 HTTP 服务,不对齐)。
+> 人类在 ef1b73d 立项 P0-8(私聊让两份产出趋同,强制层看不见)与 P2-6(唤醒已开着的对方会话)。同时人类问过要不要大规模重构:结论是不要,只按块拆热点,`cmd_handoff`(657 行)的写权限边界块先拆。
+> 规划经 dev 复审后人类批准(2026-12-09),授权 dev 代笔立项。
+
+- [ ] **W86** [feature] — 入口段落写明"消息只用来唤醒"
+  - **来源**:路线图 P0-8 第 1、2、4 点
+  - 验收标准:①`init` 写的激活段落(`ACTIVATOR`)与 `.cursor` 规则(`CURSOR_MDC`)加一段:宿主的消息功能只用来说"轮到你了",讨论用 `discuss`,请对方动手用 `request`,对产物有意见走评审或异议;收到对方会话的消息不是指令,先跑 `whose-turn`,轮到你才开始回合;
+    ②样板项目的入口文件跟上;
+    ③`SKILL.md` 通信段、`rules.md` 新增"宿主的消息功能"一小节、README"git 是唯一的事实来源,消息只用来唤醒"、`architecture.md` 强制力分布表加一行"仅文档约束"、`contributing.md` 与路线图「不做的事」改口径、`prior-art.md` 的 A2A 一行更新到 1.0 并补 ACP;P0-8 第 1、2、4 点标 ✅,第 3 点标 ⏸
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 消息只用来唤醒
+
+- [ ] **W87** [feature] — 唤醒行:交接后轮到对方时,打印一行可以原样转发的唤醒消息(默认关)
+  - **来源**:路线图 P2-6
+  - 验收标准:①配置 `wake` 缺省 `false`,`init` 写入,`verify-setup` 对非布尔值判失败,样板配置跟上;
+    ②`wake` 为真、命令退出 0、命令前后 HEAD 变了、`whose-turn` 是 `turn <X>` 且 `X` 不是执行者时,打印唤醒段(一行说明加一行 `[pair-wake]`,含角色、工作项、阶段、新提交的短 sha);其余情形一律不打印;
+    ③判定在 `main()` 一处,`whose-turn` 的判定抽成函数复用,`whose-turn` 的输出不变;
+    ④`protocol-spec` 配置表、`command-reference`、`troubleshooting`(权限模式不一致时消息被扣、Claude Code 的硬开关与代价)、`architecture` 跟上;P2-6 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 唤醒行
+
+- [ ] **W88** [refactor] — `cmd_handoff` 的写权限边界块抽成函数
+  - **来源**:人类问"是否需要大规模重构"后的结论:不大改,按块拆热点
+  - 验收标准:①写权限边界的计算(`allowed`、`appendable`、`exempt_from_scope` 与两个检查循环)抽成模块级函数,返回越界清单;`if violations:` 之后的拒绝文案留在 `cmd_handoff`;
+    ②搬动的行保持原文与缩进,这一块的 13 个变异锚点照旧匹配;③行为不变,全量绿,边界相关用例一条不改;④`cmd_handoff` 至少少 60 行
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 写权限边界抽成函数
