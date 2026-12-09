@@ -1,8 +1,8 @@
 {
   "round": 83,
-  "phase": "idle",
-  "item": null,
-  "item_type": null,
+  "phase": "spec",
+  "item": "W86",
+  "item_type": "feature",
   "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
@@ -92,7 +92,7 @@
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": null,
+  "contract_sha": "bad96ac5920de8c94b044f6f9448f196252b7949",
   "setup_verified_contract": {
     "tester": "bad96ac5920de8c94b044f6f9448f196252b7949",
     "dev": "bad96ac5920de8c94b044f6f9448f196252b7949"
@@ -102,7 +102,7 @@
   "reviewed_contract": "916077988e4727e667321cd88025faab6fbc8963",
   "last_full_failed": false,
   "full_failures": [],
-  "item_base": "1c0027b0f51c50946ddb073d98e105239af0737c",
+  "item_base": "3fc2c82a3be6ce3bea052d80f3120a2675f6cd95",
   "requests": [],
   "discuss": null,
   "discussed": [],
