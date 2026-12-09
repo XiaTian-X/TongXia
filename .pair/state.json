@@ -1,9 +1,9 @@
 {
   "round": 83,
-  "phase": "review-impl",
+  "phase": "review-test",
   "item": "W86",
   "item_type": "feature",
-  "last_actor": "dev",
+  "last_actor": "tester",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -99,7 +99,7 @@
   },
   "after_rebound": false,
   "rebound_from": null,
-  "reviewed_contract": "916077988e4727e667321cd88025faab6fbc8963",
+  "reviewed_contract": "bad96ac5920de8c94b044f6f9448f196252b7949",
   "last_full_failed": false,
   "full_failures": [],
   "item_base": "3fc2c82a3be6ce3bea052d80f3120a2675f6cd95",
@@ -107,6 +107,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 2,
+  "item_turns": 3,
   "item_turn_budget_hits": []
 }
