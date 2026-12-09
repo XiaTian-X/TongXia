@@ -2083,6 +2083,10 @@ MUTATIONS = [
     ('refactor异议_spec不要求改测试',
      '    if state.get("after_rebound") and phase == "spec" and verdict is None:',
      '    if state.get("after_rebound") and phase == "spec" and verdict is None and state["item_type"] != "refactor":'),
+
+    ('提案目录_孤儿判定不排除',
+     '    if matches_any(path, cfg.get("proposal_paths") or []):\n        return False\n    if any(path_matches(path, f) for f in cfg["frozen_paths"]):',
+     '    if any(path_matches(path, f) for f in cfg["frozen_paths"]):'),
 ]
 
 # unittest 的失败行有两种形态:

@@ -1,5 +1,5 @@
 {
-  "baseline": "4281e4bd29e84736",
+  "baseline": "570a69ec3fd3c853",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -930,6 +930,9 @@
     ],
     "提案_进指纹": [
       "test_v1_proposals.TestFingerprintExcludesProposals.test_只写提案不重跑"
+    ],
+    "提案目录_孤儿判定不排除": [
+      "test_v1_proposal_paths_complete.TestProposalsAreNotOrphans.test_提案目录下的已跟踪文件不算孤儿_真正的孤儿照报"
     ],
     "改名_review_impl_不要求_test_gap": [
       "test_v1_test_rename.TestWhoAndWhere.test_review_impl_不带_test_gap_带被拒_对照组不带声明照常通过"
