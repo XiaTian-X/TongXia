@@ -1152,3 +1152,51 @@ dev 补记里的读法我同意,另补几条我写断言时的读法,以及我**
   - 断言输出里提到 `lib/helper`,不提到 `docs/proposals/P1.md`。
   - 再加一条对照:同一份文件,配置里不设 `proposal_paths` 时,它被报成孤儿。这样"不提到"不是因为孤儿判定压根没跑到它。
 - **不写断言**:孤儿警告的措辞、条目顺序。
+
+## 补记(第五十六轮 W86、W87、W88 立项之后重跑)
+
+起草人是 dev(立项时代笔),这份是非起草方的审查。三节新契约都读过,没有发现需要改契约才能写断言的缺陷;W87 的固定格式里有一处可以两读,我不为它写断言,写在下面。
+另:第五十五轮之后 W84、W85 的完成与本轮两次补正(W88 的保护测试一行)我都看过,与契约一致。
+
+### 消息只用来唤醒(W86)
+
+- **用例**:
+  - 在 `BareRepo` 里真跑一次 `init`,取 `AGENTS.md` 里 `<!-- pair-protocol:begin -->` 与 `end` 之间的段落,以及 `.cursor/rules/pair.mdc`。
+  - 断言两者都含 `discuss`、`request`、`whose-turn` 三个词。
+  - 现在的 `ACTIVATOR`、`CURSOR_MDC` 一个都没有,所以这三个词分得开实现前后。
+  - 只断言命令名,不断言句子(契约原话)。
+- **样板入口文件与 `ACTIVATOR` 一致**:现有用例已管,我不另写。
+- **不写断言**:`SKILL.md`、`rules.md`、README、`architecture.md`、`contributing.md`、路线图、`prior-art.md` 的文字,review-impl 时人工看。
+
+### 唤醒行(W87)
+
+- **配置**:
+  - `init` 写出的配置里 `wake is False`。
+  - harness 仓库配 `wake: "yes"`,`verify-setup` 退出非 0。
+  - 缺省(不配)时 tester 交 spec 不打印。
+- **打印**:
+  - 配 `wake: true`,tester 交 spec 成功,输出(stdout 与 stderr 合起来看,契约没说走哪条)里有一行以 `[pair-wake] 轮到 dev:` 开头。
+  - 那一行含 `W1`、`impl`、`whose-turn`,`提交 ` 后面那串十六进制是新 HEAD 完整 sha 的前缀(长度 ≥ 7)。
+  - 那一行的上一行非空(说明行),说明行措辞不断言。
+- **不打印的**:
+  - 交接被拒。
+  - 完成最后一项、`whose-turn` 为 `stop`。对照组是还剩一项时完成、轮到 tester,会打印。
+  - dev 在 spec 阶段跑 `status`:HEAD 没变,而 `whose-turn` 是 tester、不是执行者。这条专门分开"不比较 HEAD"。
+  - tester `claim`:HEAD 变了,但轮到的就是执行者自己。这条专门分开"不看执行者"。
+  - dev 在 impl 发 `request`:同上,契约点名的情形。
+- **`verify-setup`**:门禁打开,tester 先校验,dev 再校验通过、轮到 tester → 打印,含 `轮到 tester`。
+- **`whose-turn` 输出不变**:配 `wake: true`,dev 在 spec 阶段跑 `whose-turn`,输出 `strip` 后恰好是 `turn tester`。
+- **可以两读、不写断言的**:固定格式 `轮到 <X>:<工作项,没有时写 -> <阶段>`。
+  - `->` 可以是"占位符 `<工作项,没有时写 ->` 的结尾 + 空格 + `<阶段>`",也可以是工作项与阶段之间的箭头。
+  - 我只断言工作项 ID 与阶段名都在那一行,不断言两者之间写什么。实现时选哪种,请 dev 在笔记里写明。
+- **不写断言**:退出 2(推送失败、完成时全量红)不打印 —— 要造推送失败或全量红的场景,契约判据没列;`ratify` 不特判。
+
+### 写权限边界抽成函数(W88)
+
+refactor,认领后直接到 dev,我在 review-impl 查。查法:
+
+- 这一块的 13 个变异点按名字 `--only` 逐个重跑,都要被抓到。
+- `test_变异点仍能匹配到源码` 绿。
+- `tests/conformance/test_boundaries.py` 与其余边界用例在 diff 里一行不动。
+- 用 `ast` 量 `cmd_handoff` 前后的行数,少 ≥ 60。
+- 新函数返回 `[(路径, 理由)]`,`named_frozen` 由调用方算好传入,拒绝文案原样留在 `cmd_handoff`。
