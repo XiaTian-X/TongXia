@@ -111,9 +111,10 @@
     "proposal": "docs/proposals/路线图审计-第五十六轮后.md",
     "why": "路线图审计:还开着的条目哪些值得做、哪些不必再做",
     "opened_by": "tester",
-    "turn": "dev",
+    "turn": "tester",
     "spoke": [
-      "tester"
+      "tester",
+      "dev"
     ],
     "suspended": {
       "phase": "idle",
@@ -122,7 +123,7 @@
       "rebound_from": null
     },
     "mode": "understand",
-    "speeches": 1
+    "speeches": 2
   },
   "discussed": [],
   "renamed_tests": {},
