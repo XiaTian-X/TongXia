@@ -1153,3 +1153,13 @@
 - 已否决: 缺省值改成第一个共享路径下的 `questions.md` —— 契约把缺省值写死成 `docs/reviews/questions.md`,两个角色与文档都照它写;照字面一律判失败 —— 见上;
   在 `_discuss_decisions` 里一并查 —— 记忆关闭时会漏;把命名放行并进固定名那一行 —— 那一行是变异锚点。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/.pair/config.json`, `docs/protocol-spec.md`, `docs/command-reference.md`, `tests/conformance/test_v1_questions_file.py`
+
+## W93 — answer 只读 PAIR_ROLE 环境变量,agent 代录必带原话;只提交问题文件,正文不含 role=
+
+- 理由: 执行者判定不走 `resolve_role`:它会回落到 `.pair/whoami`,"没设"就被当成某个 agent,而契约要求没设即拒绝。判定顺序 agent → 人类 → 其余一律拒。
+  答复与原话压成一行,答复里夹换行伪造不出第二个 `## A` 标题。提交用 `git commit -- <问题文件>`,与 `ratify` 同一写法,暂存区里的别的文件不被带进去。
+  正文第一行只有 `answer=Q<n> 代录=…`:`ratify` 判签字归属、W94 认"上次交接"都看第一行的 `role=`,答复的提交不能被当成交接。
+  `--recommended` 遇到推荐答案为空时拒绝 —— 人类直接提交的 Q 不受 W92 校验,可能缺这个字段。`answer` 换了 HEAD 时照常打唤醒行,不特判:新答复本来就该让对方知道。
+- 已否决: 走 `resolve_role` 判执行者 —— 见上;agent 代录时设 `PAIR_ROLE=human` —— 冒充身份,也分不出谁录的;`git add -A` 后提交 —— 会把对方回合里没提交的改动一起带走;
+  让 `ratify` 也允许代录 —— 契约「不做」,它改冻结文件。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `tests/conformance/test_v1_answer.py`

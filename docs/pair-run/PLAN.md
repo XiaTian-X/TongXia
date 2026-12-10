@@ -1190,7 +1190,7 @@
     ④正常交接、`discuss` 开场、讨论回合交接、`resume` 共用同一个校验
   - 对应契约:`docs/pair-run/CONTRACT.md` → 问题文件与提问校验
 
-- [ ] **W93** [feature] — `answer`:人类销账,或 agent 标明代录
+- [x] **W93** [feature] — `answer`:人类销账,或 agent 标明代录
   - **来源**:开放条目 60;人类改定"答复可以代录"(2026-12-10)
   - 验收标准:①`answer Q<n> "答复"` 或 `answer Q<n> --recommended`;`PAIR_ROLE=human` 直接录,agent 必须带 `--on-behalf "<人类原话>"`,条目与提交写明代录方与原话;
     ②问题文件已提交且工作区无改动、`Q<n>` 存在且未答,否则拒绝;只提交问题文件;提交正文第一行不含 `role=`;
