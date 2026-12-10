@@ -1,5 +1,5 @@
 {
-  "baseline": "7a16717a5c19de2c",
+  "baseline": "7683fe8b38b0ec86",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1191,6 +1191,27 @@
     ],
     "第二次打回改成按工作项算": [
       "test_v1_validity.TestSameTurnGatesUnchanged.test_第二次打回_更早回合的决策不算"
+    ],
+    "答复_agent不带原话也放行": [
+      "test_v1_answer.TestOnBehalf.test_dev_不带_on_behalf_被拒_文案说明只能代录"
+    ],
+    "答复_不写代录标记": [
+      "test_v1_answer.TestOnBehalf.test_dev_带_on_behalf_代录_条目写明代录方与原话_正文代录等于_dev"
+    ],
+    "答复_不查已答": [
+      "test_v1_answer.TestPreconditions.test_Q1_已答_再答被拒"
+    ],
+    "答复_不查问题文件的工作区改动": [
+      "test_v1_answer.TestPreconditions.test_问题文件工作区有改动_被拒"
+    ],
+    "答复_别的PAIR_ROLE当人类": [
+      "test_v1_answer.TestOnBehalf.test_PAIR_ROLE_是别的值_被拒"
+    ],
+    "答复_提交了别的路径": [
+      "test_v1_answer.TestPreconditions.test_工作区另有未提交的文件_提交里没有它_它仍在工作区"
+    ],
+    "答复_正文带role": [
+      "test_v1_answer.TestHumanAnswers.test_人类答复_追加_A1_答复方为人类_只提交问题文件_正文不含_role"
     ],
     "签字_不拒重复签": [
       "test_v1_ratify.TestSign.test_同一角色对同一哈希重复签被拒"
