@@ -1,5 +1,5 @@
 {
-  "baseline": "38ca85f32edf90bb",
+  "baseline": "42e55bb5fee82020",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -321,6 +321,27 @@
     ],
     "唤醒立场_CURSOR规则去掉这一段": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
+    ],
+    "唤醒行_init不写wake": [
+      "test_v1_wake_line.TestWakeConfigValue.test_init_写出的配置里_wake_是_false"
+    ],
+    "唤醒行_sha取命令前": [
+      "test_v1_wake_line.TestVerifySetupWakes.test_dev_校验通过_轮到_tester_打印唤醒行"
+    ],
+    "唤醒行_stop时也打印": [
+      "test_v1_wake_line.TestWakeNotPrinted.test_完成最后一项_whose_turn_是_stop_不打印"
+    ],
+    "唤醒行_不判非布尔wake": [
+      "test_v1_wake_line.TestWakeConfigValue.test_wake_不是布尔值时_verify_setup_失败"
+    ],
+    "唤醒行_不比较HEAD": [
+      "test_v1_wake_line.TestVerifySetupWakes.test_dev_校验通过_轮到_tester_打印唤醒行"
+    ],
+    "唤醒行_不看wake": [
+      "test_v1_wake_line.TestWakeDefaultOff.test_不配_wake_时缺省不打印"
+    ],
+    "唤醒行_不看执行者": [
+      "test_v1_wake_line.TestWakeNotPrinted.test_request_提交了但不交出回合_不打印"
     ],
     "回落改回解析不出就停": [
       "test_v1_setup_report.TestFallbackToSharedPath.test_解析不出角色时回落到旧路径并说出来"
