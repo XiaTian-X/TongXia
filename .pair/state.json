@@ -1,9 +1,9 @@
 {
-  "round": 83,
-  "phase": "review-test",
-  "item": "W86",
-  "item_type": "feature",
-  "last_actor": "tester",
+  "round": 84,
+  "phase": "idle",
+  "item": null,
+  "item_type": null,
+  "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -88,11 +88,12 @@
     "W82",
     "W83",
     "W84",
-    "W85"
+    "W85",
+    "W86"
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": "bad96ac5920de8c94b044f6f9448f196252b7949",
+  "contract_sha": null,
   "setup_verified_contract": {
     "tester": "bad96ac5920de8c94b044f6f9448f196252b7949",
     "dev": "bad96ac5920de8c94b044f6f9448f196252b7949"
@@ -107,6 +108,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 3,
+  "item_turns": 0,
   "item_turn_budget_hits": []
 }
