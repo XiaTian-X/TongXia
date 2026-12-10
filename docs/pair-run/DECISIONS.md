@@ -1107,3 +1107,11 @@
 - 已否决: 拆 `cmd_verify_setup` 搭车 —— 每轮 2–3 项,登记为开放条目 69;#66 只警告不拦 —— 又回到靠会话自觉;把 `--contract-change` 算进讨论 —— 会让唯一从不讨论的仓库里那条提醒消失;
   P2 各条整节删掉、只留表格一行 —— `prior-art.md` 等处按条目号引用它们;#60 本轮立项 —— 改动面大,形状没定,先写提案。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`, `docs/improvements.md`
+
+## W89 — 讨论阶段不判规划做完,只挪这一条 stop;唤醒行与 drive.py 不另改
+
+- 理由: understand 的设计用途就是空闲时用,规划全勾后开它是正常路径;`whose-turn` 在这时说 `stop`,唤醒行(取的就是这一行)、`drive.py`、"以 `whose-turn` 为准"的会话会一起停。
+  只把"规划做完"在讨论阶段跳过:开工前校验、死锁闸、篡改三条在讨论阶段同样该停,判定与顺序不动。`status` 同一处条件一起改,否则两条命令说法相反。
+  改法是在原判定行上加条件,不重排函数体,`cmd_whose_turn` 与 `cmd_status` 里的已有锚点一个不失配。
+- 已否决: 讨论阶段跳过全部 `stop` —— 死锁要人类裁决、状态被改时状态不可信;在唤醒行或 `drive.py` 里特判讨论阶段 —— 判定会抄成第二份;只改 `whose-turn` 不改 `status` —— 两条命令说法相反。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_discuss_after_plan_done.py`
