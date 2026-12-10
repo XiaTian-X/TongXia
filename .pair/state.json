@@ -1,8 +1,8 @@
 {
   "round": 87,
-  "phase": "idle",
-  "item": null,
-  "item_type": null,
+  "phase": "spec",
+  "item": "W90",
+  "item_type": "feature",
   "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
@@ -96,7 +96,7 @@
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": null,
+  "contract_sha": "fcc3ade4a8c7482049023da793dd3a4536b21548",
   "setup_verified_contract": {
     "tester": "fcc3ade4a8c7482049023da793dd3a4536b21548",
     "dev": "fcc3ade4a8c7482049023da793dd3a4536b21548"
@@ -106,7 +106,7 @@
   "reviewed_contract": "fcc3ade4a8c7482049023da793dd3a4536b21548",
   "last_full_failed": false,
   "full_failures": [],
-  "item_base": "a074bcdeed51d275bf0c0b76b5aa6f7920f6b5d9",
+  "item_base": "71d6e7a7d7f9db0fea07c29da6cb8ff30443b39e",
   "requests": [],
   "discuss": null,
   "discussed": [],
