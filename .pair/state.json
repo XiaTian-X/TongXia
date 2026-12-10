@@ -1,6 +1,6 @@
 {
   "round": 89,
-  "phase": "discuss",
+  "phase": "idle",
   "item": null,
   "item_type": null,
   "last_actor": "dev",
@@ -110,24 +110,7 @@
   "full_failures": [],
   "item_base": "b45e3b11468e759f27ed5241e8ef016cdb46aae5",
   "requests": [],
-  "discuss": {
-    "proposal": "docs/proposals/待人类回答的问题.md",
-    "why": "#60 待人类回答的问题:定固定位置、提问与销账的方案",
-    "opened_by": "tester",
-    "turn": "dev",
-    "spoke": [
-      "tester",
-      "dev"
-    ],
-    "suspended": {
-      "phase": "idle",
-      "last_actor": "dev",
-      "after_rebound": false,
-      "rebound_from": null
-    },
-    "mode": "understand",
-    "speeches": 3
-  },
+  "discuss": null,
   "discussed": [],
   "renamed_tests": {},
   "item_turns": 0,
