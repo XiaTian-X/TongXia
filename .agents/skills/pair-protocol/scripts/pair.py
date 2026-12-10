@@ -2252,6 +2252,22 @@ def check_item_preconditions(root, cfg, item_id, item_type):
                 if marks:
                     return unclarified_refusal(anchor_name, marks)
 
+    # --- 签完未批准的提案会改这一项的契约(W90)---------------------------------
+    # 对所有类型生效,cover 也一样:批准前认领,tester 照旧契约写断言,批准后 dev 照新契约写实现。
+    pending_refs = CONTRACT_REF_RE.findall(block)
+    if pending_refs:
+        section = pending_refs[0].strip().strip("`")
+        proposal = pending_proposal_touching(root, cfg, section)
+        if proposal:
+            return ("拒绝认领 —— 提案 %s 两方都签了字、人类还没批准,它会改动工作项 %s 的契约小节「%s」。\n\n"
+                    "现在认领,tester 会照旧契约写断言,批准之后 dev 照新契约写实现 —— 两边各自\"对\",合起来是废的。\n\n"
+                    "两条出口:\n"
+                    "  1. 请人类批准(这是人类的命令,agent 不要运行):\n"
+                    "       PAIR_ROLE=human python3 %s ratify %s\n"
+                    "  2. 不按这一版落地:在提案末尾追加一个新的 ```diff 块(修订版,或空块表示撤回),\n"
+                    "     旧签字随之作废,这一项就能认领了。"
+                    % (proposal, item_id, section, PROG_HINT, proposal))
+
     # --- refactor 的安全网 ---------------------------------------------------
     if item_type == "refactor":
         refs = PROTECT_REF_RE.findall(block)
@@ -4998,6 +5014,93 @@ def _normalize(text):
     在两份不同的人写的文档里几乎必然出现。不归一就等于抽签。
     """
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+
+
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def apply_hunks(text, block, rel):
+    """把 diff 块里路径为 `rel` 的那些 hunk 在内存里应用到 `text`;对不上上下文返回 None(W90)。
+
+    只读:不写盘,不调用 `git apply`(认领检查必须只读,`whose-turn` 会循环调用它)。
+    块里没有这个文件的改动时原样返回。行号按 hunk 头定位,上下文与删除行逐行比对(忽略行尾换行符)。
+    """
+    lines = text.splitlines(keepends=True)
+    out, pos = [], 0                    # pos:旧文本里下一行还没输出的下标
+    cur = None
+    body = block.splitlines(keepends=True)
+    i = 0
+    while i < len(body):
+        line = body[i]
+        bare = line.rstrip("\r\n")
+        m = re.match(r"^diff --git a/(.+) b/(.+)$", bare)
+        if m:
+            cur = m.group(2)
+            i += 1
+            continue
+        m = re.match(r"^\+\+\+ (?:b/)?(.+?)\s*$", bare)
+        if m and not bare.startswith("+++ /dev/null"):
+            cur = m.group(1)
+            i += 1
+            continue
+        h = _HUNK_RE.match(bare)
+        if not h:
+            i += 1
+            continue
+        old_start, old_n = int(h.group(1)), int(h.group(2) if h.group(2) is not None else 1)
+        new_n = int(h.group(4) if h.group(4) is not None else 1)
+        i += 1
+        old_part, new_part = [], []
+        while i < len(body) and (len(old_part) < old_n or len(new_part) < new_n):
+            hl = body[i]
+            tag, content = hl[:1], hl[1:]
+            if tag == " ":
+                old_part.append(content)
+                new_part.append(content)
+            elif tag == "-":
+                old_part.append(content)
+            elif tag == "+":
+                new_part.append(content)
+            elif tag == "\\":
+                pass                    # "\ No newline at end of file"
+            else:
+                return None
+            i += 1
+        if cur != rel:
+            continue
+        start = old_start - 1 if old_n else old_start
+        if start < pos or start + len(old_part) > len(lines):
+            return None
+        got = [l.rstrip("\r\n") for l in lines[start:start + len(old_part)]]
+        if got != [l.rstrip("\r\n") for l in old_part]:
+            return None
+        out.extend(lines[pos:start])
+        out.extend(l if l.endswith("\n") else l + "\n" for l in new_part)
+        pos = start + len(old_part)
+    out.extend(lines[pos:])
+    return "".join(out)
+
+
+def pending_proposal_touching(root, cfg, section):
+    """两方签完、人类未批准、最后一个块应用后会改动契约小节 `section`(连同子小节)的第一份提案;没有返回 None(W90)。
+
+    应用不上的块不算(`ratify` 同样会拒它)。小节被删掉也算改动。只读。
+    """
+    rel = cfg["contract_file"]
+    current = _read(root / rel)
+    before = contract_sections_full(current).get(section)
+    if before is None:
+        return None
+    for proposal in pending_ratification(root, cfg):
+        block = diff_blocks(_read(root / proposal))[-1]
+        if rel not in diff_paths(block):
+            continue
+        after_text = apply_hunks(current, block, rel)
+        if after_text is None:
+            continue
+        if contract_sections_full(after_text).get(section) != before:
+            return proposal
+    return None
 
 
 def contract_sections(text):
