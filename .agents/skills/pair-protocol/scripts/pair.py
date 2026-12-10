@@ -4202,6 +4202,62 @@ def _introducing_role(root, path, line):
     return m.group(1) if m else None
 
 
+def cmd_answer(root, cfg, args):
+    """人类答复一个待答问题(W93):人类亲手录,或 agent 带 --on-behalf 代录人类在会话里的原话。
+
+    不受回合与阶段限制,不碰状态文件,只提交问题文件这一个路径;提交正文第一行不含 `role=`,
+    不会被当成任何角色的交接(`ratify` 判签字归属、W94 认"上次交接"都看那一行)。"""
+    who = os.environ.get("PAIR_ROLE", "").strip()
+    behalf = args.on_behalf
+    if who in ROLES:
+        if not (behalf or "").strip():
+            die("agent 只能代录人类在会话里明确给出的答复:带上 --on-behalf \"<人类的原话>\"。\n"
+                "人类没有明确答复,就不要替它答 —— 问题会在 status 里一直列着,等人类开口。")
+    elif who == "human":
+        behalf = None                                   # 人类亲手录,不写代录
+    else:
+        die("answer 要显式写 PAIR_ROLE:人类用 PAIR_ROLE=human;agent 用自己的角色并带 --on-behalf 代录。"
+            "现在是 %r。" % who)
+    text_given = " ".join(args.text).strip()
+    if bool(text_given) == bool(args.recommended):
+        die("答复与 --recommended 必须且只能给一个。")
+    m = re.match(r"^[Qq](\d+)$", args.qid.strip())
+    if not m:
+        die("问题编号写成 Q<n>,例如 Q3。现在是 %r。" % args.qid)
+    n = int(m.group(1))
+    rel = cfg.get("questions_file")
+    dirty = {p for _, p in changed_entries(root)}
+    if not rel or blob_sha(root, rel) is None or rel in dirty:
+        die("问题文件 %s 要已提交、工作区里没有它的改动 —— 答复的是两个角色都看到过的那一版。" % rel)
+    current = _read(root / rel)
+    entries = parse_questions(current)
+    q = [e for e in entries if e[0] == "Q" and e[1] == n]
+    if not q:
+        die("问题文件 %s 里没有 Q%d。" % (rel, n))
+    if any(e[0] == "A" and e[1] == n for e in entries):
+        die("Q%d 已经答复过了(有 ## A%d)。要改主意就提一个新问题。" % (n, n))
+    if args.recommended:
+        rec = parse_question_fields(q[0][3]).get("推荐答案") or ""
+        if not rec:
+            die("Q%d 没有推荐答案,不能用 --recommended;请直接写答复。" % n)
+        reply = "按推荐答案:%s" % rec
+    else:
+        reply = text_given
+    reply = " ".join(reply.split())                     # 标题只占一行
+    lines = ["", "## A%d — %s" % (n, reply), ""]
+    if behalf:
+        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]
+    else:
+        lines += ["- 答复方: 人类"]
+    (root / rel).write_text(current + ("" if current.endswith("\n") else "\n") + "\n".join(lines) + "\n",
+                            encoding="utf-8")
+    git("add", "--", rel, cwd=root)
+    git("commit", "-q", "-m", "chore(pair): 人类答复 Q%d" % n,
+        "-m", "answer=Q%d 代录=%s\n答复: %s" % (n, who if behalf else "-", reply), "--", rel, cwd=root)
+    print("[结对协议] 已记下 A%d%s,只提交了 %s。" % (n, "(由 %s 代录)" % who if behalf else "", rel))
+    return 0
+
+
 def cmd_ratify(root, cfg, args):
     if os.environ.get("PAIR_ROLE", "").strip() != "human":
         die("ratify 是人类的批准命令,要显式写 PAIR_ROLE=human 运行。\n"
@@ -6107,6 +6163,12 @@ def main(argv=None):
     p_sg.add_argument("proposal", metavar="提案")
     p_rf = sub.add_parser("ratify", help="人类批准提案:核对双方签字后应用 diff(PAIR_ROLE=human)")
     p_rf.add_argument("proposal", metavar="提案")
+    p_an = sub.add_parser("answer", help="人类答复待答问题(PAIR_ROLE=human;agent 带 --on-behalf 代录)")
+    p_an.add_argument("qid", metavar="Q<n>")
+    p_an.add_argument("text", nargs="*", metavar="答复")
+    p_an.add_argument("--recommended", action="store_true", help="按问题的推荐答案答复")
+    p_an.add_argument("--on-behalf", metavar="人类原话", default=None,
+                      help="agent 代录时必填:人类在会话里的原话")
     p_dc = sub.add_parser("decline", help="拒绝发给你的代办")
     p_dc.add_argument("id", metavar="R<n>")
     p_dc.add_argument("reason", nargs="*", metavar="理由")
@@ -6131,6 +6193,7 @@ def main(argv=None):
         "resume": cmd_resume,
         "sign": cmd_sign,
         "ratify": cmd_ratify,
+        "answer": cmd_answer,
         "report": cmd_report,
         "whose-turn": cmd_whose_turn,
     }[args.cmd](root, cfg, args)
