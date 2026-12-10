@@ -40,5 +40,6 @@
   "notes_dir": "docs/notes",
   "decisions_file": "docs/DECISIONS.md",
   "memory": true,
-  "wake": false
+  "wake": false,
+  "questions_file": "docs/reviews/questions.md"
 }
