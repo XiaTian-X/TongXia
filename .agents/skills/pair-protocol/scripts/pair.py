@@ -19,6 +19,7 @@
 
 import argparse
 import contextlib
+import difflib
 import hashlib
 import io
 import json
@@ -209,6 +210,7 @@ FULL_BASELINE_REL = ".pair/full-baseline.json"
 # 协议自己写的日志。它们落在 .pair/ 下,而 .pair 是冻结路径 —— 不在这里豁免,
 # agent 下一回合就会被自己刚跑的那次测试卡在越界上,而且它删不干净(下次还生成)。
 PROTOCOL_LOGS = (TESTLOG_REL, FULL_TESTLOG_REL, BRIEF_REL)
+DEFAULT_QUESTIONS_FILE = "docs/reviews/questions.md"    # W92:待人类回答的问题,评审目录顶层
 WHOAMI_REL = ".pair/whoami"
 SETUP_REPORT_REL = "docs/reviews/setup-verification.md"
 # 第五轮起契约审查结论**按角色分开**。两个角色写同一个固定名,第三轮真的整份
@@ -378,6 +380,7 @@ def load_config(root, required=True):
     cfg.setdefault("strict_contract", False)
     # W87:交接后轮到对方时打印一行唤醒消息,供宿主的会话间消息原样转发。默认关。
     cfg.setdefault("wake", False)
+    cfg.setdefault("questions_file", DEFAULT_QUESTIONS_FILE)   # W92:存量仓库不改配置即可用
     cfg.setdefault("frozen_paths", [])
     cfg.setdefault("ignore_paths", [])
     # 本轮结对能碰的范围。空 = 不限。存量项目最危险的不是结构不合适,
@@ -2522,6 +2525,96 @@ def proposal_rewrite(root, cfg, path):
     return blob_sha(root, path) is not None and has_rewrite(root, path)
 
 
+# --- 待人类回答的问题(W92)---------------------------------------------------
+# 问题不进决策记录:那边的每个 `## <ID> — ` 都会被当成已定的决策解析、校验、注入。
+QUESTION_HEAD_RE = re.compile(r"^##[ \t]+(?P<kind>[QA])(?P<n>\d+)\b(?P<rest>.*)$", re.M)
+QUESTION_FIELDS = ("提问方", "推荐答案", "理由")
+_QFIELD_LINE_RE = re.compile(r"^\s*[-*]\s*(提问方|推荐答案|理由|工作项|答复方|原话)\s*[::]\s*(.*)$")
+
+
+def parse_question_fields(body):
+    """条目正文里的 `- 字段: 值`;字段名只认问题与答复用到的那几个,续行并进上一个字段。"""
+    fields, cur = {}, None
+    for line in body.splitlines():
+        m = _QFIELD_LINE_RE.match(line)
+        if m:
+            cur = m.group(1)
+            fields[cur] = m.group(2).strip()
+        elif cur and line.strip():
+            fields[cur] = (fields[cur] + " " + line.strip()).strip()
+        else:
+            cur = None
+    return fields
+
+
+def parse_questions(text):
+    """[(kind, n, 标题行之后的标题, body, 标题行的行号)],kind 是 'Q' 或 'A'。"""
+    heads = list(QUESTION_HEAD_RE.finditer(text))
+    out = []
+    for i, m in enumerate(heads):
+        nxt = re.search(r"^##[ \t]", text[m.end():], re.M)
+        end = m.end() + nxt.start() if nxt else len(text)
+        title = re.sub(r"^\s*[—–-]+\s*", "", m.group("rest")).strip()
+        out.append((m.group("kind"), int(m.group("n")), title, text[m.end():end],
+                    text.count("\n", 0, m.start())))
+    return out
+
+
+def _added_line_numbers(old, new):
+    """new 里相对 old 新增(插入或替换进来)的行号集合。"""
+    a, b = old.splitlines(), new.splitlines()
+    added = set()
+    for tag, _, _, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag in ("insert", "replace"):
+            added.update(range(j1, j2))
+    return added
+
+
+def question_violations(root, cfg, me):
+    """agent 这次要提交的问题文件里,新增条目的违规说明列表(W92)。人类直接提交不走这里。
+
+    只看相对 HEAD 新增的标题行:已提交的条目不回头校验;改写已有行由评审记录的只追加检查拦。"""
+    rel = cfg.get("questions_file")
+    if not rel or not (root / rel).exists():
+        return []
+    new = _read(root / rel)
+    old = (git("show", "HEAD:%s" % rel, cwd=root, check=False) or "") if blob_sha(root, rel) else ""
+    added = _added_line_numbers(old, new)
+    entries = parse_questions(new)
+    seen = {}
+    for kind, n, _, _, _ in entries:
+        if kind == "Q":
+            seen[n] = seen.get(n, 0) + 1
+    bad = []
+    for kind, n, title, body, line in entries:
+        if line not in added:
+            continue
+        if kind == "A":
+            bad.append("新增了答复 A%d —— 答复只能用 `answer` 写(人类亲手运行,或在人类于会话中明确答复时由 agent 带 "
+                       "--on-behalf 代录),不能在交接里直接写进 %s" % (n, rel))
+            continue
+        fields = parse_question_fields(body)
+        miss = [f for f in QUESTION_FIELDS if not fields.get(f)]
+        if not title:
+            bad.append("Q%d 的标题里没有问题:`## Q%d — <一句话问题>`" % (n, n))
+        if miss:
+            bad.append("Q%d 缺少字段或字段为空:%s(给不出推荐答案就写 `无推荐:<理由>`)"
+                       % (n, "、".join("`- %s:`" % f for f in miss)))
+        if seen.get(n, 0) > 1:
+            bad.append("Q%d 的编号与已有的问题重复 —— 取已有最大号加一" % n)
+        asker = (fields.get("提问方") or "").strip().strip("`")
+        if asker and asker != me:
+            bad.append("Q%d 的提问方是 %s,不是执行这次提交的 %s —— 只能以自己的名义提问" % (n, asker, me))
+    return bad
+
+
+def _questions_guard(root, cfg, me, what):
+    """四个 agent 提交入口共用(W92):正常交接、discuss 开场、讨论回合交接、resume。"""
+    bad = question_violations(root, cfg, me)
+    if bad:
+        die("拒绝%s —— 问题文件 %s 有问题:\n  %s" % (what, cfg.get("questions_file"), "\n  ".join(bad)))
+
+
 def review_rewrite_hint(cfg, state, phase):
     """改写评审记录被拒时,告诉它本回合该写哪个文件、以及不要撤销别人的东西。"""
     name = review_file_for(cfg, state, phase)
@@ -2545,6 +2638,8 @@ def check_review_names(root, cfg, entries, item_ids):
             continue
         name = PurePosixPath(path).name
         if name in REVIEW_FIXED_NAMES:
+            continue
+        if path == cfg.get("questions_file"):       # W92:问题文件当固定名放行
             continue
         stem = name
         for pre in REVIEW_ID_PREFIXES:
@@ -3115,6 +3210,7 @@ def cmd_handoff(root, cfg, args):
         root, cfg, entries, [i for i, _, _, _ in parse_plan(root, cfg)])
     if refusal:
         die(refusal)
+    _questions_guard(root, cfg, me, "交接")        # W92
 
     # --- 打回之后的修正回合必须真的动了测试 --------------------------------
     # 红绿豁免的本意是"让 tester 能把测试改对"。但 feature 的 spec 本来就没有
@@ -3764,6 +3860,7 @@ def cmd_discuss(root, cfg, args):
     rewritten = [p for _, p in entries if proposal_rewrite(root, cfg, p) or review_rewrite_violation(root, cfg, p)]
     if rewritten:
         die("拒绝 discuss —— 已提交的内容只能追加:%s" % " ".join(rewritten))
+    _questions_guard(root, cfg, me, " discuss")                # W92
     _discuss_decisions(root, cfg, "discuss", at_resume=False)
     other = [r for r in ROLES if r != me][0]
     state["discuss"] = {"proposal": proposal, "why": why, "opened_by": me, "turn": other, "spoke": [me],
@@ -3815,6 +3912,7 @@ def discuss_handoff(root, cfg, args, me, state):
     bad = _prose_only(root, cfg, entries)
     if bad:
         die("拒绝交接 —— %s" % ";".join(bad))
+    _questions_guard(root, cfg, me, "交接")                     # W92
     _discuss_decisions(root, cfg, "交接", at_resume=False)
     other = [r for r in ROLES if r != me][0]
     d["spoke"] = sorted(set(d["spoke"]) | {me}, key=ROLES.index)
@@ -3861,6 +3959,7 @@ def cmd_resume(root, cfg, args):
     bad = _prose_only(root, cfg, entries)
     if bad:
         die("拒绝 resume —— %s" % ";".join(bad))
+    _questions_guard(root, cfg, me, " resume")                 # W92
     _discuss_decisions(root, cfg, "resume", at_resume=True)
     understand = d.get("mode") == "understand"
     no_draft = (getattr(args, "no_draft", None) or "").strip()
@@ -4932,6 +5031,7 @@ def cmd_init(root, cfg, args):
         "decisions_file": "docs/DECISIONS.md",
         "memory": True,
         "wake": False,
+        "questions_file": DEFAULT_QUESTIONS_FILE,
     }, ensure_ascii=False, indent=2) + "\n")
     put(STATE_REL, json.dumps(DEFAULT_STATE, indent=2) + "\n")
     put("docs/PLAN.md", PLAN_SKELETON)
@@ -5689,6 +5789,19 @@ def cmd_verify_setup(root, cfg, args):
     if not isinstance(cfg.get("wake"), bool):
         bad("wake 只接受 true 或 false(交接后轮到对方时是否打印唤醒行),现在是 %r"
             % (cfg.get("wake"),))
+
+    # --- 问题文件在某个共享路径的顶层(W92)-----------------------------------------
+    # 只追加保护与命名放行都按"评审目录顶层 .md"判,放在别处就两样都没有。
+    # 显式配了才判失败:没配这个键、又改过 shared_paths 的存量仓库,缺省路径自然落在外面 ——
+    # 它们升级后不该因此开不了工("存量仓库不改配置即可用"),只警告。
+    if not _review_top_level(cfg, str(cfg.get("questions_file") or "")):
+        raw = json.loads(_read(root / CONFIG_REL) or "{}")
+        msg = ("questions_file 要是某个 shared_paths 目录顶层的 .md(%s),现在是 %r"
+               % (" ".join(cfg["shared_paths"]) or "没有配 shared_paths", cfg.get("questions_file")))
+        if "questions_file" in raw:
+            bad(msg)
+        else:
+            warn(msg + "(缺省值;要提问就在配置里写一个共享路径顶层的位置)")
 
     # --- 提案目录不与任何别的路径类别重叠(W66)----------------------------------
     for key, pats in proposal_overlaps(cfg):

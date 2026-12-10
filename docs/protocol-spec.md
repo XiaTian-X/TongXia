@@ -148,7 +148,7 @@
 | 8 | 测试删除 | 删除 tester 路径下的文件必须带 `--allow-deletion "理由"`。改名按旧路径删除 + 新路径新增判 |
 | 9 | 新增测试 | `cover` 的 spec 回合必须有非删除的测试文件改动;配了 `test_report` 时,门禁报告里还要有至少一条跑过的、认领时基线(`<item_base>` 那一刻的 `.pair/full-baseline.json`)里没有的、不是声明过的改名新名的用例,读不出就不判(W81,`cover-executed`) |
 | 10 | **测试缺口** | 带 `--test-gap` 时:只能在 review-impl、只能在 review-impl 通过后还有 review-test 的流程(feature/bug)、说明去掉空白后非空 —— 这三条在流程合法之后就判;必须有非删除的 tester 路径改动且不在 `review_append_paths` 下;`changes --test-gap` 期望 RED。带了它,写权限边界对 tester 路径放开,只追加路径照旧只追加 |
-| 11 | **评审目录命名** | 顶层 `.md` 的名字要对上 PLAN 里某个工作项,或是固定名 |
+| 11 | **评审目录命名** | 顶层 `.md` 的名字要对上 PLAN 里某个工作项,或是固定名;`questions_file` 也放行(W92) |
 | 12 | 异议举证 | `impl` 阶段的 `changes` 必须在 `shared_paths` 下写了文件 |
 | 13 | **评审证据** | `approve` 必须带 `--checked` 与 `--uncovered`;`changes` 的理由或本回合的评审文件里必须有一处 `路径:行号`,且路径真实存在 |
 | 14 | **考古 sha** | `依据: 考古观察@<sha>` 的 sha 必须是真实 commit |
@@ -355,6 +355,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `feature`/`bug` 待办项引用的小节里没有代码以外的待澄清标记(W82;同一节只报一次,点名工作项与条数) | 警告(硬闸在 `claim`) |
 | `strict_contract` 是布尔值 | 失败 |
 | `wake` 是布尔值(W87) | 失败 |
+| `questions_file` 是某个 `shared_paths` 目录顶层的 `.md`(W92) | 失败;配置里没写这个键、缺省值落在共享路径外时只警告 |
 | `refactor` 的 `保护测试` 已声明且存在 | 警告(硬闸在 `claim`) |
 | `refactor` 的 `保护测试` 不属 tester | 失败 |
 | `full_test_cmd` 是绿的 | 警告 |
@@ -475,6 +476,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `shared_paths` | string[] | `["docs/reviews"]` | 双方任何阶段都能写。异议举证认这里 |
 | `strict_contract` | bool | `false` | 契约形状检查(W73)的形状、返回或错误两条从警告升为失败;疑似漂移不受影响。`verify-setup` 要求布尔值 |
 | `wake` | bool | `false` | 唤醒行(W87):任何命令以 0 退出、提交了新的 HEAD、`whose-turn` 是 `turn <X>` 且 `X` 不是执行者时,命令末尾多打一段:一行说明加一行 `[pair-wake] 轮到 <X>:<工作项或 -> <阶段>,提交 <短 sha>。先跑 whose-turn,以它为准。`,供宿主的会话间消息原样转发。判定只在 `main()` 一处,轮到谁取 `whose-turn` 那一行。`init` 写 `false`;`verify-setup` 要求布尔值 |
+| `questions_file` | string | `docs/reviews/questions.md` | 待人类回答的问题(W92):条目 `## Q<n> — <问题>`,字段 `提问方`、`推荐答案`(给不出写 `无推荐:<理由>`)、`理由`,可选 `工作项`。必须在某个 `shared_paths` 目录顶层,只追加沿用评审记录那一道。agent 的四个提交入口(正常交接、`discuss` 开场、讨论回合交接、`resume`)共用一个校验:新增 `## A<n>` 一律拒;新增的 Q 缺字段、编号重复、提问方不是执行角色 → 拒。人类直接提交不管。`init` 写出缺省值 |
 | `max_item_turns` | int | `20` | 每个工作项最多换手几次(W79,§4.4)。0 = 不限。用满后再换手被拒,完成不拦;`verify-setup` 要求非负整数 |
 | `discuss_limit` | int | `1` | 每个工作项最多进几次 discuss(W69,P0-5 的 D4)。0 = 不允许。撞上额度只拒绝这一次 discuss,不停止轮转;`verify-setup` 要求非负整数 |
 | `proposal_paths` | string[] | `[]` | 提案目录(W66,P0-5 的 D1):除 idle 外四个阶段两个角色都能写;已提交的顶层 `.md` 只能追加。**不是** `shared_paths`:异议举证、打回的位置引用、评审命名、`--doc-reason` 都不认它;对 `scope` 豁免、不进 W57 指纹,`inbox` 摆出原文,交接正文写一行 `提案:`。默认不启用,`init` 给新项目写 `["docs/proposals"]` |
