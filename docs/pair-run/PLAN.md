@@ -1175,3 +1175,31 @@
     ②"? 从未讨论"只在讨论、understand、人类批准的提案都为 0 时打;"偏高"照旧只看讨论;`--contract-change` 不算讨论;
     ③`command-reference` 6.5 跟上;开放条目 67 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → report 单列 understand
+
+### 第五十八轮:待人类回答的问题有固定位置,只有人类(或标明代录的 agent)能销账(开放条目 60)
+
+> 方案由 understand 讨论定稿(提案 `docs/proposals/待人类回答的问题.md`,`7345eee` → `9374931`),dev 与 tester 交叉检查后一致。
+> 人类在讨论之后改了一处:答复可以由 agent 代录("能够代录就可以"),代录必须标明并附人类原话;`ratify` 不跟着放开。
+> 按每轮 2–3 项拆成三项,依次依赖。规划经 dev 自审后人类批准(2026-12-10),授权 dev 代笔立项。
+
+- [ ] **W92** [feature] — 问题文件与提问校验
+  - **来源**:开放条目 60;提案 `docs/proposals/待人类回答的问题.md`
+  - 验收标准:①配置键 `questions_file`,缺省 `docs/reviews/questions.md`(存量仓库不改配置即可用),`init` 写出,样板配置跟上;`verify-setup` 要求它是某个 `shared_paths` 目录顶层的 `.md`;
+    ②评审命名检查把问题文件当固定名放行,只追加保护沿用评审记录那一道;
+    ③agent 的提交里问题文件新增 `## A<n>` 一律拒绝;新增的 `## Q<n>` 字段齐全、编号不重、提问方等于执行角色;
+    ④正常交接、`discuss` 开场、讨论回合交接、`resume` 共用同一个校验
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 问题文件与提问校验
+
+- [ ] **W93** [feature] — `answer`:人类销账,或 agent 标明代录
+  - **来源**:开放条目 60;人类改定"答复可以代录"(2026-12-10)
+  - 验收标准:①`answer Q<n> "答复"` 或 `answer Q<n> --recommended`;`PAIR_ROLE=human` 直接录,agent 必须带 `--on-behalf "<人类原话>"`,条目与提交写明代录方与原话;
+    ②问题文件已提交且工作区无改动、`Q<n>` 存在且未答,否则拒绝;只提交问题文件;提交正文第一行不含 `role=`;
+    ③不受回合限制;作废也用它
+  - 对应契约:`docs/pair-run/CONTRACT.md` → answer 销账与代录
+
+- [ ] **W94** [feature] — 列出待答问题与新答复,`report` 计数
+  - **来源**:开放条目 60
+  - 验收标准:①`status` 在规划做完提前收尾之前列"待人类回答"与"你上次交接之后的新答复"(上次交接按正文第一行的 `role=<角色>` 认,讨论回合也算);
+    ②`whose-turn` 不因问题输出 `stop`;`report` 加一行"待答 / 已答";
+    ③`rules.md`、`command-reference`、`protocol-spec`、`SKILL.md` 跟上;开放条目 60 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 待答问题的列出与报告
