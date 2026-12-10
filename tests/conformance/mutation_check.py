@@ -2215,6 +2215,26 @@ MUTATIONS = [
     ('答复_不查问题文件的工作区改动',
      'if not rel or blob_sha(root, rel) is None or rel in dirty:',
      'if not rel or blob_sha(root, rel) is None:'),
+
+    ('问题列表_放在提前收尾之后',
+     '    status_questions(root, cfg, me)                      # W94:在规划做完的提前收尾之前\n',
+     '    if not plan_all_done(root, cfg):\n        status_questions(root, cfg, me)\n'),
+
+    ('问题列表_上次交接按正文以role开头认',
+     '        m = FIRST_LINE_ROLE_RE.search(first)\n        if sha and m and m.group(1) == role:',
+     '        m = FIRST_LINE_ROLE_RE.match(first)\n        if sha and m and m.group(1) == role:'),
+
+    ('问题列表_不列新答复',
+     '    if fresh:\n        print()\n        print(">>> 你上次交接之后的新答复',
+     '    if False:\n        print()\n        print(">>> 你上次交接之后的新答复'),
+
+    ('问题列表_report不计',
+     'row("待答 / 已答", "%d / %d" % (len(qpending), qanswered), "—")',
+     'row("待答 / 已答", "0 / 0", "—")'),
+
+    ('问题列表_新答复与HEAD比',
+     '    sha = last_handoff_sha(root, me)\n',
+     '    sha = "HEAD"\n'),
 ]
 
 # unittest 的失败行有两种形态:
