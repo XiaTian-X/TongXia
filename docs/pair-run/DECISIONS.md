@@ -1085,3 +1085,13 @@
   照「行为」表搬完少 54 行(657 → 603),行为不变、锚点全匹配。凑够 60 行只能把拒绝文案也搬走,违反「行为」表。人类裁决改为至少少 50 行,只在契约末尾追加补充,不改原条款。
 - 已否决: 把拒绝文案也搬进函数凑数 —— 违反「行为」表,函数不再只返回清单;照原文交给 tester 判 —— 一次合格的搬动会被判不合格,多绕回合。
 - 影响路径: `docs/pair-run/CONTRACT.md`, `docs/reviews/contract-change-W88.md`, `.agents/skills/pair-protocol/scripts/pair.py`
+
+## SETUP — 本仓库打开 `wake`,根目录 `AGENTS.md` 补上"消息只用来唤醒"两段;人类批准(2026-12-10)
+
+- 理由: 第五十六轮里两个会话已经在互相叫醒 —— 用户要求"完成后通知对方",靠的是各自会话的记忆,唤醒消息由 agent 手拼。
+  这与 W87 的原则相反(轮到谁、要不要叫,判定一条都不搬出 `pair.py`),也只在 `handoff` 之后想得起来发,`discuss`、`resume`、`verify-setup`、`ratify` 同样会翻转回合。
+  接收方的依据也不在仓库里:根目录 `AGENTS.md` 是人类定制的,没有 W86 那段"收到消息先跑 `whose-turn`",换一个新会话就可能收到消息不动。
+  ADR-010 的观察窗口在本仓库已经因用户要求自动通知而让位,打开 `wake` 不再多损失;停机靠 `stop`、死锁闸与 `max_item_turns`。
+  命令写全成 `PAIR_ROLE=<角色> python3 .pair/enforcer.py whose-turn`,因为唤醒行里只写了 `whose-turn`,本仓库要带角色前缀、用钉住的副本。
+- 已否决: 只改 `AGENTS.md`、`wake` 保持关 —— 唤醒仍由 agent 手拼,W87 的代码在本仓库永远不走真实路径;重跑 `init` 刷新入口段落 —— 会覆盖人类定制的三条特殊约定。
+- 影响路径: `.pair/config.json`, `AGENTS.md`, `docs/pair-run/DECISIONS.md`
