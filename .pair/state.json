@@ -114,9 +114,10 @@
     "proposal": "docs/proposals/待人类回答的问题.md",
     "why": "#60 待人类回答的问题:定固定位置、提问与销账的方案",
     "opened_by": "tester",
-    "turn": "dev",
+    "turn": "tester",
     "spoke": [
-      "tester"
+      "tester",
+      "dev"
     ],
     "suspended": {
       "phase": "idle",
@@ -125,7 +126,7 @@
       "rebound_from": null
     },
     "mode": "understand",
-    "speeches": 1
+    "speeches": 2
   },
   "discussed": [],
   "renamed_tests": {},
