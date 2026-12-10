@@ -2187,6 +2187,34 @@ MUTATIONS = [
     ('问题文件_resume不查',
      '    _questions_guard(root, cfg, me, " resume")                 # W92\n',
      ''),
+
+    ('答复_agent不带原话也放行',
+     '        if not (behalf or "").strip():\n            die("agent 只能代录',
+     '        if False:\n            die("agent 只能代录'),
+
+    ('答复_不写代录标记',
+     '    if behalf:\n        lines += ["- 答复方: 人类(会话中答复',
+     '    if False:\n        lines += ["- 答复方: 人类(会话中答复'),
+
+    ('答复_不查已答',
+     '    if any(e[0] == "A" and e[1] == n for e in entries):\n',
+     '    if False:\n'),
+
+    ('答复_提交了别的路径',
+     '    git("add", "--", rel, cwd=root)\n    git("commit", "-q", "-m", "chore(pair): 人类答复 Q%d" % n,\n        "-m", "answer=Q%d 代录=%s\\n答复: %s" % (n, who if behalf else "-", reply), "--", rel, cwd=root)\n',
+     '    git("add", "-A", cwd=root)\n    git("commit", "-q", "-m", "chore(pair): 人类答复 Q%d" % n,\n        "-m", "answer=Q%d 代录=%s\\n答复: %s" % (n, who if behalf else "-", reply), cwd=root)\n'),
+
+    ('答复_别的PAIR_ROLE当人类',
+     '    elif who == "human":\n        behalf = None',
+     '    elif True:\n        behalf = None'),
+
+    ('答复_正文带role',
+     '"answer=Q%d 代录=%s\\n答复: %s"',
+     '"role=human answer=Q%d 代录=%s\\n答复: %s"'),
+
+    ('答复_不查问题文件的工作区改动',
+     'if not rel or blob_sha(root, rel) is None or rel in dirty:',
+     'if not rel or blob_sha(root, rel) is None:'),
 ]
 
 # unittest 的失败行有两种形态:
