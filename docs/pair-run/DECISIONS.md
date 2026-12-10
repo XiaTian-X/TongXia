@@ -1123,3 +1123,11 @@
   出口用现有机制:人类 `ratify`,或追加新块让旧签字作废;不新增"驳回"命令。对所有类型生效,cover 的契约被改同样要等。
 - 已否决: 只警告不拦 —— 又回到靠会话自觉;按 hunk 行号范围判"碰到" —— 相邻插入的上下文行会误判;调用 `git apply --check` —— 认领检查不能动工作区;新增驳回命令 —— 契约「不做」。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_pending_proposal_blocks_claim.py`
+
+## W91 — report 单列 understand,问号看讨论、understand、人类批准三者;偏高与契约补充不动
+
+- 理由: understand 没有工作项,按设计不算讨论;但方向问题可能在 understand 或人类批准的提案里谈完了,只看讨论次数会误报"从未讨论"。第五十六轮后的路线图审计做完一次 understand,本仓库 `report` 实测仍打问号。
+  计数只认进入(`understand=open`),与 `discuss=open` 的数法同形;"偏高"是"规划太粗"的信号,与 understand 无关,原样只看讨论。
+  契约补充不算讨论:它是"契约没写清的地方补一句",算进去会让唯一从不讨论的仓库里那条提醒消失(审计时 tester 的论证)。
+- 已否决: 把 `--contract-change` 算进讨论 —— 见上;understand 也计入"偏高" —— 两件事;为 understand 另设健康区间 —— 契约「不做」,没有数据。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `tests/conformance/test_v1_report_understand.py`

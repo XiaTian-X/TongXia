@@ -1169,7 +1169,7 @@
     ④每项都被拦时 `whose-turn` 输出 `stop` 并点名(复用现有检查);`rules.md`、`command-reference` 4.7、`protocol-spec` §3.3 跟上;开放条目 66 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 未批准的提案拦认领
 
-- [ ] **W91** [bug] — `report` 把 understand 单列,有 understand 或人类批准过提案时不打"从未讨论"
+- [x] **W91** [bug] — `report` 把 understand 单列,有 understand 或人类批准过提案时不打"从未讨论"
   - **来源**:开放条目 67;审计结束后本仓库 `report` 实测仍打"? 从未讨论"
   - 验收标准:①`report` 新增一行 `understand`,数进入 understand 的次数;
     ②"? 从未讨论"只在讨论、understand、人类批准的提案都为 0 时打;"偏高"照旧只看讨论;`--contract-change` 不算讨论;
