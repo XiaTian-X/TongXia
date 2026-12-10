@@ -2151,6 +2151,18 @@ MUTATIONS = [
     ('提案拦认领_应用不上也拦',
      '        after_text = apply_hunks(current, block, rel)\n        if after_text is None:\n            continue\n',
      '        after_text = apply_hunks(current, block, rel)\n        if after_text is None:\n            return proposal\n'),
+
+    ('report单列understand_understand不计',
+     '            understands += 1                            # W91:同样只认进入\n',
+     '            pass\n'),
+
+    ('report单列understand_问号不看understand',
+     'if not (discussions or understands or ratified)',
+     'if not (discussions or ratified)'),
+
+    ('report单列understand_问号不看批准',
+     'if not (discussions or understands or ratified)',
+     'if not (discussions or understands)'),
 ]
 
 # unittest 的失败行有两种形态:
