@@ -1,6 +1,6 @@
 {
   "round": 86,
-  "phase": "discuss",
+  "phase": "idle",
   "item": null,
   "item_type": null,
   "last_actor": "tester",
@@ -107,24 +107,7 @@
   "full_failures": [],
   "item_base": "d318449b85dabdb44fa1aab5f8650fcf478863e8",
   "requests": [],
-  "discuss": {
-    "proposal": "docs/proposals/路线图审计-第五十六轮后.md",
-    "why": "路线图审计:还开着的条目哪些值得做、哪些不必再做",
-    "opened_by": "tester",
-    "turn": "dev",
-    "spoke": [
-      "tester",
-      "dev"
-    ],
-    "suspended": {
-      "phase": "idle",
-      "last_actor": "tester",
-      "after_rebound": false,
-      "rebound_from": null
-    },
-    "mode": "understand",
-    "speeches": 3
-  },
+  "discuss": null,
   "discussed": [],
   "renamed_tests": {},
   "item_turns": 0,
