@@ -1,9 +1,9 @@
 {
   "round": 86,
-  "phase": "review-impl",
+  "phase": "review-test",
   "item": "W89",
   "item_type": "bug",
-  "last_actor": "dev",
+  "last_actor": "tester",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -102,7 +102,7 @@
   },
   "after_rebound": false,
   "rebound_from": null,
-  "reviewed_contract": "3ed50fa6c4eb48f22d0562f7aa739efd15227244",
+  "reviewed_contract": "fcc3ade4a8c7482049023da793dd3a4536b21548",
   "last_full_failed": false,
   "full_failures": [],
   "item_base": "a074bcdeed51d275bf0c0b76b5aa6f7920f6b5d9",
@@ -110,6 +110,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 2,
+  "item_turns": 3,
   "item_turn_budget_hits": []
 }

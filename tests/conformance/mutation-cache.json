@@ -1,5 +1,5 @@
 {
-  "baseline": "147addef93c40a5f",
+  "baseline": "320b6cba59a7a76e",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1335,6 +1335,12 @@
     ],
     "讨论_额度判定用大于": [
       "test_v1_discuss.TestResume.test_同一工作项第二次进入被拒"
+    ],
+    "讨论不截断_status讨论阶段也提前收尾": [
+      "test_v1_discuss_after_plan_done.TestStatus.test_不是自己回合的_tester_跑_status_不是你的回合_没有已全部完成"
+    ],
+    "讨论不截断_whose_turn讨论阶段也判规划做完": [
+      "test_v1_discuss_after_plan_done.TestWake.test_wake_为真时_开_understand_打印唤醒行_轮到_dev"
     ],
     "讨论频次_偏高不生效": [
       "test_v1_discuss_quota.TestReport.test_讨论过半标偏高"
