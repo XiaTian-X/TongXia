@@ -2758,6 +2758,71 @@ def test_gap_refusal(phase, flow, item_type, gap):
 # handoff
 # --------------------------------------------------------------------------
 
+def boundary_violations(root, cfg, state, phase, me, entries, args, named_frozen, appendable):
+    """写权限边界(W88 从 `cmd_handoff` 搬出,行为不变):返回越界清单 `[(路径, 理由)]`,空表示没越界。
+
+    拒绝文案(孤儿分情况、末尾那句"撤销"还是"找人类划归")留在 `cmd_handoff`:那几行是变异点
+    「拆掉写权限边界」的锚点。`named_frozen` 与 `appendable` 由调用方算好传进来:后面判承重文件的声明、
+    判 `--test-gap` 有没有真的补用例时还要用同一份。
+    下面每一行都是原样搬过来的(缩进也一样),这一块的变异点锚点照旧匹配。
+    """
+    allowed = writable_paths(cfg, phase)
+    # W75:声明了测试缺口,只放开 tester 自己的路径。只追加的那批在下面先判、判完就 continue,
+    # 所以登记表照旧只追加,不会被这里放开成可写。
+    if args.test_gap is not None:
+        allowed = allowed + list(cfg["roles"]["tester"])
+    exempt_from_scope = list(cfg["shared_paths"]) + list(cfg.get("proposal_paths") or [])
+    if memory_on(cfg):
+        exempt_from_scope += [cfg["notes_dir"], cfg["decisions_file"]]
+    # 冻结豁免:**只认 `plan_file` 与 `contract_file` 这两个配置键**,
+    # 不是"带了旗标就能改冻结路径" —— `frozen_paths` 里还有 `.pair`,
+    # 而 `.pair/enforcer.py` 是裁判,一个旗标能改判官,这条防护就整个塌了。
+    # `continue` 落在循环最前面,所以跳过的是**三道**判定(冻结、越界、scope):
+    # 只跳冻结那一道的话,下一行就是越界 —— 这两份文件不在任何角色路径里,
+    # 五个阶段全部不在 allowed 中,拒绝理由只会从"冻结"换成"越界"。
+    violations = []
+    for xy, path in entries:
+        if path in named_frozen and args.contract_change:
+            continue
+        if path in PROTOCOL_LOGS or matches_any(path, cfg["ignore_paths"]):
+            continue
+        hit_frozen = next((f for f in cfg["frozen_paths"]
+                           if path_matches(path, f)), None)
+        if hit_frozen is not None:
+            violations.append((path, "冻结路径 %s 之下,agent 不得修改" % hit_frozen + (
+                "。往契约里追加可以带 --contract-change;改写契约或改 PLAN 走提案的签字与人类 ratify"
+                if path in named_frozen else "")))
+            continue
+        # 只追加路径(W16):不进 allowed,在这里单独判,判完就不再走越界那一道。
+        if matches_any(path, appendable):
+            why = append_only_violation(root, path)
+            if why:
+                violations.append((path, why))
+            continue
+        if not matches_any(path, allowed):
+            who = ("本回合是只读评审" if phase in REVIEW_PHASES
+                   else "%s 在 %s 阶段" % (me, phase))
+            violations.append((path, "越界:%s 只能写 %s" % (who, " ".join(allowed))))
+            continue
+        # scope:本轮结对圈定的范围。评审目录与记忆层永远豁免 —— 它们是散文,
+        # 不是代码,而"要不要扩大范围"必须是人类的显式决定,不是 agent 的顺手。
+        if cfg["scope"] and not matches_any(path, exempt_from_scope) \
+                and not matches_any(path, cfg["scope"]):
+            violations.append((path, "在本轮范围之外。scope = %s\n"
+                                     "      要动范围外的代码,这是人类的决定,"
+                                     "不是你顺手能做的 —— 写进 %s 说明理由。"
+                               % (" ".join(cfg["scope"]),
+                                  " ".join(cfg["shared_paths"]))))
+
+    for xy, path in entries:
+        rewrite = review_rewrite_violation(root, cfg, path)
+        if rewrite:
+            violations.append((path, rewrite + "。" + review_rewrite_hint(cfg, state, phase)))
+        if proposal_rewrite(root, cfg, path):
+            violations.append((path, "提案只能追加:这份提案已经提交过,不能改或删它已有的行。"
+                                     "要回应或修订,在文件末尾追加一段;不同意对方的提案也追加写明"))
+    return violations
+
 def cmd_handoff(root, cfg, args):
     me, _ = resolve_role(root)
     state = load_state(root)
@@ -2891,63 +2956,9 @@ def cmd_handoff(root, cfg, args):
                 % ("\n  ".join(sorted(set(tiered))), PROG_HINT))
 
     # --- 写权限边界校验 ---------------------------------------------------
-    allowed = writable_paths(cfg, phase)
     appendable = review_append_paths(cfg, phase)
-    # W75:声明了测试缺口,只放开 tester 自己的路径。只追加的那批在下面先判、判完就 continue,
-    # 所以登记表照旧只追加,不会被这里放开成可写。
-    if args.test_gap is not None:
-        allowed = allowed + list(cfg["roles"]["tester"])
-    exempt_from_scope = list(cfg["shared_paths"]) + list(cfg.get("proposal_paths") or [])
-    if memory_on(cfg):
-        exempt_from_scope += [cfg["notes_dir"], cfg["decisions_file"]]
-    # 冻结豁免:**只认 `plan_file` 与 `contract_file` 这两个配置键**,
-    # 不是"带了旗标就能改冻结路径" —— `frozen_paths` 里还有 `.pair`,
-    # 而 `.pair/enforcer.py` 是裁判,一个旗标能改判官,这条防护就整个塌了。
-    # `continue` 落在循环最前面,所以跳过的是**三道**判定(冻结、越界、scope):
-    # 只跳冻结那一道的话,下一行就是越界 —— 这两份文件不在任何角色路径里,
-    # 五个阶段全部不在 allowed 中,拒绝理由只会从"冻结"换成"越界"。
     named_frozen = {cfg["plan_file"], cfg["contract_file"]}
-    violations = []
-    for xy, path in entries:
-        if path in named_frozen and args.contract_change:
-            continue
-        if path in PROTOCOL_LOGS or matches_any(path, cfg["ignore_paths"]):
-            continue
-        hit_frozen = next((f for f in cfg["frozen_paths"]
-                           if path_matches(path, f)), None)
-        if hit_frozen is not None:
-            violations.append((path, "冻结路径 %s 之下,agent 不得修改" % hit_frozen + (
-                "。往契约里追加可以带 --contract-change;改写契约或改 PLAN 走提案的签字与人类 ratify"
-                if path in named_frozen else "")))
-            continue
-        # 只追加路径(W16):不进 allowed,在这里单独判,判完就不再走越界那一道。
-        if matches_any(path, appendable):
-            why = append_only_violation(root, path)
-            if why:
-                violations.append((path, why))
-            continue
-        if not matches_any(path, allowed):
-            who = ("本回合是只读评审" if phase in REVIEW_PHASES
-                   else "%s 在 %s 阶段" % (me, phase))
-            violations.append((path, "越界:%s 只能写 %s" % (who, " ".join(allowed))))
-            continue
-        # scope:本轮结对圈定的范围。评审目录与记忆层永远豁免 —— 它们是散文,
-        # 不是代码,而"要不要扩大范围"必须是人类的显式决定,不是 agent 的顺手。
-        if cfg["scope"] and not matches_any(path, exempt_from_scope) \
-                and not matches_any(path, cfg["scope"]):
-            violations.append((path, "在本轮范围之外。scope = %s\n"
-                                     "      要动范围外的代码,这是人类的决定,"
-                                     "不是你顺手能做的 —— 写进 %s 说明理由。"
-                               % (" ".join(cfg["scope"]),
-                                  " ".join(cfg["shared_paths"]))))
-
-    for xy, path in entries:
-        rewrite = review_rewrite_violation(root, cfg, path)
-        if rewrite:
-            violations.append((path, rewrite + "。" + review_rewrite_hint(cfg, state, phase)))
-        if proposal_rewrite(root, cfg, path):
-            violations.append((path, "提案只能追加:这份提案已经提交过,不能改或删它已有的行。"
-                                     "要回应或修订,在文件末尾追加一段;不同意对方的提案也追加写明"))
+    violations = boundary_violations(root, cfg, state, phase, me, entries, args, named_frozen, appendable)
 
     # 孤儿要单独说。开工前的警告和真正撞上的时刻隔着几十个回合,而撞上的那个
     # 文件多半是人类刚改的 —— 让 agent"撤销这些改动"就会撤销掉不是它写的东西。

@@ -2877,3 +2877,6 @@ refactor 的 spec 回合 `status` 的简报里有"异议",没有"必须是 RED";
 有锚点实在保不住时走 refactor 的异议(W84):写异议文件、对 `tests/conformance/mutation_check.py` 发 `request`,由 tester 改锚点。不留别名,不改测试的断言。
 
 **不做** 拆 `cmd_handoff` 的其余块与 `cmd_verify_setup`(看这一项的实际成本再定);把 `pair.py` 拆成多个文件;改拒绝文案;顺手改这一块的逻辑。
+
+**补充(W88 实现中,2026-12-10,人类裁决)** 判据里"`cmd_handoff` 至少少 60 行"改为"至少少 50 行",其余判据不变。
+立项时的估算把 `if violations:` 之后的拒绝文案(连同上面的注释约 18 行)也算进了搬走的部分,而本节「行为」表要求它原样留在 `cmd_handoff`。照表搬完实际少 54 行(657 → 603)。理由见 `docs/reviews/contract-change-W88.md`。
