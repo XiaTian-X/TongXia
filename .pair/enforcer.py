@@ -18,7 +18,9 @@
 """
 
 import argparse
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -374,6 +376,8 @@ def load_config(root, required=True):
     cfg.setdefault("max_item_turns", 20)
     # W73:契约形状检查默认只警告;true 时形状、返回或错误两条升为失败(漂移始终只警告)。
     cfg.setdefault("strict_contract", False)
+    # W87:交接后轮到对方时打印一行唤醒消息,供宿主的会话间消息原样转发。默认关。
+    cfg.setdefault("wake", False)
     cfg.setdefault("frozen_paths", [])
     cfg.setdefault("ignore_paths", [])
     # 本轮结对能碰的范围。空 = 不限。存量项目最危险的不是结构不合适,
@@ -4232,6 +4236,20 @@ def cmd_whose_turn(root, cfg, args):
     return 0
 
 
+def whose_turn_line(root, cfg):
+    """`whose-turn` 会打印的那一行(去掉行尾换行)。唤醒行(W87)用它判"轮到谁"。
+
+    判定只在 `cmd_whose_turn` 里写一份,这里截住它的输出,不另抄一份 ——
+    抄出来的那份迟早和命令本身不一致。不直接把判定搬进本函数、让命令来调:
+    命令体里的每一句 `print("stop …")` 都是变异点的锚点(在 tester 路径下),
+    搬动会让它们一起失配。
+    """
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cmd_whose_turn(root, cfg, None)
+    return buf.getvalue().strip()
+
+
 def idle_claim_blocked(root, cfg):
     """idle 时认领闸把路全堵死的理由(W83);至少有一项能认领时返回 None。
 
@@ -4879,6 +4897,7 @@ def cmd_init(root, cfg, args):
         "notes_dir": "docs/notes",
         "decisions_file": "docs/DECISIONS.md",
         "memory": True,
+        "wake": False,
     }, ensure_ascii=False, indent=2) + "\n")
     put(STATE_REL, json.dumps(DEFAULT_STATE, indent=2) + "\n")
     put("docs/PLAN.md", PLAN_SKELETON)
@@ -5545,6 +5564,11 @@ def cmd_verify_setup(root, cfg, args):
         bad("strict_contract 只接受 true 或 false(契约形状检查是否从警告升为失败),现在是 %r"
             % (cfg.get("strict_contract"),))
 
+    # --- 唤醒行的开关是布尔值(W87)--------------------------------------------------
+    if not isinstance(cfg.get("wake"), bool):
+        bad("wake 只接受 true 或 false(交接后轮到对方时是否打印唤醒行),现在是 %r"
+            % (cfg.get("wake"),))
+
     # --- 提案目录不与任何别的路径类别重叠(W66)----------------------------------
     for key, pats in proposal_overlaps(cfg):
         bad("proposal_paths 与 %s 重叠(%s):有文件会同时命中两边。\n"
@@ -5856,7 +5880,10 @@ def main(argv=None):
     args = ap.parse_args(argv)
     root = repo_root()
     cfg = load_config(root, required=(args.cmd != "init"))
-    return {
+    # W87:唤醒行在这里一处判,不在各命令里各写一份 —— 会提交又会翻转回合的命令不止 handoff
+    # (discuss、resume、verify-setup、ratify 都是),各写一份迟早漏。命令前记下 HEAD。
+    head_before = _head_sha(root) if (cfg or {}).get("wake") is True else None
+    rc = {
         "init": cmd_init,
         "verify-setup": cmd_verify_setup,
         "status": cmd_status,
@@ -5873,6 +5900,49 @@ def main(argv=None):
         "report": cmd_report,
         "whose-turn": cmd_whose_turn,
     }[args.cmd](root, cfg, args)
+    if head_before is not None and not rc:
+        print_wake(root, cfg, head_before)
+    return rc
+
+
+def _head_sha(root):
+    """当前 HEAD 的完整 sha;没有提交时返回 None。"""
+    out = git("rev-parse", "--verify", "-q", "HEAD", cwd=root, check=False)
+    return out.strip() if out and out.strip() else None
+
+
+def _executor(root):
+    """执行这条命令的是谁:tester / dev / human;认不出时 None。只读,不停下。"""
+    env = os.environ.get("PAIR_ROLE", "").strip()
+    if env == "human":
+        return "human"
+    try:
+        return try_resolve_role(root)[0]
+    except SystemExit:
+        return None
+
+
+def print_wake(root, cfg, head_before):
+    """W87:命令提交了、而且轮到的不是执行者自己时,打印唤醒段(一行说明 + 一行 `[pair-wake]`)。
+
+    只在 `main()` 里、命令以 0 退出之后调。判"轮到谁"用 `whose-turn` 的那一行,不另判:
+    是 `stop`(死锁、项目完成、没过开工前校验、状态被改、认领全被拦)就不唤醒,
+    停机条件原样保留。带新 HEAD 的短 sha:宿主会丢掉短时间内一模一样的消息,
+    接收方也能拿它核对自己看到的 HEAD。唤醒行不带任何工作内容(契约「不做」)。
+    """
+    head_after = _head_sha(root)
+    if not head_after or head_after == head_before:
+        return
+    kind, _, who = whose_turn_line(root, cfg).partition(" ")
+    if kind != "turn" or not who or who == _executor(root):
+        return
+    state = load_state(root)
+    short = (git("rev-parse", "--short", "HEAD", cwd=root, check=False) or head_after[:7]).strip()
+    print()
+    print("[结对协议] 唤醒对方:把下一行原样发给 %s 的会话,不要增减任何内容;"
+          "你的工具不能给别的会话发消息,就忽略这一段。" % who)
+    print("[pair-wake] 轮到 %s:%s %s,提交 %s。先跑 whose-turn,以它为准。"
+          % (who, state.get("item") or "-", state["phase"], short))
 
 
 if __name__ == "__main__":
