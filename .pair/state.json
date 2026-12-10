@@ -1,9 +1,9 @@
 {
-  "round": 85,
-  "phase": "review-impl",
-  "item": "W88",
-  "item_type": "refactor",
-  "last_actor": "dev",
+  "round": 86,
+  "phase": "idle",
+  "item": null,
+  "item_type": null,
+  "last_actor": "tester",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -90,18 +90,19 @@
     "W84",
     "W85",
     "W86",
-    "W87"
+    "W87",
+    "W88"
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": "bad96ac5920de8c94b044f6f9448f196252b7949",
+  "contract_sha": null,
   "setup_verified_contract": {
     "tester": "bad96ac5920de8c94b044f6f9448f196252b7949",
     "dev": "bad96ac5920de8c94b044f6f9448f196252b7949"
   },
   "after_rebound": false,
   "rebound_from": null,
-  "reviewed_contract": "bad96ac5920de8c94b044f6f9448f196252b7949",
+  "reviewed_contract": "3ed50fa6c4eb48f22d0562f7aa739efd15227244",
   "last_full_failed": false,
   "full_failures": [],
   "item_base": "d318449b85dabdb44fa1aab5f8650fcf478863e8",
@@ -109,6 +110,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 1,
+  "item_turns": 0,
   "item_turn_budget_hits": []
 }

@@ -1140,7 +1140,7 @@
     ④`protocol-spec` 配置表、`command-reference`、`troubleshooting`(权限模式不一致时消息被扣、Claude Code 的硬开关与代价)、`architecture` 跟上;P2-6 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 唤醒行
 
-- [ ] **W88** [refactor] — `cmd_handoff` 的写权限边界块抽成函数
+- [x] **W88** [refactor] — `cmd_handoff` 的写权限边界块抽成函数
   - **来源**:人类问"是否需要大规模重构"后的结论:不大改,按块拆热点
   - 验收标准:①写权限边界的计算(`allowed`、`appendable`、`exempt_from_scope` 与两个检查循环)抽成模块级函数,返回越界清单;`if violations:` 之后的拒绝文案留在 `cmd_handoff`;
     ②搬动的行保持原文与缩进,这一块的 13 个变异锚点照旧匹配;③行为不变,全量绿,边界相关用例一条不改;④`cmd_handoff` 至少少 60 行
