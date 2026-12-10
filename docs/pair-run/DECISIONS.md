@@ -1163,3 +1163,13 @@
 - 已否决: 走 `resolve_role` 判执行者 —— 见上;agent 代录时设 `PAIR_ROLE=human` —— 冒充身份,也分不出谁录的;`git add -A` 后提交 —— 会把对方回合里没提交的改动一起带走;
   让 `ratify` 也允许代录 —— 契约「不做」,它改冻结文件。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `tests/conformance/test_v1_answer.py`
+
+## W94 — status 在提前收尾之前列待答与新答复;上次交接按正文第一行的 role= 认,与工作区比;report 读现状
+
+- 理由: 列表紧跟"待人类批准的提案"之后,那里在规划做完的提前 `return` 与"不是你的回合"之前 —— 问题最容易堆在一轮末尾,正是规划做完的时候。
+  "上次交接"先 `git log --grep=role=<角色>` 粗筛(它匹配任意位置,是第一行判法的超集,不会漏),再只认正文第一行的 `FIRST_LINE_ROLE_RE`:讨论回合 `understand=reply role=…` 算,`answer` 的提交不算,正文别处引用 `role=` 不算。
+  新答复比的是那次交接里的问题文件与工作区(契约原文),那次还没有问题文件就以空集比较。人类直接提交、缺字段的条目写占位,不崩。
+  `report` 的"待答 / 已答"读问题文件现状、不按 `--since` 区间:待答是现状不是事件;作废也算已答。
+- 已否决: 记已读标记 —— 契约「不做」,纯 git 比较就够;新答复与 HEAD 比 —— 本角色交接之后别人提交的答复会被漏掉;按提问方而不是本角色判 —— 对方的答复对另一方同样是新信息;
+  `report` 按区间数答复事件 —— 人类要看的是现在还欠几个。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `.agents/skills/pair-protocol/SKILL.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_questions_status.py`
