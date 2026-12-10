@@ -1,5 +1,5 @@
 {
-  "baseline": "7683fe8b38b0ec86",
+  "baseline": "2b29ce588dcf221d",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1437,6 +1437,21 @@
     ],
     "门禁没开也改 idle 归属": [
       "test_v1_both_roles.TestWhoseTurnGateOff.test_门禁关着_只有_tester_校验过时照旧轮到_tester"
+    ],
+    "问题列表_report不计": [
+      "test_v1_questions_status.TestReport.test_一条未答_为_1_over_0_答复后为_0_over_1"
+    ],
+    "问题列表_上次交接按正文以role开头认": [
+      "test_v1_questions_status.TestNewAnswers.test_最近一次交接是讨论回合交接_以那一次为界"
+    ],
+    "问题列表_不列新答复": [
+      "test_v1_questions_status.TestNewAnswers.test_提问方正常交接之后_新答复不再列它"
+    ],
+    "问题列表_放在提前收尾之后": [
+      "test_v1_questions_status.TestPlanDone.test_对照_规划全部勾选时新答复也列"
+    ],
+    "问题列表_新答复与HEAD比": [
+      "test_v1_questions_status.TestNewAnswers.test_提问方正常交接之后_新答复不再列它"
     ],
     "问题文件_discuss开场不查": [
       "test_v1_questions_file.TestAnswerRefused.test_discuss_开场追加_A1_被拒"
