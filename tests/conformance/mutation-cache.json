@@ -1,5 +1,5 @@
 {
-  "baseline": "6b69e181407feb82",
+  "baseline": "7a16717a5c19de2c",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1416,6 +1416,24 @@
     ],
     "门禁没开也改 idle 归属": [
       "test_v1_both_roles.TestWhoseTurnGateOff.test_门禁关着_只有_tester_校验过时照旧轮到_tester"
+    ],
+    "问题文件_discuss开场不查": [
+      "test_v1_questions_file.TestAnswerRefused.test_discuss_开场追加_A1_被拒"
+    ],
+    "问题文件_resume不查": [
+      "test_v1_questions_file.TestAnswerRefused.test_resume_时追加_A1_被拒"
+    ],
+    "问题文件_不查提问方": [
+      "test_v1_questions_file.TestAsk.test_dev_替_tester_提问_被拒"
+    ],
+    "问题文件_不查新增的A": [
+      "test_v1_questions_file.TestAnswerRefused.test_discuss_开场追加_A1_被拒"
+    ],
+    "问题文件_命名检查不放行问题文件": [
+      "test_v1_questions_file.TestAnswerRefused.test_对照_人类直接提交_A1_不管"
+    ],
+    "问题文件_讨论回合交接不查": [
+      "test_v1_questions_file.TestAnswerRefused.test_讨论回合交接追加_A1_被拒"
     ],
     "预算_0_不当不限": [
       "test_v1_item_turns.TestUnlimited.test_0_不限"
