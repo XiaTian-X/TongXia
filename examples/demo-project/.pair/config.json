@@ -39,5 +39,6 @@
   "require_setup_verification": true,
   "notes_dir": "docs/notes",
   "decisions_file": "docs/DECISIONS.md",
-  "memory": true
+  "memory": true,
+  "wake": false
 }
