@@ -1062,3 +1062,10 @@
 - 已否决: `init` 写入 Claude Code 的权限拒绝规则来硬拦私聊 —— 宿主专属,而且会把唤醒与子 agent 通信一起关掉,只写进文档由人类选;唤醒默认打开 —— 自动化会把没暴露的缺陷放大;
   每个会提交的命令里各打印一次唤醒 —— `discuss`、`resume`、`verify-setup` 都会翻转回合,容易漏;对齐 A2A —— 要求常驻 HTTP 服务,与异步、靠 git 交接的设计不合;一次性拆完 `cmd_handoff` —— 锚点大面积失配。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W86 — 消息只用来唤醒写进入口段落,同时预先说好"收到消息先跑 whose-turn";登记为只有约定,用例只断言命令名
+
+- 理由: 入口文件是 agent 没加载 skill 时也读得到的唯一位置,立场写在这里才挡得住最常见的情形。Claude Code 把别的会话发来的消息当参考信息,不当指令,所以同一段里先说好"收到消息先跑 `whose-turn`,轮到你才开始回合",判断权留在 `pair.py`,以后的唤醒行才会生效。
+  私聊脚本看不见,`architecture.md` 的强制力分布表登记为只有约定,不进 `ENFORCEMENTS`,不假装它被拦住。用例只断言三个命令名在 `init` 写出的段落里,措辞以后改了不该失败;样板跟上由现有的逐字节一致用例守。
+- 已否决: 用例断言整句 —— 变成变更探测器;在 W86 的文档里预先写 `wake` —— 那时配置键还不存在;改本仓库自己定制的 `AGENTS.md` —— 契约「不做」,由人类轮后决定。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/AGENTS.md`, `.agents/skills/pair-protocol/references/rules.md`, `tests/conformance/test_v1_wake_only_message.py`

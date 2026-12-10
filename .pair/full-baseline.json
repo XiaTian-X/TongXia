@@ -1172,6 +1172,8 @@
   "test_v1_verify_tail.TestOnlyOneSideVerified.test_另一方过期也算不作数",
   "test_v1_verify_tail.TestOnlyOneSideVerified.test_只有_dev_通过时不说可以认领_点名_tester",
   "test_v1_verify_tail.TestOnlyOneSideVerified.test_只有_tester_通过时不说可以认领_点名_dev",
-  "test_v1_verify_tail.TestOnlyOneSideVerified.test_提示说的与_claim_的判定一致"
+  "test_v1_verify_tail.TestOnlyOneSideVerified.test_提示说的与_claim_的判定一致",
+  "test_v1_wake_only_message.TestEntryFilesNameTheCommands.test_AGENTS_md_的激活段落写了三个命令名",
+  "test_v1_wake_only_message.TestEntryFilesNameTheCommands.test_cursor_规则写了三个命令名"
  ]
 }
