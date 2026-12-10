@@ -49,6 +49,7 @@ python3 .agents/skills/pair-protocol/scripts/pair.py status
 | `pair.py inbox [N]` | 看对方上一回合做了什么,含它写给你的散文 |
 | `pair.py sign` | 对提案里最后一个 diff 块签字(讨论的结论要改 PLAN/契约时)。两方都签了等人类批准;**`ratify` 是人类的命令,永远不要运行** |
 | `pair.py discuss` / `resume` | 方向问题当场讨论:挂起工作项进入讨论阶段,两方都在提案里发过言后原样恢复。每个工作项一次,见 [references/rules.md](references/rules.md)。空闲时 `discuss --understand` 读懂存量代码,交出签字的契约草案,见 [references/brownfield.md](references/brownfield.md) |
+| `pair.py answer Q<n>` | 人类答复待答问题。**agent 只在人类于会话里明确答复时带 `--on-behalf "<原话>"` 代录**;要人类回答的事写进问题文件(`## Q<n>`,带推荐答案),`status` 会列出 |
 | `pair.py request` / `fulfill` / `decline` | 代办:请对方在它的路径里做一处机械改动(不交出回合、不计数),或办结、拒绝发给你的代办。**不得用来表达分歧**,见 [references/rules.md](references/rules.md) |
 | `pair.py verify-setup` | **开工前一次性**的只读校验,见下 |
 
