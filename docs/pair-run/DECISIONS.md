@@ -1115,3 +1115,11 @@
   改法是在原判定行上加条件,不重排函数体,`cmd_whose_turn` 与 `cmd_status` 里的已有锚点一个不失配。
 - 已否决: 讨论阶段跳过全部 `stop` —— 死锁要人类裁决、状态被改时状态不可信;在唤醒行或 `drive.py` 里特判讨论阶段 —— 判定会抄成第二份;只改 `whose-turn` 不改 `status` —— 两条命令说法相反。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_discuss_after_plan_done.py`
+
+## W90 — 签完未批准的提案在内存里应用后比较小节全文,改到就拦认领;出口用现有机制
+
+- 理由: 批准前认领,tester 照旧契约写断言、批准后 dev 照新契约写实现,两边各自"对"。判定复用 `status` 列"待人类批准"的同一个函数,不另写一份签字判定。
+  比较的是该项小节连同子小节在应用前后的全文:新增相邻小节不算碰到,改子小节算。认领检查要只读(`whose-turn` 循环调用),所以 hunk 在内存里应用,不调用 `git apply`;应用不上就放行,只会漏拦不会误拦,`ratify` 同样会拒那种块。
+  出口用现有机制:人类 `ratify`,或追加新块让旧签字作废;不新增"驳回"命令。对所有类型生效,cover 的契约被改同样要等。
+- 已否决: 只警告不拦 —— 又回到靠会话自觉;按 hunk 行号范围判"碰到" —— 相邻插入的上下文行会误判;调用 `git apply --check` —— 认领检查不能动工作区;新增驳回命令 —— 契约「不做」。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_pending_proposal_blocks_claim.py`

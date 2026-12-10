@@ -1,9 +1,9 @@
 {
-  "round": 87,
-  "phase": "review-test",
-  "item": "W90",
-  "item_type": "feature",
-  "last_actor": "tester",
+  "round": 88,
+  "phase": "idle",
+  "item": null,
+  "item_type": null,
+  "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -92,11 +92,12 @@
     "W86",
     "W87",
     "W88",
-    "W89"
+    "W89",
+    "W90"
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": "fcc3ade4a8c7482049023da793dd3a4536b21548",
+  "contract_sha": null,
   "setup_verified_contract": {
     "tester": "fcc3ade4a8c7482049023da793dd3a4536b21548",
     "dev": "fcc3ade4a8c7482049023da793dd3a4536b21548"
@@ -111,6 +112,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 3,
+  "item_turns": 0,
   "item_turn_budget_hits": []
 }
