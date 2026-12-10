@@ -1,5 +1,5 @@
 {
-  "baseline": "88f6d507d54fe31e",
+  "baseline": "6b69e181407feb82",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -129,6 +129,15 @@
     ],
     "report 非法起点不拒": [
       "test_v1_report_since.TestSinceBadRev.test_不是合法提交时非零退出_没有_traceback"
+    ],
+    "report单列understand_understand不计": [
+      "test_v1_report_understand.TestUnderstandRow.test_只开过一次_understand_并_resume_讨论为_0_有_understand_行值为_1_且不打从未讨论"
+    ],
+    "report单列understand_问号不看understand": [
+      "test_v1_report_understand.TestUnderstandRow.test_只开过一次_understand_并_resume_讨论为_0_有_understand_行值为_1_且不打从未讨论"
+    ],
+    "report单列understand_问号不看批准": [
+      "test_v1_report_understand.TestNeverDiscussedMark.test_只有一次人类批准的提案_不打从未讨论"
     ],
     "status 不用 idle 例外": [
       "test_v1_both_roles.TestWhoseTurnAtIdle.test_dev_的_status_归属那一行是_dev_且给出重跑指引"
