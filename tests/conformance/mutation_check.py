@@ -2163,6 +2163,30 @@ MUTATIONS = [
     ('report单列understand_问号不看批准',
      'if not (discussions or understands or ratified)',
      'if not (discussions or understands)'),
+
+    ('问题文件_命名检查不放行问题文件',
+     '        if path == cfg.get("questions_file"):       # W92:问题文件当固定名放行\n            continue\n',
+     ''),
+
+    ('问题文件_不查新增的A',
+     '        if kind == "A":\n            bad.append("新增了答复',
+     '        if False:\n            bad.append("新增了答复'),
+
+    ('问题文件_不查提问方',
+     '        if asker and asker != me:\n',
+     '        if False:\n'),
+
+    ('问题文件_discuss开场不查',
+     '    _questions_guard(root, cfg, me, " discuss")                # W92\n',
+     ''),
+
+    ('问题文件_讨论回合交接不查',
+     '    _questions_guard(root, cfg, me, "交接")                     # W92\n',
+     ''),
+
+    ('问题文件_resume不查',
+     '    _questions_guard(root, cfg, me, " resume")                 # W92\n',
+     ''),
 ]
 
 # unittest 的失败行有两种形态:
