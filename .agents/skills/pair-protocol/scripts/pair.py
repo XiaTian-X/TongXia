@@ -4411,6 +4411,7 @@ def cmd_report(root, cfg, args):
     reviews = changes = disputes = 0
     requests_n = declined_n = 0         # W65:代办次数与被拒数
     discussions = ratified = 0          # W69:进讨论的次数、人类批准的提案
+    understands = 0                     # W91:进 understand 的次数(没有工作项,不算讨论)
     claimed = deadlocks = no_decision = contract_changes = 0
     idle_rounds = unjudged = 0          # W14:空转的 impl 回合 / 没有判定行的 impl 回合
     finished = 0                        # W20:区间里把工作项推进到完成的交接
@@ -4431,6 +4432,8 @@ def cmd_report(root, cfg, args):
             declined_n += 1
         if subject.startswith("discuss:") and body.strip("\n").startswith("discuss=open "):
             discussions += 1                            # W69:只认进入;讨论回合与恢复不算
+        if subject.startswith("understand:") and body.strip("\n").startswith("understand=open "):
+            understands += 1                            # W91:同样只认进入
         if subject.startswith("chore(pair): 人类批准提案 "):
             ratified += 1
         if subject.startswith("chore(pair): 认领工作项"):
@@ -4494,8 +4497,10 @@ def cmd_report(root, cfg, args):
     # W65:被拒率高说明代办正在被当成打回用 —— 那是误用的信号。
     # W69:从不讨论与讨论过多是两种相反的病 —— 前者方向问题可能被压下,后者规划可能太粗。
     row("讨论", "%d" % discussions, "—")
+    row("understand", "%d" % understands, "—")
+    # W91:方向问题也可能在 understand 或人类批准的提案里谈完了;三者都为 0 才打问号。契约补充不算。
     row("讨论 / 认领", "%d / %d" % (discussions, claimed),
-        ("?  从未讨论(方向问题可能被压下)" if not discussions
+        ("?  从未讨论(方向问题可能被压下)" if not (discussions or understands or ratified)
          else "!  偏高(规划可能太粗)" if discussions * 2 > claimed else "—")
         if claimed >= MIN_SAMPLE else "—")
     row("人类批准的提案", "%d" % ratified, "—")
