@@ -1078,3 +1078,10 @@
   执行者 `PAIR_ROLE=human` 单独认(`ratify`),其余用 `try_resolve_role`,它停下时按认不出处理、不打印,不让已经成功的命令在末尾失败。
 - 已否决: 判点放在 `handoff` 末尾 —— 漏掉其余会翻转回合的命令;唤醒行带工作内容 —— 退化成私聊;照字面搬动判定 —— 4 个变异锚点失配,要另开一回合请 tester 改;`wake` 默认打开 —— 自动互唤会把没暴露的缺陷放大。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/.pair/config.json`, `docs/command-reference.md`, `docs/troubleshooting.md`, `tests/conformance/test_v1_wake_line.py`
+
+## W88 — 契约补充:行数判据从至少少 60 行改为至少少 50 行,其余不变;人类当面裁决
+
+- 理由: 契约原判据"`cmd_handoff` 至少少 60 行"与同一节「行为」表"拒绝文案原样留在 `cmd_handoff`、新函数只返回越界清单"矛盾 —— 立项时估算把拒绝文案那段(约 18 行)也算进了搬走的部分。
+  照「行为」表搬完少 54 行(657 → 603),行为不变、锚点全匹配。凑够 60 行只能把拒绝文案也搬走,违反「行为」表。人类裁决改为至少少 50 行,只在契约末尾追加补充,不改原条款。
+- 已否决: 把拒绝文案也搬进函数凑数 —— 违反「行为」表,函数不再只返回清单;照原文交给 tester 判 —— 一次合格的搬动会被判不合格,多绕回合。
+- 影响路径: `docs/pair-run/CONTRACT.md`, `docs/reviews/contract-change-W88.md`, `.agents/skills/pair-protocol/scripts/pair.py`
