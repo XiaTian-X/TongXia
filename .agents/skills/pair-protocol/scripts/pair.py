@@ -2100,6 +2100,8 @@ def cmd_status(root, cfg, args):
             print("  PAIR_ROLE=human python3 %s ratify %s" % (PROG_HINT, rel))
         print("  这是人类的命令,agent 不要运行;告诉人类有提案等它批准。")
 
+    status_questions(root, cfg, me)                      # W94:在规划做完的提前收尾之前
+
     waiting = open_requests(state, to=me)               # W65:发给你、还开着的代办
     if waiting:
         print()
@@ -2613,6 +2615,55 @@ def _questions_guard(root, cfg, me, what):
     bad = question_violations(root, cfg, me)
     if bad:
         die("拒绝%s —— 问题文件 %s 有问题:\n  %s" % (what, cfg.get("questions_file"), "\n  ".join(bad)))
+
+
+def question_tally(text):
+    """(未答的 Q 条目列表, 已答的 Q 数)。作废也是一条答复,算已答。"""
+    entries = parse_questions(text)
+    answered = {n for kind, n, _, _, _ in entries if kind == "A"}
+    qs = [e for e in entries if e[0] == "Q"]
+    return [e for e in qs if e[1] not in answered], sum(1 for e in qs if e[1] in answered)
+
+
+def last_handoff_sha(root, role):
+    """本角色最近一次交接提交(W94):正文第一行任意位置有 `role=<角色>`,讨论回合也算。
+
+    与 `ratify` 判签字归属同一判法(`FIRST_LINE_ROLE_RE`)。`answer` 的提交正文第一行不含 `role=`,不算。
+    先用 `--grep` 粗筛,再只认第一行。没有返回 None。"""
+    out = git("log", "--grep=role=%s" % role, "--format=%H%x1f%b%x1e", cwd=root, check=False) or ""
+    for rec in out.split("\x1e"):
+        sha, _, body = rec.strip("\n").partition("\x1f")
+        first = body.strip("\n").split("\n", 1)[0]
+        m = FIRST_LINE_ROLE_RE.search(first)
+        if sha and m and m.group(1) == role:
+            return sha
+    return None
+
+
+def status_questions(root, cfg, me):
+    """`status` 里的两段(W94):待人类回答、你上次交接之后的新答复。两个角色、任何阶段都打。"""
+    rel = cfg.get("questions_file")
+    if not rel or not (root / rel).exists():
+        return
+    text = _read(root / rel)
+    pending, _ = question_tally(text)
+    if pending:
+        print()
+        print(">>> 待人类回答(%s):<<<" % rel)
+        for _, n, title, body, _ in pending:
+            rec = parse_question_fields(body).get("推荐答案") or "(没写)"
+            print("  Q%d %s —— 推荐:%s" % (n, title or "(没写问题)", rec))
+        print("  人类答复:PAIR_ROLE=human python3 %s answer Q<n> \"<答复>\";照推荐答复就用 answer Q<n> --recommended。" % PROG_HINT)
+        print("  agent 只在人类于会话中明确答复时带 --on-behalf \"<人类原话>\" 代录;不要用宿主消息催人类,问题就在这里等着。")
+    sha = last_handoff_sha(root, me)
+    old = (git("show", "%s:%s" % (sha, rel), cwd=root, check=False) or "") if sha else ""
+    seen = {n for kind, n, _, _, _ in parse_questions(old) if kind == "A"}
+    fresh = [e for e in parse_questions(text) if e[0] == "A" and e[1] not in seen]
+    if fresh:
+        print()
+        print(">>> 你上次交接之后的新答复(%s):<<<" % rel)
+        for _, n, title, _, _ in fresh:
+            print("  A%d %s" % (n, title))
 
 
 def review_rewrite_hint(cfg, state, phase):
@@ -4659,6 +4710,10 @@ def cmd_report(root, cfg, args):
          else "!  偏高(规划可能太粗)" if discussions * 2 > claimed else "—")
         if claimed >= MIN_SAMPLE else "—")
     row("人类批准的提案", "%d" % ratified, "—")
+    # W94:问题文件的现状(不按区间);不设健康区间。
+    qrel = cfg.get("questions_file")
+    qpending, qanswered = question_tally(_read(root / qrel) if qrel and (root / qrel).exists() else "")
+    row("待答 / 已答", "%d / %d" % (len(qpending), qanswered), "—")
     row("代办", "%d 次" % requests_n, "—")
     row("代办被拒率", _fmt_rate(declined_n, requests_n), "—")
     row("决策/完成项", "%d / %d" % (decisions, done),
