@@ -2123,6 +2123,14 @@ MUTATIONS = [
     ('唤醒行_init不写wake',
      '        "memory": True,\n        "wake": False,\n',
      '        "memory": True,\n'),
+
+    ('讨论不截断_whose_turn讨论阶段也判规划做完',
+     '    if state["phase"] != DISCUSS and plan_all_done(root, cfg):\n',
+     '    if plan_all_done(root, cfg):\n'),
+
+    ('讨论不截断_status讨论阶段也提前收尾',
+     '    all_done = phase != DISCUSS and plan_all_done(root, cfg)',
+     '    all_done = plan_all_done(root, cfg)'),
 ]
 
 # unittest 的失败行有两种形态:
