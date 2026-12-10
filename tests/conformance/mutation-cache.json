@@ -1,5 +1,5 @@
 {
-  "baseline": "320b6cba59a7a76e",
+  "baseline": "88f6d507d54fe31e",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -957,6 +957,21 @@
     ],
     "提案_进指纹": [
       "test_v1_proposals.TestFingerprintExcludesProposals.test_只写提案不重跑"
+    ],
+    "提案拦认领_不查提案": [
+      "test_v1_pending_proposal_blocks_claim.TestRatifyReleases.test_人类_ratify_之后_认领放行"
+    ],
+    "提案拦认领_只比小节自身不含子小节": [
+      "test_v1_pending_proposal_blocks_claim.TestRefused.test_块改了_W1_下的三级子小节_认领_W1_被拒"
+    ],
+    "提案拦认领_只签一方也拦": [
+      "test_v1_discuss_quota.TestDefaultLimit.test_一个工作项的额度不影响下一个"
+    ],
+    "提案拦认领_应用不上也拦": [
+      "test_v1_pending_proposal_blocks_claim.TestAllowed.test_块应用不上当前契约_放行"
+    ],
+    "提案拦认领_拒绝文案不写出口": [
+      "test_v1_pending_proposal_blocks_claim.TestRefused.test_双方签了改_W1_小节的块_未批准_认领_W1_被拒_文案点名提案小节与两条出口"
     ],
     "提案目录_孤儿判定不排除": [
       "test_v1_proposal_paths_complete.TestProposalsAreNotOrphans.test_提案目录下的已跟踪文件不算孤儿_真正的孤儿照报"

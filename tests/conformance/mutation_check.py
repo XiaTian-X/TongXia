@@ -2131,6 +2131,26 @@ MUTATIONS = [
     ('讨论不截断_status讨论阶段也提前收尾',
      '    all_done = phase != DISCUSS and plan_all_done(root, cfg)',
      '    all_done = plan_all_done(root, cfg)'),
+
+    ('提案拦认领_不查提案',
+     '        proposal = pending_proposal_touching(root, cfg, section)\n',
+     '        proposal = None\n'),
+
+    ('提案拦认领_只签一方也拦',
+     '    for proposal in pending_ratification(root, cfg):\n        block = diff_blocks(_read(root / proposal))[-1]\n',
+     '    for proposal in [str(f.relative_to(root)) for b in cfg.get("proposal_paths") or [] for f in sorted((root / b).rglob("*.md"))]:\n        block = diff_blocks(_read(root / proposal))[-1]\n'),
+
+    ('提案拦认领_只比小节自身不含子小节',
+     '        if contract_sections_full(after_text).get(section) != before:\n',
+     '        if contract_sections(after_text)[0].get(section) != contract_sections(current)[0].get(section):\n'),
+
+    ('提案拦认领_拒绝文案不写出口',
+     '                    "两条出口:\\n"\n                    "  1. 请人类批准(这是人类的命令,agent 不要运行):\\n"\n                    "       PAIR_ROLE=human python3 %s ratify %s\\n"\n                    "  2. 不按这一版落地:在提案末尾追加一个新的 ```diff 块(修订版,或空块表示撤回),\\n"\n                    "     旧签字随之作废,这一项就能认领了。"\n                    % (proposal, item_id, section, PROG_HINT, proposal))',
+     '                    "" % (proposal, item_id, section))'),
+
+    ('提案拦认领_应用不上也拦',
+     '        after_text = apply_hunks(current, block, rel)\n        if after_text is None:\n            continue\n',
+     '        after_text = apply_hunks(current, block, rel)\n        if after_text is None:\n            return proposal\n'),
 ]
 
 # unittest 的失败行有两种形态:
