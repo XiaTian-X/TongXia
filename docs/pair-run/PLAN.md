@@ -1146,3 +1146,32 @@
     ②搬动的行保持原文与缩进,这一块的 13 个变异锚点照旧匹配;③行为不变,全量绿,边界相关用例一条不改;④`cmd_handoff` 至少少 60 行
   - 对应契约:`docs/pair-run/CONTRACT.md` → 写权限边界抽成函数
   - 保护测试: tests/conformance/test_boundaries.py
+
+### 第五十七轮:讨论阶段不被"规划做完"截断,未批准的提案拦认领,`report` 单列 understand(路线图审计结论)
+
+> 路线图审计(understand 讨论 `05c2fbf` → `7c9082d`,提案 `docs/proposals/路线图审计-第五十六轮后.md`)由 dev 与 tester 各写独立判断、交叉检查后定稿。
+> 三项都是"协议说错话或没把住"的缺陷:W89 是审计时撞上的新 bug,W90、W91 是开放条目 66、67。拆 `cmd_verify_setup` 按每轮 2–3 项不搭车,登记为开放条目 69。
+> 规划经 dev 自审后人类批准(2026-12-10),授权 dev 代笔立项。
+
+- [ ] **W89** [bug] — 讨论阶段不被"规划做完"截断
+  - **来源**:路线图审计时撞上(开放条目 68):规划全勾后空闲时开 understand,`whose-turn` 输出 `stop … 已全部完成`,唤醒行不打印,两次唤醒只能手拼
+  - 验收标准:①讨论阶段(含 understand)`whose-turn` 不判规划做完,输出 `turn <discuss.turn>`;未过开工前校验、死锁闸、状态被改照旧 `stop`,顺序不变;
+    ②讨论阶段 `status` 不因规划做完提前收尾,照常给讨论简报或"不是你的回合";
+    ③`wake` 为真时开 understand 打印唤醒行;`resume` 回到 idle 后 `whose-turn` 重新是 `stop … 已全部完成`;
+    ④`protocol-spec` 的 `whose-turn` 判定、`command-reference` 6.6 跟上;开放条目 68 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 讨论阶段不被规划做完截断
+
+- [ ] **W90** [feature] — 签完未批准的提案改到某项的契约小节时,拦认领这一项
+  - **来源**:开放条目 66(第五十四轮独立运行)
+  - 验收标准:①存在双方都签了最后一个 diff 块、人类未批准的提案,且这个块应用后某项 `对应契约` 小节(含子小节)的全文会变,认领这一项被拒,提交数与状态不变;
+    ②拒绝文案点名提案与小节,写出两条出口:请人类 `ratify`;或在提案末尾追加新的 diff 块(修订或撤回),旧签字作废;
+    ③只签一方、已批准、追加了新块、改的是别的小节、只在该小节之后新增小节、应用不上的块,都放行;对所有类型生效;
+    ④每项都被拦时 `whose-turn` 输出 `stop` 并点名(复用现有检查);`rules.md`、`command-reference` 4.7、`protocol-spec` §3.3 跟上;开放条目 66 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 未批准的提案拦认领
+
+- [ ] **W91** [bug] — `report` 把 understand 单列,有 understand 或人类批准过提案时不打"从未讨论"
+  - **来源**:开放条目 67;审计结束后本仓库 `report` 实测仍打"? 从未讨论"
+  - 验收标准:①`report` 新增一行 `understand`,数进入 understand 的次数;
+    ②"? 从未讨论"只在讨论、understand、人类批准的提案都为 0 时打;"偏高"照旧只看讨论;`--contract-change` 不算讨论;
+    ③`command-reference` 6.5 跟上;开放条目 67 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → report 单列 understand
