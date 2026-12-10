@@ -1131,3 +1131,14 @@
   契约补充不算讨论:它是"契约没写清的地方补一句",算进去会让唯一从不讨论的仓库里那条提醒消失(审计时 tester 的论证)。
 - 已否决: 把 `--contract-change` 算进讨论 —— 见上;understand 也计入"偏高" —— 两件事;为 understand 另设健康区间 —— 契约「不做」,没有数据。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `tests/conformance/test_v1_report_understand.py`
+
+## SETUP — 第五十八轮做开放条目 60:问题文件、answer(可代录)、列出与报告;人类批准(2026-12-10)
+
+- 理由: 方案由 understand 讨论定稿(提案 `docs/proposals/待人类回答的问题.md`,`7345eee` → `9374931`),dev 与 tester 交叉检查后一致:问题单独一个文件放评审目录,命名检查放行,只追加沿用评审记录那一道;
+  agent 的四个提交入口共用一个校验,新增答复一律拒绝;"上次交接"按正文第一行的 `role=` 认,讨论回合也算;`status` 在提前收尾之前列出;`whose-turn` 不因问题 `stop`。
+  **人类在讨论之后改了一处:答复可以由 agent 代录**("能够代录就可以")。讨论结论原是只有 `PAIR_ROLE=human` 能跑 `answer`;本仓库人类几乎总在会话里直接答复,开轮提交与人类确认补记本来就是 agent 代笔。
+  代录用 agent 自己的角色、必须带人类原话、条目与提交写明代录方;对方 `status` 的"新答复"必然列出,有疑问可在评审里提。代价:脚本无法核实人类真的说过,和"人类授权,dev 代笔"同一个信任前提。`ratify` 改冻结文件,不放开。
+  按每轮 2–3 项拆成 W92(文件与校验)、W93(`answer`)、W94(列出与报告),依次依赖。
+- 已否决: 写进决策记录 —— 会被当成决策解析、校验与注入,要四处特判;只许人类亲手跑 `answer` —— 人类每次答复多一步复制粘贴,而会话里的答复本来就由 agent 代笔;代录时设 `PAIR_ROLE=human` —— 冒充身份,与"agent 不要设 human"冲突,也分不出谁录的;
+  问题挡认领 —— 会改契约的问题走提案,W90 已拦;限制问题数量 —— 会把问题藏起来。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
