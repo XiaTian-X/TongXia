@@ -1069,3 +1069,12 @@
   私聊脚本看不见,`architecture.md` 的强制力分布表登记为只有约定,不进 `ENFORCEMENTS`,不假装它被拦住。用例只断言三个命令名在 `init` 写出的段落里,措辞以后改了不该失败;样板跟上由现有的逐字节一致用例守。
 - 已否决: 用例断言整句 —— 变成变更探测器;在 W86 的文档里预先写 `wake` —— 那时配置键还不存在;改本仓库自己定制的 `AGENTS.md` —— 契约「不做」,由人类轮后决定。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/AGENTS.md`, `.agents/skills/pair-protocol/references/rules.md`, `tests/conformance/test_v1_wake_only_message.py`
+
+## W87 — 唤醒行在 main() 一处判,轮到谁取 whose-turn 那一行;判定留在 cmd_whose_turn,用截输出复用,不照字面搬动
+
+- 理由: 会提交又会翻转回合的命令不止 `handoff`(`discuss`、`resume`、`verify-setup`、`ratify` 都是),在各命令里各写一份迟早漏,所以在 `main()` 判:`wake is True`、命令以 0 退出、HEAD 变了、`whose-turn` 是 `turn <X>` 且 `X` 不是执行者。`stop` 时不唤醒,停机条件原样保留。
+  唤醒行带新 HEAD 的短 sha:宿主会丢掉短时间内一模一样的消息,接收方也能拿它核对 HEAD。工作项与阶段之间写空格,没有工作项写 `-`。
+  契约要求把 `whose-turn` 的判定抽成函数让命令调用;照字面搬会让 4 个锚在 `cmd_whose_turn` 那几句 `print("stop …")` 上的变异点失配,而它们在 tester 路径下。改成 `whose_turn_line` 截命令自己的输出:判定仍只有一份、命令输出不变,契约要防的"抄成两份"做到了。review-impl 判为可接受,请人类知悉。
+  执行者 `PAIR_ROLE=human` 单独认(`ratify`),其余用 `try_resolve_role`,它停下时按认不出处理、不打印,不让已经成功的命令在末尾失败。
+- 已否决: 判点放在 `handoff` 末尾 —— 漏掉其余会翻转回合的命令;唤醒行带工作内容 —— 退化成私聊;照字面搬动判定 —— 4 个变异锚点失配,要另开一回合请 tester 改;`wake` 默认打开 —— 自动互唤会把没暴露的缺陷放大。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/.pair/config.json`, `docs/command-reference.md`, `docs/troubleshooting.md`, `tests/conformance/test_v1_wake_line.py`
