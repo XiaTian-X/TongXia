@@ -1,8 +1,8 @@
 {
   "round": 89,
-  "phase": "idle",
-  "item": null,
-  "item_type": null,
+  "phase": "spec",
+  "item": "W92",
+  "item_type": "feature",
   "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
@@ -98,7 +98,7 @@
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": null,
+  "contract_sha": "c9ec13ed9b677b5f8797069189f1a0d5c69b6a0e",
   "setup_verified_contract": {
     "tester": "c9ec13ed9b677b5f8797069189f1a0d5c69b6a0e",
     "dev": "c9ec13ed9b677b5f8797069189f1a0d5c69b6a0e"
@@ -108,7 +108,7 @@
   "reviewed_contract": "fcc3ade4a8c7482049023da793dd3a4536b21548",
   "last_full_failed": false,
   "full_failures": [],
-  "item_base": "b45e3b11468e759f27ed5241e8ef016cdb46aae5",
+  "item_base": "c0dda99534670e57c890bd64161cecaa05abc3f8",
   "requests": [],
   "discuss": null,
   "discussed": [],
