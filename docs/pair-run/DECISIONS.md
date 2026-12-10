@@ -1142,3 +1142,14 @@
 - 已否决: 写进决策记录 —— 会被当成决策解析、校验与注入,要四处特判;只许人类亲手跑 `answer` —— 人类每次答复多一步复制粘贴,而会话里的答复本来就由 agent 代笔;代录时设 `PAIR_ROLE=human` —— 冒充身份,与"agent 不要设 human"冲突,也分不出谁录的;
   问题挡认领 —— 会改契约的问题走提案,W90 已拦;限制问题数量 —— 会把问题藏起来。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W92 — 问题文件按新增行校验,四个入口共用一个函数;没写键时 verify-setup 只警告
+
+- 理由: 校验只看问题文件相对 HEAD 新增的行(`difflib` 求行号),标题行在其中才查那一条:已提交的条目不回头查,改写由评审记录的只追加检查拦,两道不重复。
+  字段另写 `parse_question_fields`,不复用决策记录的 —— 那边的字段正则只认 `理由|已否决|影响路径|推翻`。
+  四个入口各调 `_questions_guard`,不塞进 `_discuss_decisions`:后者没有执行角色,而且 `memory` 关闭时直接返回,问题校验与记忆开关无关。命名放行另起一行,原固定名那一行一字不动。
+  **收窄了契约「verify-setup」那一行**:显式写了 `questions_file` 而位置不对才判失败;没写这个键、缺省值落在共享路径外时只警告。
+  一条老用例把 `shared_paths` 配成 `docs/other`,照字面判会失败 —— 改过共享路径的存量仓库一升级就开不了工,与同一项验收 ①"存量仓库不改配置即可用"冲突。tester 在 review-impl 里判为可接受。
+- 已否决: 缺省值改成第一个共享路径下的 `questions.md` —— 契约把缺省值写死成 `docs/reviews/questions.md`,两个角色与文档都照它写;照字面一律判失败 —— 见上;
+  在 `_discuss_decisions` 里一并查 —— 记忆关闭时会漏;把命名放行并进固定名那一行 —— 那一行是变异锚点。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `examples/demo-project/.pair/config.json`, `docs/protocol-spec.md`, `docs/command-reference.md`, `tests/conformance/test_v1_questions_file.py`
