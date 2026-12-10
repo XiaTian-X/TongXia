@@ -349,6 +349,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `cover`/`refactor`/`bug` 项引用的小节,代码块里的标识符至少一个出现在两个角色名下的已跟踪文件里(疑似漂移) | 警告(始终) |
 | `feature`/`bug` 待办项引用的小节里没有代码以外的待澄清标记(W82;同一节只报一次,点名工作项与条数) | 警告(硬闸在 `claim`) |
 | `strict_contract` 是布尔值 | 失败 |
+| `wake` 是布尔值(W87) | 失败 |
 | `refactor` 的 `保护测试` 已声明且存在 | 警告(硬闸在 `claim`) |
 | `refactor` 的 `保护测试` 不属 tester | 失败 |
 | `full_test_cmd` 是绿的 | 警告 |
@@ -468,6 +469,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `roles.dev` | string[] | `["src"]` | dev 可写路径/glob |
 | `shared_paths` | string[] | `["docs/reviews"]` | 双方任何阶段都能写。异议举证认这里 |
 | `strict_contract` | bool | `false` | 契约形状检查(W73)的形状、返回或错误两条从警告升为失败;疑似漂移不受影响。`verify-setup` 要求布尔值 |
+| `wake` | bool | `false` | 唤醒行(W87):任何命令以 0 退出、提交了新的 HEAD、`whose-turn` 是 `turn <X>` 且 `X` 不是执行者时,命令末尾多打一段:一行说明加一行 `[pair-wake] 轮到 <X>:<工作项或 -> <阶段>,提交 <短 sha>。先跑 whose-turn,以它为准。`,供宿主的会话间消息原样转发。判定只在 `main()` 一处,轮到谁取 `whose-turn` 那一行。`init` 写 `false`;`verify-setup` 要求布尔值 |
 | `max_item_turns` | int | `20` | 每个工作项最多换手几次(W79,§4.4)。0 = 不限。用满后再换手被拒,完成不拦;`verify-setup` 要求非负整数 |
 | `discuss_limit` | int | `1` | 每个工作项最多进几次 discuss(W69,P0-5 的 D4)。0 = 不允许。撞上额度只拒绝这一次 discuss,不停止轮转;`verify-setup` 要求非负整数 |
 | `proposal_paths` | string[] | `[]` | 提案目录(W66,P0-5 的 D1):除 idle 外四个阶段两个角色都能写;已提交的顶层 `.md` 只能追加。**不是** `shared_paths`:异议举证、打回的位置引用、评审命名、`--doc-reason` 都不认它;对 `scope` 豁免、不进 W57 指纹,`inbox` 摆出原文,交接正文写一行 `提案:`。默认不启用,`init` 给新项目写 `["docs/proposals"]` |

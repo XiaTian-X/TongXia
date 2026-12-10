@@ -61,7 +61,7 @@
 ## 一个回合的数据流
 
 ```
-agent 被人类唤醒
+agent 被人类唤醒(wake 打开时,也可能是对方会话转发来的 [pair-wake] 一行;先跑 whose-turn)
   │
   ├─► pair.py status ──────────────────────────────────────┐
   │     ① 解析角色  PAIR_ROLE → .pair/whoami → git 分支名   │
@@ -98,6 +98,9 @@ agent 被人类唤醒
         ⑬ 翻转状态并写 state.json
         ⑭ git add -A && git commit(带结构化 body)
         ⑮ sync 模式下 git push;失败则打断并要求报告"推送失败"
+
+  (任何命令)以 0 退出、HEAD 变了、wake 为真、whose-turn 说轮到的不是执行者
+        → main() 末尾打印唤醒段(W87),agent 原样转发给对方会话
 ```
 
 **顺序是有意的:** 纸面上的问题(⑥⑦⑧⑨⑩)排在跑测试(⑪)之前 ——
