@@ -2124,7 +2124,7 @@ def cmd_status(root, cfg, args):
     # 同一次取值。而且只在终端真的会打印它的那条路径上算:PLAN 全部完成时
     # status 提前收尾,终端不打印记忆注入,简报也就没有记忆段落
     #(「同一次取值」优先于「轮到自己就写」)。
-    all_done = plan_all_done(root, cfg)
+    all_done = phase != DISCUSS and plan_all_done(root, cfg)     # W89:讨论阶段不提前收尾
     mem = ("" if all_done or me != owner
            else memory_brief(root, cfg, state, phase))
 
@@ -4224,7 +4224,9 @@ def cmd_whose_turn(root, cfg, args):
     if cfg["require_setup_verification"] and not state["setup_verified"]:
         print("stop 尚未通过开工前校验,需要结对的一方先跑 verify-setup")
         return 0
-    if plan_all_done(root, cfg):
+    # W89:讨论阶段(含 understand)不判规划做完 —— understand 正是规划全勾后空闲时用的,
+    # 在这里说 stop,唤醒行不打印、drive.py 停下、"以 whose-turn 为准"的会话什么都不做。其余 stop 照旧。
+    if state["phase"] != DISCUSS and plan_all_done(root, cfg):
         if state.get("last_full_failed"):
             print("stop %s 里的工作项都已勾选,但最后一次全量套件是红的,项目算不算结束由人类决定" % cfg["plan_file"])
             return 0

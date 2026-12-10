@@ -2116,7 +2116,9 @@ checklist 要求条目带可追溯标记(`[Gap]`、`[Ambiguity]`、`[Conflict]`�
 understand 按设计不计入讨论次数(它没有工作项)。第五十四轮独立运行的方向问题全在 understand 与提案里谈完了,`report` 仍给讨论那一行打问号,误导读的人。
 方向:understand 次数单列一行,有 understand 或人类批准过提案时不再打这个问号。第五十六轮之后的路线图审计做完一次 understand,本仓库 `report` 实测仍打问号。排在第五十七轮 W91。
 
-### 68. 规划全部做完之后开 understand,`whose-turn` 与 `status` 都说"已全部完成"
+### 68. 规划全部做完之后开 understand,`whose-turn` 与 `status` 都说"已全部完成"  ✅ 已解决(第五十七轮 W89)
+
+> 2026-12-10:第五十七轮 W89 落地。讨论阶段(含 understand)`whose-turn` 不判规划做完、`status` 不提前收尾;开工前校验、死锁闸、篡改三条 `stop` 照旧。
 
 第五十六轮之后的路线图审计撞上:规划全勾、空闲时 tester 开 understand,`.pair/state.json` 是讨论阶段、轮到 dev,`whose-turn` 却输出 `stop … 已全部完成` ——
 `cmd_whose_turn` 先判规划做完,走不到讨论阶段;`status` 同样提前收尾,不给讨论简报。后果:唤醒行不打印(W87 取的就是 `whose-turn` 那一行),
