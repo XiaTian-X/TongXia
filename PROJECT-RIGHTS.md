@@ -7,27 +7,36 @@
 - 公开署名：夏 Xià
 - 身份：本人，就其有权许可的项目原创内容授权
 
-- 许可证：允夏宽松许可证 / YunXia Permissive License（`2026.11.29`，released）
+- 许可证：允夏宽松许可证 / YunXia Permissive License（`2026.12.12`，released）
 - 协议 ID：`yunxia-license`
-- 固定全文：`LICENSE.md`（SHA-256 `a95408fc50c874839c72333169f33d46806fed71fe6be51add8ba2c39109e47a`）
+- 固定全文：`LICENSE.md`（SHA-256 `c58c3cd1ae0ab10ee31dc8df7ca03c772d738b65a4d17c69ef84f5e4357be6c7`）
 - 交付范围：同夏仓库已跟踪的原创内容及其在 pair-protocol 源码发行包（sdist）和 wheel 中的副本。wheel 中 pair_bootstrap/ 对应 cli/pair_bootstrap/，pair_bootstrap/skill/ 对应 .agents/skills/pair-protocol/。仓库的 .claude/skills/pair-protocol 符号链接指向同一 Skill 目录。所有条目仅就夏 Xià 有权许可的原创部分授权，第三方内容保留原许可、署名及出处。
 - 接收者：获取源码仓库、独立 Skill 或 Python 发行包的接收者
 
-采用日期：2026-11-30
+采用日期：2026-12-13
 
-上述许可人依据其确认的权限，将下表“所选协议范围”中的内容按上述固定版本授权。各行的公开说明可进一步限定该文件中选入的部分。
+- 版本策略：明示跟随后续版本
+- 基准版：`yunxia-license` / `2026.12.12`，正文 SHA-256 `c58c3cd1ae0ab10ee31dc8df7ca03c772d738b65a4d17c69ef84f5e4357be6c7`，[首次正式交付](https://github.com/XiaTian-X/YunXia-Agreements/releases/tag/yunxia-license/v2026.12.12)为北京时间 2026.12.12。
+- 实际选用版：`yunxia-license` / `2026.12.12`，正文 SHA-256 `c58c3cd1ae0ab10ee31dc8df7ca03c772d738b65a4d17c69ef84f5e4357be6c7`，[首次正式交付](https://github.com/XiaTian-X/YunXia-Agreements/releases/tag/yunxia-license/v2026.12.12)为北京时间 2026.12.12。
+在下列原声明允许的范围内，接收者可保留基准版或选择同一协议首次正式交付日晚于基准版的官方正式版。每次使用须完整遵守所选一版，原授权范围和例外不变。
+
+许可人的原选版声明
+
+<pre>夏 Xià 就下表“所选协议范围”内的原创内容及其在独立 Skill 和 Python 发行包中的副本，以《允夏宽松许可证》（yunxia-license）2026.12.12 为基准，允许接收者完整选用该版或同一协议的任一后续正式版。</pre>
+
+下表“所选协议范围”中的内容依原声明及上述版本策略使用。各行的公开说明可进一步限定该文件中选入的部分。
 分别许可和排除项不因本声明改授；原有有效授权、署名和适用条件按其依据保留。
 
 | 文件 | 内容 SHA-256 | 范围 |
 |---|---|---|
-| .agents/skills/pair-protocol/LICENSE.md | a95408fc50c874839c72333169f33d46806fed71fe6be51add8ba2c39109e47a | 保留原许可 |
-| .agents/skills/pair-protocol/SKILL.md | ec4b8444d0fec6f14362cd25e1ed186fc8d7cb80b35d16c8ea765cceff7d2e92 | 所选协议范围 |
+| .agents/skills/pair-protocol/LICENSE.md | c58c3cd1ae0ab10ee31dc8df7ca03c772d738b65a4d17c69ef84f5e4357be6c7 | 保留原许可 |
+| .agents/skills/pair-protocol/SKILL.md | 19dc30811aad6e56fe8e648bdf4d7e7320b61f270b82ba2e94e13c68e9ab86d2 | 所选协议范围 |
 | .agents/skills/pair-protocol/references/brownfield.md | ff283ee4a6b8647c18ef6693377ca225ab099f754419528f0b5a4878ad580ebe | 所选协议范围 |
 | .agents/skills/pair-protocol/references/contract-templates.md | 8bc3bfb34339ec6a2dec1aa54aec85b8d190634d29105666b1a432d13ac2dcee | 所选协议范围 |
 | .agents/skills/pair-protocol/references/documents.md | 86ecda97790aa407fe357912dcc03d81aab5ffe692cebc692d4a67de91199068 | 所选协议范围 |
-| .agents/skills/pair-protocol/references/rules.md | 24d41a242da9817a30a234eec1a9fd07c0344c7b14e94b316ddbacc44869d6e8 | 所选协议范围 |
+| .agents/skills/pair-protocol/references/rules.md | cf41012e0e7f97f524883939c0f00a2eb3f0119e98585e43b8f0e5dc574d47bb | 所选协议范围 |
 | .agents/skills/pair-protocol/scripts/drive.py | 902300fead1b7b466f97edbf0633a70f60a819d13c9f84f453dd344e83137c12 | 所选协议范围 |
-| .agents/skills/pair-protocol/scripts/pair.py | 9e70d00688fbaf8af5303ed6aa751b973b1937c9dc703123d437bab087762041 | 所选协议范围 |
+| .agents/skills/pair-protocol/scripts/pair.py | 32de6b086bfc1d381cd6bcb3df5b3d22d9a9d377a1be9a9a5715295e07438104 | 所选协议范围 |
 | .claude/settings.json | 6325509a6bc50fa4bb0fb45f63fc007735e9720be8f37f47f1ea035b7ea1f0c9 | 所选协议范围 |
 | .clinerules | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | .cursor/rules/pair.mdc | b421a256957e5d4e4276a7e17a04e116ede37259e865b172425a0fb5f38fce05 | 所选协议范围 |
@@ -36,27 +45,27 @@
 | .github/workflows/mutation.yml | 9bf52b7c04de7d7c7a914fed2c300d8ffa92c4ca6f4b25738ff7fa9d7df4dd20 | 所选协议范围<br>公开说明：本项目编写的工作流配置适用本许可证。引用的外部 Actions 和工具保留原许可。 |
 | .github/workflows/tests.yml | 21779ef9d83f10780a534b062d6d1245fd5fd271fce59a7898604db24d8ff71a | 所选协议范围<br>公开说明：本项目编写的工作流配置适用本许可证。引用的外部 Actions 和工具保留原许可。 |
 | .gitignore | 2418e50a562190b9de05a28f8f2b015d5f11c3f0a3815c74308edbecfa546f55 | 所选协议范围 |
-| .pair/.last-brief.md | 4df2e52e0365526021a444efcd308b2b923c84902f19100126dccaaf1e821994 | 排除于本次授权 |
-| .pair/.last-full-test.log | 647cdac667ff30a560e072bd874f6a991f09e420968f80f641af07d4bd796489 | 排除于本次授权 |
-| .pair/.last-test.log | 99add500d8e3e462a29cae995411eca4f06de3faa427dc0e4aed3ed0541ce0fc | 排除于本次授权 |
-| .pair/config.json | af65a89eb5aae05d902f6b00fe2d5aabc6d1d7a42678b49cdec83c82287a6951 | 所选协议范围 |
-| .pair/enforcer.py | 4a7c51243112085d82448e2be14a4c0306e468c8726a551b11dd2be1e0252a0d | 所选协议范围 |
-| .pair/full-baseline.json | d363664fc7007f248d3fcad460ee60998019600d76b27d83ee5f9067ff57c0b1 | 所选协议范围 |
-| .pair/junit-full.xml | a3d7f3a5c67d64199c7d4889fafd25a02f8be04430cc6adca71f2297d98d3e35 | 排除于本次授权 |
-| .pair/junit.xml | 18d18596a6cebe1aa7280add4ba767e6813557f9252c2a14910786f667e8eeea | 排除于本次授权 |
-| .pair/state.json | 8488d4991c8075840159d4316657f6e6d83247e655149cfd31a9feedd20f7893 | 所选协议范围 |
+| .pair/.last-brief.md | 1a566ca40fcddf3767194f8745d6cba2d26bae4214dde068b64004e780a62c1c | 排除于本次授权 |
+| .pair/.last-full-test.log | 44645019f5df999f270e6f3b06863520cb6ef7fdfd36985ec85a6d0fbdf45b43 | 排除于本次授权 |
+| .pair/.last-test.log | 549b8ab8bcc6162ec45a6a27f243a91f11b1d2a0b5bbb509d87e07d1cbf1508c | 排除于本次授权 |
+| .pair/config.json | af82ce0fcb358544f2e4309063db66bdca35ff5c6f183003c92745dda08397f5 | 所选协议范围 |
+| .pair/enforcer.py | 32de6b086bfc1d381cd6bcb3df5b3d22d9a9d377a1be9a9a5715295e07438104 | 所选协议范围 |
+| .pair/full-baseline.json | d9b7b6da22462e77e0da7a661c1464a1e314939b19b792e635e3a64212b5a037 | 所选协议范围 |
+| .pair/junit-full.xml | 5dd375f3c3b2007932b6a91d9cc2a81ff0521148431ff59ea2d4664d4216ad60 | 排除于本次授权 |
+| .pair/junit.xml | 5dd375f3c3b2007932b6a91d9cc2a81ff0521148431ff59ea2d4664d4216ad60 | 排除于本次授权 |
+| .pair/state.json | b2ea6025a9da51e0e1a67b8199ea04abe613fbeb38a9f9f372508393f4141e72 | 所选协议范围 |
 | .windsurfrules | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
-| AGENTS.md | d815561050fec14e1585d9a7526d9a11ef0b62f79a7844b1a4c520899cdfbef3 | 所选协议范围 |
+| AGENTS.md | e67f588d969509595b6b2a0d99b8ee8051dd48ab974664927be3d472405daa83 | 所选协议范围 |
 | CLAUDE.md | 3649fa361e2e65e9434e84a94bfec48c80252cab97efd8cc3ddb3505cc18246a | 所选协议范围 |
 | CONVENTIONS.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | GEMINI.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | INSTALL.md | 67801e53c6516f9e5636ed7c91fb630e3748d75aa11e48da40e539f8cc4de220 | 所选协议范围 |
-| README.md | e1ffb289210d77942fd1d1925fd8ee0d9b8c3d26629b23c9af38421c4d483063 | 所选协议范围<br>公开说明：原创说明和排版适用本项目宽松许可证。页首同夏 r1 主标志按《允夏品牌标识展示许可证》2026.11.30 展示，公开署名为「夏 Xià」。图样来源和标志采用声明见 README 的「许可与署名」。外部徽章与图标保留来源许可。 |
+| README.md | eca02d25916d9fd1e20c7b04c6f41362309ae403222ebf72fc8fb2cc135fa71e | 所选协议范围<br>公开说明：原创说明和排版适用本项目宽松许可证。页首同夏 TóngXià 主标志（r1）署名为「夏 Xià」，按《允夏品牌标识展示许可证》2026.12.12 展示。依标志采用声明，可在其授权范围内完整选用该基准版或同一协议的任一后续正式版。图样、采用声明与展示许可全文见 README 的「许可与署名」。其他外部徽章与图标保留来源许可。 |
 | cli/pair_bootstrap/__init__.py | 3fbad896c6c117b4fc383952c30b630d993aa3715a769fb7400bff1d7012832b | 所选协议范围 |
 | docs/README.md | d074cf31dd719a4ddcf871268c7fb9d33c4670bc7b767c3a8565288bf92c3783 | 所选协议范围 |
-| docs/architecture.md | 418ed4639a4bc9b1de00048000e6420e8695e90998928af94c6b59f8eda8ee3b | 所选协议范围 |
-| docs/command-reference.md | cde30169847c00d6c232f4256274932786edec2b26c89d418aa94da3224149be | 所选协议范围 |
-| docs/contributing.md | 24f83de25eb6dbf8d1769b8efdb1e7d518d01bcf10e47225f1506cb9a2a9ce3d | 所选协议范围 |
+| docs/architecture.md | 465eb83a161008cb177912e103c1214e8f601773a05e0ccf4f3b2dfd4601a6d0 | 所选协议范围 |
+| docs/command-reference.md | 3fba429a54384224088568ec23e956ed6a4ae3c338b20e286bc74678013b7935 | 所选协议范围 |
+| docs/contributing.md | e54131ad9f4b201ceca73a48586bd44a19e6ccf6dc704e26bfa80f9e9f572240 | 所选协议范围 |
 | docs/design-decisions.md | 62d041feef0792bebd2adbda9ee229ac075f1df43ec50624a55d37a803ac05a7 | 所选协议范围<br>公开说明：本项目的原创设计记录适用本许可证。引自 Adversarial Review 等来源的表达保留原许可与署名。 |
 | docs/design-philosophy.md | c49afba2645abab3a1bb5e4a55c9ce0e66692f19e91720ef1e7fe2121c0fa3c1 | 所选协议范围<br>公开说明：本项目的原创论述适用本许可证。文中注明来源的引文及译述保留原许可与署名。 |
 | docs/dogfood-run-1.md | ae4d2c1eba126f640362caa46d1b7946b5393c5efa9cc2df349fb93c5430585b | 所选协议范围 |
@@ -80,10 +89,10 @@
 | docs/dogfood-run-7.md | acb10cb09996ae70a6a5dd7913d30db03a4ca65684dca80f680f2f4890786fce | 所选协议范围 |
 | docs/dogfood-run-9-log.md | 635f5b6386bc593c1d0b90104d5f42f4371454abbefbfc8715c33c91727c5281 | 所选协议范围 |
 | docs/dogfood-run-9.md | 8a62d660bc6855215f2db8f8143144cfb909f196d40782a87bc5b9e9652eab17 | 所选协议范围 |
-| docs/improvements.md | b33a60f8aa529bcb42179193a7b090f6413f608009a1ac4473d6011f6f6bac82 | 所选协议范围<br>公开说明：文中标示的 Adversarial Review 等来源的引文保留原许可与署名。本项目的原创改进方案与分析适用本许可证。 |
-| docs/pair-run/CONTRACT.md | 2a6152505f73d045616bac8f54476ac21f4d8da81b89657d08e86165e2676a1e | 所选协议范围 |
-| docs/pair-run/DECISIONS.md | 023e742f0d183590512eda7a51d63c0728f0f21930c10e647a7d70b4cc21dfa8 | 所选协议范围 |
-| docs/pair-run/PLAN.md | 5aa725431473b74e77255513948bcc270929f6922dc27fbe635ef72b62c55f83 | 所选协议范围 |
+| docs/improvements.md | d1c8ddd6366ea5187ba5b28f9ae15bd49656d5b19f4f63c0fcadc9c63431c560 | 所选协议范围<br>公开说明：文中标示的 Adversarial Review 等来源的引文保留原许可与署名。本项目的原创改进方案与分析适用本许可证。 |
+| docs/pair-run/CONTRACT.md | fafc0f4c541179643febab9451d7676315e16769d48740b519e7acdce74f29d8 | 所选协议范围 |
+| docs/pair-run/DECISIONS.md | d21329a758615198b3012a17f502f308bc1a7acb7891a892b88a0ad61c8fe0ef | 所选协议范围 |
+| docs/pair-run/PLAN.md | fa7c4ef345bb5438464f36f039f48eddfaec4f9db94ea99086b6a70882fc4f12 | 所选协议范围 |
 | docs/pair-run/notes/.gitkeep | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 | 所选协议范围 |
 | docs/pair-run/notes/W10.md | e5748ac3995b7255cd009ba655faacbd39c3c5fc4ac65d555fd12dc99500c95c | 所选协议范围 |
 | docs/pair-run/notes/W11.md | b98304dccd3e7428d36c294ed811bbc629d37df25e25916f363107908af60afe | 所选协议范围 |
@@ -165,10 +174,22 @@
 | docs/pair-run/notes/W81.md | 928dae9df786d6f9a0eb14506e13ae5c5048fbeab7df67aa3b8d441a22c3bcae | 所选协议范围 |
 | docs/pair-run/notes/W82.md | 69be140b33fadd43046fca2c2f552bc94d8ec2ca6c68490e2abf825b8a9b9404 | 所选协议范围 |
 | docs/pair-run/notes/W83.md | fa24c654c79524e91ff1cab97e574626673b7f25826d0f1996ae30e161b554e6 | 所选协议范围 |
-| docs/pair-run/notes/W84.md | bf457a1f0fd645d74eb39384bf6fbac9071c79603edbf05a11303bb55cea6969 | 所选协议范围 |
+| docs/pair-run/notes/W84.md | 5b5582fe80563e3c32bf54d55fe5eaec19951952ee714acb5f36950cc8d457d8 | 所选协议范围 |
+| docs/pair-run/notes/W85.md | 1e720dafb68ac109f38d58757bc40b34eeb2c1919a3b42d6a6511abc30d718d5 | 所选协议范围 |
+| docs/pair-run/notes/W86.md | 469b07f123df08f3d2a12268f6bb47739ad7998c14723b544ed50f10889fd4fa | 所选协议范围 |
+| docs/pair-run/notes/W87.md | 1a379985bb6fddad7ac734fa4bf1c98a7f9db30e106b321168f3b8fcd72fe930 | 所选协议范围 |
+| docs/pair-run/notes/W88.md | e3c04fe8dc9dbcb1b1ced869225071b7d0d7001de74f5e9f6449edb95d11c69e | 所选协议范围 |
+| docs/pair-run/notes/W89.md | 79aa3b43c1f159a3ceeb806b67f3c9259d54b41b2479aa89ab8f6570be635e5c | 所选协议范围 |
 | docs/pair-run/notes/W9.md | 53d366381dba06ff12bb8f00948319540f703c42e8a304a89926214c98e9a341 | 所选协议范围 |
-| docs/prior-art.md | 584639c83d51f7b69a6be38a565cdee76b03c6fb855eeaedf750046897b9abe4 | 所选协议范围<br>公开说明：文中对 the-pair、AgentCoder、Adversarial Review、GitHub Spec Kit 等来源的引文及译述保留原许可与署名。本项目的原创分析、比较与编排适用本许可证。 |
-| docs/protocol-spec.md | 4192dd80153c2eabe78d554bcf23d444b6b20e3cb1029c9f1f4d3df0fb8e1916 | 所选协议范围 |
+| docs/pair-run/notes/W90.md | 604a02bb3ecbefec7a14a432a447fa34eda5d4f148123e0aed8dbdba558ac628 | 所选协议范围 |
+| docs/pair-run/notes/W91.md | 352af93a1c6cbb8245754035a0429fa3d2a3768e6e96aa692602fd4a99390f72 | 所选协议范围 |
+| docs/pair-run/notes/W92.md | d34aae4a5c77cdee8662ac0cbf6b35d9148d9bc5d44367ea1115c381113a8d47 | 所选协议范围 |
+| docs/pair-run/notes/W93.md | 1c1fb180fdfa1fb7b1b2b7d94ab09e4505a8b16981ef16d873f8361cf28394c8 | 所选协议范围 |
+| docs/pair-run/notes/W94.md | 3d55254fd97435838cc5b987e3cfb4606445f965b479f37a660bfd83d0bc3fbb | 所选协议范围 |
+| docs/prior-art.md | ab2fc62520134707d0bb9194a7365969cad58584f5ac0f5ccde4994a5bff0369 | 所选协议范围<br>公开说明：文中对 the-pair、AgentCoder、Adversarial Review、GitHub Spec Kit 等来源的引文及译述保留原许可与署名。本项目的原创分析、比较与编排适用本许可证。 |
+| docs/proposals/待人类回答的问题.md | 099f1cd69833a69d36b90ad28a644373f58f7fde1270590cc059666984f8e657 | 所选协议范围 |
+| docs/proposals/路线图审计-第五十六轮后.md | f68bbed041852b2a4dc76fe4562efbffd125ff09bef4867e021dea80bcc57381 | 所选协议范围 |
+| docs/protocol-spec.md | 2f1173b0e94d3935d8b31c485753ded32eb6b55bde185e76ad11fcac7fba43ba | 所选协议范围 |
 | docs/reviews/.gitkeep | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 | 所选协议范围 |
 | docs/reviews/W1-review-impl-2.md | 4d9fcfceb9d61589ff7cb25a7e01fefd202622df5a9e097b6a755a62c5457977 | 所选协议范围 |
 | docs/reviews/W1-review-impl.md | f3b0eb200e31ca28330bf3f5a5a9daacc2fbaff22d4e02d9481122752344c1df | 所选协议范围 |
@@ -365,26 +386,47 @@
 | docs/reviews/W83-review-impl.md | a51cff11b3989734299fcd2ccfc2030cd6109681cdca879da21d905057078bce | 所选协议范围 |
 | docs/reviews/W83-review-test.md | 36ea82c461ef00792b0c073a0f49b2310f18b154ad348cfa53c11902a3199675 | 所选协议范围 |
 | docs/reviews/W84-review-impl.md | 710d3e00a62a4d213746062897c3d9cbcf5ce8f94398b6b50de58aba144d1ee3 | 所选协议范围 |
+| docs/reviews/W84-review-test.md | e7b3dcfc08967e137f4b0958b350bab13e8920a9810272157ddc8bcf1d4c0c0d | 所选协议范围 |
+| docs/reviews/W85-review-impl.md | 22510810e7d3472306949915cb5d508e656c028d2ae96a1d236a0d0074900b8c | 所选协议范围 |
+| docs/reviews/W85-review-test.md | d60875239bd109876f27700fd1145b4a0c798efa016f9a6c7c850b3b96a450a8 | 所选协议范围 |
+| docs/reviews/W86-review-impl.md | 1a501ff6d0b95bd46d6077bf190c9cd2194aba0540275c14bf8bd0c733175dc9 | 所选协议范围 |
+| docs/reviews/W86-review-test.md | 6d6844417af36f4f8de1437999280c2d10da984d75374b1eaba3cef10ddcf76e | 所选协议范围 |
+| docs/reviews/W87-review-impl.md | 62870b09485da370524df423041d17ddd6b47c2985a27e43b9fa1694839dc420 | 所选协议范围 |
+| docs/reviews/W87-review-test.md | 6c779eb190142bd8c91fd97b5ec60b780cb114724834ab635578f497b68cbebb | 所选协议范围 |
+| docs/reviews/W88-review-impl.md | 92000817727db066cb678f7f2b8c45df65f8294b715a4e9cb5c385ff75c09b22 | 所选协议范围 |
+| docs/reviews/W89-review-impl.md | eaece89bb74c38d9997fd9de208a60bd40c84ffef81f5e441456ff6ba26706c7 | 所选协议范围 |
+| docs/reviews/W89-review-test.md | 7851b59eae1f96a0ba06ec120106ee2b15359c4924399057f7636d6fcbf709a6 | 所选协议范围 |
 | docs/reviews/W9-review-impl-2.md | c11937c5870762b5df5ee6da6f63ac5d352fe5624f3fb9322cb8adc6ccd355cb | 所选协议范围 |
 | docs/reviews/W9-review-impl.md | 512a75d736d645c45eacff02105c08a976dc9028c02cd5f4e51beff4994d8084 | 所选协议范围 |
 | docs/reviews/W9-review-test-2.md | 303204c44343e888235a0e4c95719d6d4aa068be1a5286a88e108b5f0e1ac655 | 所选协议范围 |
 | docs/reviews/W9-review-test.md | d5cf22fb9145ba50ca2580a6b47e378a939ddf9616b7cb67efe8f1c5da829ab7 | 所选协议范围 |
+| docs/reviews/W90-review-impl.md | 6ba2425623c90bfa253f7692ae0e19779e18601c071e784e15b2a01694d88828 | 所选协议范围 |
+| docs/reviews/W90-review-test.md | 1de9f08a89d304493e91d45f21ec74846895c91e4b6a75f2e409a7aa937c5eca | 所选协议范围 |
+| docs/reviews/W91-review-impl.md | f5e18538f09446b8ccfa6dea23368f0f2d61c1207e3c54a829ac6d795a9f8cb4 | 所选协议范围 |
+| docs/reviews/W91-review-test.md | 7de61f103f49e9cc618380306d53814eca5d0d72faa87beabd613557b801f046 | 所选协议范围 |
+| docs/reviews/W92-review-impl.md | f24c425d43331c03b8feaa17374bc711e76a28302d9b5d6d013175e29997603f | 所选协议范围 |
+| docs/reviews/W92-review-test.md | 69d87412390bfae687fe5a2fb3524d0d0df4dce2d68e6140b1b8b1959c8c05d1 | 所选协议范围 |
+| docs/reviews/W93-review-impl.md | 416b1bd43132343bab754e5372f1a5ae88ab64ed9768f53e5875f1e3fa33b1ba | 所选协议范围 |
+| docs/reviews/W93-review-test.md | 10ab6a174d77d3e23c0d4c8cc6a0f37b0ac5eab3843910034c6f0cf1334f6ff8 | 所选协议范围 |
+| docs/reviews/W94-review-impl.md | f6c1a0b13fae122e796b2201143880b14150d4d3d3904849c2500c99798a3e51 | 所选协议范围 |
+| docs/reviews/W94-review-test.md | 21ec2b4796da7ffb6104beca88cfacd2bf97752d411150713637ff37c6ad0f71 | 所选协议范围 |
 | docs/reviews/baseline.md | 7314b9f4ed2ce68c0e7bf5e337c86ece4901712f893fa688726462370a08d772 | 所选协议范围 |
-| docs/reviews/setup-verification-dev.md | 968b8b0f260a9c40aac182f2ccd8ec9f147870d11c953470014ecaea889f1e8b | 所选协议范围 |
-| docs/reviews/setup-verification-tester.md | 355c73b2e4cbb8b57fd1b67c954b127e696e80d78043953e243fb9d0f472f932 | 所选协议范围 |
+| docs/reviews/contract-change-W88.md | 411479df098fa6098a6ff97ce4e504f8ee3764d521d2e6ac25ad6f06d0eda2bc | 所选协议范围 |
+| docs/reviews/setup-verification-dev.md | 3af5439cc3787d8575feb1f563d5da28ee1446832675d23e19721a28f2ae64bc | 所选协议范围 |
+| docs/reviews/setup-verification-tester.md | c0c299bba91417abb890466db2ea76e01c15deee724556179cbc9fdbc1b959fc | 所选协议范围 |
 | docs/reviews/setup-verification.md | 8c8f28359c674d816e90f9c542cdc3fc7b96c6d73c1c8e2a87b395debfcadf16 | 所选协议范围 |
-| docs/troubleshooting.md | f1f1b5e23bdd705c8cfa00a8778c826e82e2d0acc5c3b884ba115d6841b05b60 | 所选协议范围 |
-| examples/demo-project/.clinerules | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
-| examples/demo-project/.cursor/rules/pair.mdc | b421a256957e5d4e4276a7e17a04e116ede37259e865b172425a0fb5f38fce05 | 所选协议范围 |
-| examples/demo-project/.github/copilot-instructions.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
+| docs/troubleshooting.md | 22d96a1f84f8db34539aa430a242d80412a8bda0d7084c370638df069778c5e7 | 所选协议范围 |
+| examples/demo-project/.clinerules | 820217ad51ad8a169642863f3defca0a07be53332b42ac97a439cbb8ff208e3c | 所选协议范围 |
+| examples/demo-project/.cursor/rules/pair.mdc | 61b1b5bb3865d66a1f85b564062e7038157c612952b8c48884a01ccc59b5a419 | 所选协议范围 |
+| examples/demo-project/.github/copilot-instructions.md | 820217ad51ad8a169642863f3defca0a07be53332b42ac97a439cbb8ff208e3c | 所选协议范围 |
 | examples/demo-project/.gitignore | f690629531ee6d4544c02d1d3cfaf8b1fb65b681d12546911dba12b17483e3e7 | 所选协议范围 |
-| examples/demo-project/.pair/config.json | 8c197662dfe6b30fb0ab424282bc819d58c24a278ce6306d18f34e28981e379b | 所选协议范围 |
+| examples/demo-project/.pair/config.json | 20874084b5bceda5f15c3d33efc4222d86cf7131db7c3a6741a0235c684e3bdd | 所选协议范围 |
 | examples/demo-project/.pair/state.json | 9748bcd1d7c8e31314f38fe18707ef50d572c181b090db8326b20c17f56df0c8 | 所选协议范围 |
-| examples/demo-project/.windsurfrules | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
-| examples/demo-project/AGENTS.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
+| examples/demo-project/.windsurfrules | 820217ad51ad8a169642863f3defca0a07be53332b42ac97a439cbb8ff208e3c | 所选协议范围 |
+| examples/demo-project/AGENTS.md | 820217ad51ad8a169642863f3defca0a07be53332b42ac97a439cbb8ff208e3c | 所选协议范围 |
 | examples/demo-project/CLAUDE.md | 15dd5349f53f7769d2756b65baa4fd0992babaad23f31fdca040633344d4532c | 所选协议范围 |
-| examples/demo-project/CONVENTIONS.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
-| examples/demo-project/GEMINI.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
+| examples/demo-project/CONVENTIONS.md | 820217ad51ad8a169642863f3defca0a07be53332b42ac97a439cbb8ff208e3c | 所选协议范围 |
+| examples/demo-project/GEMINI.md | 820217ad51ad8a169642863f3defca0a07be53332b42ac97a439cbb8ff208e3c | 所选协议范围 |
 | examples/demo-project/docs/CONTRACT.md | 189b7a2419f0f4e3919bd8fee7e9cc19630e81716eead42c84ca42509f0aaa8b | 所选协议范围 |
 | examples/demo-project/docs/DECISIONS.md | 913842820c400a795a4a58f8d4589e6eecd6e2e6f1fd12fdca5ba335578c0f26 | 所选协议范围 |
 | examples/demo-project/docs/PLAN.md | 14c0f5f47059e5c3e2aea02bd8b171e10c8d3eadf852ac96c6c503509b4d0e1f | 所选协议范围 |
@@ -394,10 +436,10 @@
 | examples/demo-project/tests/__init__.py | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 | 所选协议范围 |
 | examples/demo-project/tests/test_smoke.py | 2cfa52c60ac46674c527e2fced8b67bac0b95c4e6a956bd3650bf5cc2398d7cf | 所选协议范围 |
 | examples/make-demo.py | 8181034b0e9a348ddf1436b0345fca2225ceb255bc14e933cc10fa760622036c | 所选协议范围 |
-| pyproject.toml | 90fbfc1fff0acf6bcc3ca54a2d3a91d2c02b78128bdd63ec9561f8b6534a4053 | 所选协议范围<br>公开说明：原创包配置适用本许可证。构建依赖 Hatchling 依其原许可使用。 |
+| pyproject.toml | 27ea5f8d35a080d57184ec5b3988b4f97d72f850954cd8444e83ed615324cc51 | 所选协议范围<br>公开说明：原创包配置适用本许可证。构建依赖 Hatchling 依其原许可使用。 |
 | tests/conformance/harness.py | a7ad4fd2201b1f7a49c85b882ba04fdeff8db4cda70774681eab01b0ee409f50 | 所选协议范围 |
-| tests/conformance/mutation-cache.json | 83b6df8267405f2171971b17356c55830dc9d2815c9f119af7800fb3317f79a7 | 所选协议范围 |
-| tests/conformance/mutation_check.py | 3a5d061619e0ea8fb7b455411907f155249d984c40a76d8d54b3be02f871c605 | 所选协议范围 |
+| tests/conformance/mutation-cache.json | 9d66ffa2c816814500f046ea6b046a17ee19a79f7fbe7e3cd47fc263132a01d4 | 所选协议范围 |
+| tests/conformance/mutation_check.py | 768e8cf6795c344b6d20f94920a83a4a23dea5f018547154373c73f3f703d622 | 所选协议范围 |
 | tests/conformance/run.py | 78927b0a695ab4eb51905b0a38e049625712db216ced6ff63808e4b687f0a068 | 所选协议范围 |
 | tests/conformance/test_boundaries.py | f4325298a500096e44813f7ca8d5615b2d342f1ef8cc5c552eeeeacfc10b70ed | 所选协议范围 |
 | tests/conformance/test_docs_consistency.py | 7c202b1511d37e645e0be0d5b51ffb340fe3bd4ed4311bea3dd436df325a494c | 所选协议范围 |
@@ -409,6 +451,7 @@
 | tests/conformance/test_positive.py | a703f45a6aaabee260a4b0e02adb22f5a88e18abd47a0dd7df3c5ccfb545bfe2 | 所选协议范围 |
 | tests/conformance/test_turn_and_state.py | b98166b13719aef6fe925443b9c7a401d1c7253564facdb03833d0a1d1f036a9 | 所选协议范围 |
 | tests/conformance/test_v1_affected_tests.py | a963ae94d38e7692ce78ac508b50ebd3b806d020155893e24dbf5e407ba20e7f | 所选协议范围 |
+| tests/conformance/test_v1_answer.py | be71d0d0445dc0b3bc2823544fe0bdc6ea15314117aa3b9794d9530a09a0d4dc | 所选协议范围 |
 | tests/conformance/test_v1_both_roles.py | 77939fddf6e7ced906dc0f2d43ff7fdb63eec80fa9b01e77e9105a1a0d92e4b7 | 所选协议范围 |
 | tests/conformance/test_v1_brief.py | 43ef3f82ff95592878e1b510c92cfea59bc4573ca8df35fbcbbbe590779800b9 | 所选协议范围 |
 | tests/conformance/test_v1_brownfield.py | fde3da8eef38ad0a4a4b0e64b5ba007aad15f009e9c7989a2deb8c8e19fa7d52 | 所选协议范围 |
@@ -422,6 +465,7 @@
 | tests/conformance/test_v1_decision_overturn.py | 0b17ccd7118d69d75fd391b584c52294310ebfdd4aa52c0d6071a1735b9cece3 | 所选协议范围 |
 | tests/conformance/test_v1_decision_unique.py | ac663a16494baecb13d2bd04c62737dc3c6da1dd32a89ea5d8254e567b0c9263 | 所选协议范围 |
 | tests/conformance/test_v1_discuss.py | 01942d63690b3b57fd504c31a8bbd3ef03a7d6ea15afa6f5a536c7119d97c380 | 所选协议范围 |
+| tests/conformance/test_v1_discuss_after_plan_done.py | 197bd67b175f4b41629c8fc2d64d3fe2841e18e243eff0561c172d286aca3ee8 | 所选协议范围 |
 | tests/conformance/test_v1_discuss_quota.py | 10bf9752665507732a6bb71ea139eb850f3fe71a0f418c585bfa4b95a6ce6089 | 所选协议范围 |
 | tests/conformance/test_v1_disputes.py | 2ffc38b9103c197949ac5e343fdd09a3c3c51a70bacea30812a79274d6332d3a | 所选协议范围 |
 | tests/conformance/test_v1_docreason.py | ec77911bfd92e1123bd9d6ad243ff68c8fd57053d913d605cca2c81dc297e340 | 所选协议范围 |
@@ -447,7 +491,11 @@
 | tests/conformance/test_v1_os_files_left.py | 1d1c7b3003dc824375ec3f1ba9f730a984826e51569f746dd9e15c13f340e27f | 所选协议范围 |
 | tests/conformance/test_v1_os_files_list.py | d88a5d001c55ed27cb17ec234b7570539726eab7d9a75f707b9b53b3e7132b93 | 所选协议范围 |
 | tests/conformance/test_v1_paths.py | ec51767eb18013548e7faee067dbb2349f0b656dd6b187de4aa9448fed350489 | 所选协议范围 |
+| tests/conformance/test_v1_pending_proposal_blocks_claim.py | 42a2b54dcab61825690e5fe1ce4d6c8030012f6d8dea846c30c16ebe30bffcd4 | 所选协议范围 |
+| tests/conformance/test_v1_proposal_paths_complete.py | 14508656b1896ac6e98e4f3d04dbaa83c1a693861c55db31d35cf2bb5c0629a9 | 所选协议范围 |
 | tests/conformance/test_v1_proposals.py | 1e16384f575a862273eb22027e6b76fecb7b7d9b38f9ca7aaba5a8bde6b55335 | 所选协议范围 |
+| tests/conformance/test_v1_questions_file.py | 2e0316eb6fe11aad00dd3028d37f5df02448e4755c176e095ca2673a88cac3f3 | 所选协议范围 |
+| tests/conformance/test_v1_questions_status.py | 34ea54adaf529cb7ccab1bbb64c0033f8567e9742c6a9685fb27c09521c3c3bc | 所选协议范围 |
 | tests/conformance/test_v1_ratify.py | 4f1348e10dbca20a3cdb1cc4becd26694a49e4b6c88b746f615d8982ec35842d | 所选协议范围 |
 | tests/conformance/test_v1_rebound_shortcut.py | 3d89bb08ff5d99a78d4baa9cc557a2f102faa65c8f3c734b411ea471b83b6aca | 所选协议范围 |
 | tests/conformance/test_v1_refactor_dispute.py | a81e171be6c71a0ebec1584b6632921491d20eedabe10fd36c1abd6a7a1091f0 | 所选协议范围 |
@@ -456,6 +504,7 @@
 | tests/conformance/test_v1_report.py | ac44b05b8f94d5c17a1c399230d529d3a34513a533e8aa692cd50580dc0709c5 | 所选协议范围 |
 | tests/conformance/test_v1_report_anchored.py | cbd1ab2755cdde21fdb6a7866408b653984904d0d0f61bb8f6721696e838fb63 | 所选协议范围 |
 | tests/conformance/test_v1_report_since.py | 15433ba5fa758b95de2f69a5122250b175d7237a89e24d7673a93d111db26c99 | 所选协议范围 |
+| tests/conformance/test_v1_report_understand.py | 2d5344af21d0f2eff3ab328fdb6337b75b94b5778bb6474c2c0d443023b3c606 | 所选协议范围 |
 | tests/conformance/test_v1_requests.py | f6f4aec8f7ea8e15ca8837361d3c40027c9993f512701ba3891acba84fe55404 | 所选协议范围 |
 | tests/conformance/test_v1_reverify_wording.py | d22ad45ef967316bdae4ec69989a396eadfbdf98399f1549980ca0816a64e50a | 所选协议范围 |
 | tests/conformance/test_v1_review_append.py | 21c87c7752b7aa26439f749d166bafcd66b0f08a3c043573c48946b00a6841e3 | 所选协议范围 |
@@ -478,6 +527,8 @@
 | tests/conformance/test_v1_understand.py | abaa81f5cdb3dc407a156eb717535c6e93303106b1175f9d6bb245446d464fcd | 所选协议范围 |
 | tests/conformance/test_v1_validity.py | 5edb595f1b21e73c784daf57d40bbc5c1f452b1f2cd2861ba5b4eeed765703b0 | 所选协议范围 |
 | tests/conformance/test_v1_verify_tail.py | ad874e0fed81c05c8bca65b4c78ba9359c8e2e4247fbcfe5e7da2e72b268f1bc | 所选协议范围 |
+| tests/conformance/test_v1_wake_line.py | 92944933b150146eee9e54bdb658e3e6f74c0d95a88c44b852361c61f9f14b35 | 所选协议范围 |
+| tests/conformance/test_v1_wake_only_message.py | 1495f063755795cfa45c9f89627292c21fcf34869553ee4e6067dcbd1d04fdd5 | 所选协议范围 |
 
 范围按列出的内容快照确定。文件名和管理记录不是额外的下游许可条件。
 排除项只表示未由本声明授权，不证明其不在交付物中或无需履行其他条件。
