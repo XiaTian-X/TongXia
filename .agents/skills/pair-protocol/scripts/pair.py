@@ -3197,6 +3197,9 @@ def cmd_handoff(root, cfg, args):
                 "写一份**产物**的路径(本回合的决策记录、评审记录这类);\n"
                 "可以写在句子里,也可以带行号。"
                 % (args.contract_change, "、".join(changed_named_frozen)))
+        cited = answer_basis_problem(root, cfg, args.contract_change)   # W97:引问题文件要点名存在的 A<n>
+        if cited:
+            die(cited)
         # 这是一条**新检查,不是复用**:既有那条(契约在工作项期间变过就必须
         # 留决策)的触发点是 `target == "DONE"`,拿 `claim` 时记下的
         # contract_sha 比对 —— 它抓的是"完成时发现契约变过",抓不到
@@ -4292,6 +4295,33 @@ def _introducing_role(root, path, line):
     return m.group(1) if m else None
 
 
+_ANSWER_TOKEN_RE = re.compile(r"^A(\d+)$")
+
+
+def answer_basis_problem(root, cfg, basis):
+    """`--contract-change` 的依据引了问题文件时,要点名在问题文件里存在的 `A<n>`(W97)。不引问题文件、或点名都对时返回 None。"""
+    rel = cfg.get("questions_file")
+    if not rel:
+        return None
+    tokens = (basis or "").split()
+    if not any(t == rel or re.match(re.escape(rel) + r":\d+(-\d+)?$", t) for t in tokens):
+        return None
+    named = [int(m.group(1)) for m in (_ANSWER_TOKEN_RE.match(t) for t in tokens) if m]
+    have = {e[1] for e in parse_questions(_read(root / rel))
+            if e[0] == "A"} if (root / rel).exists() else set()
+    missing = [n for n in named if n not in have]
+    if named and not missing:
+        return None
+    why = ("没有点名是哪一条答复" if not named
+           else "点名的 %s 在问题文件里没有" % "、".join("A%d" % n for n in missing))
+    return ("拒绝交接 —— `--contract-change` 引了问题文件 %s,但%s。\n\n"
+            "  你写的: %s\n\n"
+            "依据是人类的哪一条答复,就把它点出来(`A<n>` 单独成一个词,大写):\n"
+            "  --contract-change \"%s A<n>\"\n"
+            "问题还没答复,就等人类答复之后再往契约里加。"
+            % (rel, why, basis, rel))
+
+
 def cmd_answer(root, cfg, args):
     """人类答复一个待答问题(W93):人类亲手录,或 agent 带 --on-behalf 代录人类在会话里的原话。
 
@@ -4308,6 +4338,14 @@ def cmd_answer(root, cfg, args):
     else:
         die("answer 要显式写 PAIR_ROLE:人类用 PAIR_ROLE=human;agent 用自己的角色并带 --on-behalf 代录。"
             "现在是 %r。" % who)
+    via = args.via                                      # W97:人类的话经谁转到你这里
+    if via is not None:
+        via = " ".join(via.split())
+        if not via:
+            die("--via 写转述者(比如 编排器),不能为空。")
+        if not (behalf or "").strip():
+            die("--via 只配 --on-behalf:它记的是人类的原话经谁转到代录者这里。"
+                "人类亲手录、或没有代录原话时不要带它。")
     text_given = " ".join(args.text).strip()
     if bool(text_given) == bool(args.recommended):
         die("答复与 --recommended 必须且只能给一个。")
@@ -4337,10 +4375,14 @@ def cmd_answer(root, cfg, args):
     lines = ["", "## A%d — %s" % (n, reply), ""]
     if behalf:
         lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]
+        if via:
+            lines.append("- 转述: %s" % via)
     else:
         lines += ["- 答复方: 人类"]
     (root / rel).write_text(current + ("" if current.endswith("\n") else "\n") + "\n".join(lines) + "\n",
                             encoding="utf-8")
+    if via:                                             # W97:正文第一行末尾记转述者(随 代录= 那一格带出)
+        who = "%s 转述=%s" % (who, via)
     git("add", "--", rel, cwd=root)
     git("commit", "-q", "-m", "chore(pair): 人类答复 Q%d" % n,
         "-m", "answer=Q%d 代录=%s\n答复: %s" % (n, who if behalf else "-", reply), "--", rel, cwd=root)
@@ -6268,6 +6310,8 @@ def main(argv=None):
     p_an.add_argument("--recommended", action="store_true", help="按问题的推荐答案答复")
     p_an.add_argument("--on-behalf", metavar="人类原话", default=None,
                       help="agent 代录时必填:人类在会话里的原话")
+    p_an.add_argument("--via", metavar="转述者", default=None,
+                      help="只配 --on-behalf:人类的原话经谁转来(比如 编排器)")
     p_dc = sub.add_parser("decline", help="拒绝发给你的代办")
     p_dc.add_argument("id", metavar="R<n>")
     p_dc.add_argument("reason", nargs="*", metavar="理由")
