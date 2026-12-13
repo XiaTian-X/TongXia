@@ -103,7 +103,7 @@
   "deadlock_hits": [],
   "contract_sha": null,
   "setup_verified_contract": {
-    "tester": "c9ec13ed9b677b5f8797069189f1a0d5c69b6a0e",
+    "tester": "0a973b9ef8d202da3c7913ef6567e130565b72f1",
     "dev": "0a973b9ef8d202da3c7913ef6567e130565b72f1"
   },
   "after_rebound": false,
