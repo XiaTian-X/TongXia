@@ -55,12 +55,12 @@
 | .pair/junit.xml | 5dd375f3c3b2007932b6a91d9cc2a81ff0521148431ff59ea2d4664d4216ad60 | 排除于本次授权 |
 | .pair/state.json | b2ea6025a9da51e0e1a67b8199ea04abe613fbeb38a9f9f372508393f4141e72 | 所选协议范围 |
 | .windsurfrules | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
-| AGENTS.md | e67f588d969509595b6b2a0d99b8ee8051dd48ab974664927be3d472405daa83 | 所选协议范围 |
+| AGENTS.md | 7d632bb1e9fd800f02df4ea073e009511d8c379bde41f9bf9c13ff045b67a183 | 所选协议范围 |
 | CLAUDE.md | 3649fa361e2e65e9434e84a94bfec48c80252cab97efd8cc3ddb3505cc18246a | 所选协议范围 |
 | CONVENTIONS.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | GEMINI.md | 3ba26c540c14d475bd9d9f2470d06f45898c92522b1ca142d2569f4e6841e7e1 | 所选协议范围 |
 | INSTALL.md | 67801e53c6516f9e5636ed7c91fb630e3748d75aa11e48da40e539f8cc4de220 | 所选协议范围 |
-| README.md | eca02d25916d9fd1e20c7b04c6f41362309ae403222ebf72fc8fb2cc135fa71e | 所选协议范围<br>公开说明：原创说明和排版适用本项目宽松许可证。页首同夏 TóngXià 主标志（r1）署名为「夏 Xià」，按《允夏品牌标识展示许可证》2026.12.12 展示。依标志采用声明，可在其授权范围内完整选用该基准版或同一协议的任一后续正式版。图样、采用声明与展示许可全文见 README 的「许可与署名」。其他外部徽章与图标保留来源许可。 |
+| README.md | 310a3d31d00087347f4c93443c0a51f07a89b93526461b9c4df931caded10b17 | 所选协议范围<br>公开说明：原创说明和排版适用本项目宽松许可证。页首的 同夏 TóngXià 主标志（r1）署名为 夏 Xià，按《允夏品牌标识展示许可证》2026.12.12 展示。依标志采用声明，可在其授权范围内完整选用该基准版或同一协议的任一后续正式版。图样、采用声明与展示许可全文见 README 的「许可与署名」。其他外部徽章与图标保留来源许可。 |
 | cli/pair_bootstrap/__init__.py | 3fbad896c6c117b4fc383952c30b630d993aa3715a769fb7400bff1d7012832b | 所选协议范围 |
 | docs/README.md | d074cf31dd719a4ddcf871268c7fb9d33c4670bc7b767c3a8565288bf92c3783 | 所选协议范围 |
 | docs/architecture.md | 465eb83a161008cb177912e103c1214e8f601773a05e0ccf4f3b2dfd4601a6d0 | 所选协议范围 |
