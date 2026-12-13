@@ -1192,3 +1192,13 @@
 - 已否决: 在 `_questions_guard` 里特判 verify-setup —— 五个入口共用一个函数,特判会让它们分叉;放在 `save_state` 之后 —— 拒绝时状态已变,下一次交接会判篡改;
   解析不出角色时跳过校验 —— 等于给回落路径开一个旁门。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_verify_setup_questions.py`
+
+## W96 — 关键词提示放新函数、只进 warns;新增行与新增 Q 都用 W92 的同一套比对
+
+- 理由: `setup_question_hint` 用 `_added_line_numbers`(HEAD 对工作区)求审查结论与问题文件的新增行,文件不在 HEAD 时整份算新增 —— 与 W92 判"新增 Q/A"同一口径;
+  "问题文件新增了 Q"按 `parse_questions` 解析出的 Q 标题行是否落在新增行里判,`### Q` 不算,与 W92 同一正则。
+  调用放在回落警告之后、报告打印之前,计进"有 N 条警告"的摘要;只走 `warn`、不进 `fails`,所以 `strict_contract` 不升级。
+  警告每行写 `路径:行号  原文`(原文截 200 字),最多 5 行,超出写"另有 N 行";写出问题文件路径、`## Q<n>` 格式与三个字段。
+- 已否决: 关键词命中就阻断 —— 启发式会误报("无需人类裁决"),阻断会逼 agent 改措辞绕开;看结论全文 —— 旧轮写过的歧义每次都会重报;
+  把逻辑写进 `cmd_verify_setup` 正文 —— 那个函数已 500 多行(开放条目 69)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_setup_question_hint.py`
