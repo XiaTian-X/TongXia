@@ -1,9 +1,9 @@
 {
-  "round": 92,
-  "phase": "review-test",
-  "item": "W95",
-  "item_type": "bug",
-  "last_actor": "tester",
+  "round": 93,
+  "phase": "idle",
+  "item": null,
+  "item_type": null,
+  "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -97,11 +97,12 @@
     "W91",
     "W92",
     "W93",
-    "W94"
+    "W94",
+    "W95"
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": "0a973b9ef8d202da3c7913ef6567e130565b72f1",
+  "contract_sha": null,
   "setup_verified_contract": {
     "tester": "0a973b9ef8d202da3c7913ef6567e130565b72f1",
     "dev": "0a973b9ef8d202da3c7913ef6567e130565b72f1"
@@ -116,6 +117,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 3,
+  "item_turns": 0,
   "item_turn_budget_hits": []
 }
