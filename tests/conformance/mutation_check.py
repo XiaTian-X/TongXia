@@ -2243,6 +2243,22 @@ MUTATIONS = [
     ('开工前校验问题_放在写状态之后',
      '    # W95:问题文件在 shared_paths 里,下面会被一并提交 —— 与交接同一道校验,同样要在任何写盘之前。\n    _questions_guard(root, cfg, try_resolve_role(root)[0], " verify-setup")\n    state["setup_verified"] = True\n    if full_baseline is not None:                       # W59:全量的基线从开工前校验这一次起\n        state["full_failures"] = sorted(set(full_baseline))\n    if full_executed is not None:                       # W61:跑过的集合也从这一次起\n        save_executed(root, full_executed)\n    # 按角色记下这次校验的是哪一份契约(工作区内容)。先复制再写:load_state\n    # 是浅拷贝,直接往默认值里的 dict 写会改到 DEFAULT_STATE 本身。\n    # 解析不出角色时(W12 的回落路径)记不了 —— 那个角色认领时会被要求重跑。\n    who, _ = try_resolve_role(root)\n    if who:\n        rec = dict(state.get("setup_verified_contract") or {})\n        rec[who] = worktree_sha(root, cfg["contract_file"])\n        state["setup_verified_contract"] = rec\n    save_state(root, state)\n',
      '    state["setup_verified"] = True\n    if full_baseline is not None:                       # W59:全量的基线从开工前校验这一次起\n        state["full_failures"] = sorted(set(full_baseline))\n    if full_executed is not None:                       # W61:跑过的集合也从这一次起\n        save_executed(root, full_executed)\n    # 按角色记下这次校验的是哪一份契约(工作区内容)。先复制再写:load_state\n    # 是浅拷贝,直接往默认值里的 dict 写会改到 DEFAULT_STATE 本身。\n    # 解析不出角色时(W12 的回落路径)记不了 —— 那个角色认领时会被要求重跑。\n    who, _ = try_resolve_role(root)\n    if who:\n        rec = dict(state.get("setup_verified_contract") or {})\n        rec[who] = worktree_sha(root, cfg["contract_file"])\n        state["setup_verified_contract"] = rec\n    save_state(root, state)\n    _questions_guard(root, cfg, try_resolve_role(root)[0], " verify-setup")\n'),
+
+    ('审查提问_不查关键词',
+     '    if not hits:\n        return None\n    if (root / rel).exists():\n        qtext = _read(root / rel)\n',
+     '    return None\n    if (root / rel).exists():\n        qtext = _read(root / rel)\n'),
+
+    ('审查提问_有新增Q也报',
+     '        if any(kind == "Q" and line in qadded for kind, _, _, _, line in parse_questions(qtext)):\n            return None\n',
+     '        if any(kind == "Q" and line in qadded for kind, _, _, _, line in parse_questions(qtext)):\n            pass\n'),
+
+    ('审查提问_看全文不看新增行',
+     '    added = _added_line_numbers(_head_text(root, report_rel), new)\n',
+     '    added = set(range(len(new.splitlines())))\n'),
+
+    ('审查提问_严格模式升级',
+     '    hint = setup_question_hint(root, cfg, report_rel)    # W96:只警告,不随 strict_contract 升级\n    if hint:\n        warn(hint)\n',
+     '    hint = setup_question_hint(root, cfg, report_rel)    # W96:只警告,不随 strict_contract 升级\n    if hint:\n        (bad if cfg.get("strict_contract") is True else warn)(hint)\n'),
 ]
 
 # unittest 的失败行有两种形态:
