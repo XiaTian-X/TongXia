@@ -2259,6 +2259,22 @@ MUTATIONS = [
     ('审查提问_严格模式升级',
      '    hint = setup_question_hint(root, cfg, report_rel)    # W96:只警告,不随 strict_contract 升级\n    if hint:\n        warn(hint)\n',
      '    hint = setup_question_hint(root, cfg, report_rel)    # W96:只警告,不随 strict_contract 升级\n    if hint:\n        (bad if cfg.get("strict_contract") is True else warn)(hint)\n'),
+
+    ('答复依据_引问题文件不查A',
+     '    if not any(t == rel or re.match(re.escape(rel) + r":\\d+(-\\d+)?$", t) for t in tokens):\n        return None\n',
+     '    return None\n'),
+
+    ('答复依据_不查A存在',
+     '    missing = [n for n in named if n not in have]\n',
+     '    missing = []\n'),
+
+    ('答复依据_via不写进条目',
+     '        if via:\n            lines.append("- 转述: %s" % via)\n',
+     '        if False:\n            lines.append("- 转述: %s" % via)\n'),
+
+    ('答复依据_人类带via也放行',
+     '        if not (behalf or "").strip():\n            die("--via 只配 --on-behalf',
+     '        if who != "human" and not (behalf or "").strip():\n            die("--via 只配 --on-behalf'),
 ]
 
 # unittest 的失败行有两种形态:
