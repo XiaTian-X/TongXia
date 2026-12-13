@@ -1202,3 +1202,14 @@
 - 已否决: 关键词命中就阻断 —— 启发式会误报("无需人类裁决"),阻断会逼 agent 改措辞绕开;看结论全文 —— 旧轮写过的歧义每次都会重报;
   把逻辑写进 `cmd_verify_setup` 正文 —— 那个函数已 500 多行(开放条目 69)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_setup_question_hint.py`
+
+## W97 — 依据点名 A<n> 放新函数、整词匹配;--via 借 who 带进正文,不动锚定的提交行
+
+- 理由: `answer_basis_problem` 在 `basis_points_at_file` 那道之后调:依据按空白切开,有记号等于问题文件路径(可带 `:行号`)才算引用,与 `basis_points_at_file` 同为整词判法;
+  `A<n>` 用 `^A(\d+)$` 整词、大小写敏感,存在性按工作区问题文件的 `parse_questions` 判;"没点名"与"点名的不存在"分开说,文案写出 `--contract-change "<问题文件> A<n>"`。
+  依据同时引了另一份真实文件、却只把问题文件当附带路径写进去的情形,仍要求点名 A —— 引用就要说清是哪一条。
+  `--via` 先归一空白,空、或没有非空的 `--on-behalf`(人类亲手录时 behalf 已置 None)都在写盘前拒;条目在 `- 原话:` 之后加 `- 转述:`。
+  提交那几行被变异锚点整段钉着,所以不改格式串,而是提交前把 `who` 换成 `<角色> 转述=<转述者>`,正文第一行成了 `answer=Q<n> 代录=<角色> 转述=<转述者>`;成功提示随之读作"由 dev 转述=编排器 代录",别扭但完整。
+- 已否决: 子串匹配 `A<n>` —— `见A1`、`QA1` 会误认;依据里的 `A<n>` 要对上本次追加的内容 —— 契约「不做」;改动锚定的提交行 —— 会让既有变异点失配;
+  `ratify` 也接受 `--via` 代录 —— 批准提案仍只认人类亲手跑。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_answer_as_basis.py`
