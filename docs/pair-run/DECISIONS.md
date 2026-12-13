@@ -1183,3 +1183,12 @@
 - 已否决: 问题未答挡开工前校验 —— 问题是不阻塞的;答复直接由 `answer` 写进契约 —— 契约是冻结文件,要有一方在回合里核对着追加;
   用模型判断要不要问人类 —— 协议脚本里不放模型;把拆 `cmd_verify_setup`(开放条目 69)搭车 —— W95、W96 新逻辑都放新函数,只加调用行,不扩大改动面。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W95 — verify-setup 在改状态之前调同一个问题校验;解析不出角色时传 None,不另开口子
+
+- 理由: 接入点紧跟评审记录只追加检查、在 `state["setup_verified"]` 与 `save_executed`、`save_state`、`git add` 之前 —— 那里是第一处改状态、第一处写盘,拒绝时什么都没动(W12、W15 两次治过的"状态对、退出码错"不复现)。
+  校验函数就是 W92 的 `_questions_guard`,前缀写 ` verify-setup`,文案与另外四个入口同口径;角色取 `try_resolve_role`,与下面记 `setup_verified_contract` 的同一个来源。
+  解析不出角色(回落路径)时传 `None`:新增的 A 照样拒,新增的 Q 因提问方对不上被拒 —— 那种情形本来就认领不了。
+- 已否决: 在 `_questions_guard` 里特判 verify-setup —— 五个入口共用一个函数,特判会让它们分叉;放在 `save_state` 之后 —— 拒绝时状态已变,下一次交接会判篡改;
+  解析不出角色时跳过校验 —— 等于给回落路径开一个旁门。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_verify_setup_questions.py`

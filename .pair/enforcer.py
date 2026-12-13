@@ -6072,6 +6072,8 @@ def cmd_verify_setup(root, cfg, args):
             "%s 是上一次校验留下的凭据,契约变了就往它**末尾追加**一段补记,\n"
             "不要覆盖(W13 起两个角色都是这么做的)。\n\n"
             "如果这份改动不是你做的,不要撤销 —— 告诉人类。" % report_rel)
+    # W95:问题文件在 shared_paths 里,下面会被一并提交 —— 与交接同一道校验,同样要在任何写盘之前。
+    _questions_guard(root, cfg, try_resolve_role(root)[0], " verify-setup")
     state["setup_verified"] = True
     if full_baseline is not None:                       # W59:全量的基线从开工前校验这一次起
         state["full_failures"] = sorted(set(full_baseline))
