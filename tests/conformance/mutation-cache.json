@@ -1,5 +1,5 @@
 {
-  "baseline": "2b29ce588dcf221d",
+  "baseline": "06529b0abf2717ea",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -396,6 +396,12 @@
     ],
     "开工前校验不写全量基线": [
       "test_v1_full_new_failures.TestBaselineRecorded.test_verify_setup_跑全量后写入基线"
+    ],
+    "开工前校验问题_不查": [
+      "test_v1_verify_setup_questions.TestRefused.test_tester_执行时同样校验"
+    ],
+    "开工前校验问题_放在写状态之后": [
+      "test_v1_verify_setup_questions.TestRefused.test_tester_执行时同样校验"
     ],
     "当场留决策改成按工作项算": [
       "test_v1_validity.TestSameTurnGatesUnchanged.test_带声明改契约_更早回合的决策不算当场"
