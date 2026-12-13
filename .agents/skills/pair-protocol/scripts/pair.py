@@ -2666,6 +2666,45 @@ def status_questions(root, cfg, me):
             print("  A%d %s" % (n, title))
 
 
+# W96:审查结论里这些字眼多半意味着"有件事要人类定"。启发式,所以只警告、只看新增行。
+SETUP_HUMAN_KEYWORDS = ("不断言", "自己选", "人类定", "人类裁决", "人类决定", "请人类", "问人类")
+SETUP_HINT_MAX_LINES = 5
+
+
+def _head_text(root, rel):
+    """rel 在 HEAD 里的内容;不在 HEAD 时返回空串。"""
+    return (git("show", "HEAD:%s" % rel, cwd=root, check=False) or "") if blob_sha(root, rel) else ""
+
+
+def setup_question_hint(root, cfg, report_rel):
+    """开工前审查结论新增行里有要人类定的事、而问题文件这次没新增 Q 时的警告文本(W96);不该报时返回 None。"""
+    rel = cfg.get("questions_file")
+    if not report_rel or not rel or not (root / report_rel).exists():
+        return None
+    new = _read(root / report_rel)
+    added = _added_line_numbers(_head_text(root, report_rel), new)
+    lines = new.splitlines()
+    hits = [(i + 1, lines[i].strip()) for i in sorted(added)
+            if any(k in lines[i] for k in SETUP_HUMAN_KEYWORDS)]
+    if not hits:
+        return None
+    if (root / rel).exists():
+        qtext = _read(root / rel)
+        qadded = _added_line_numbers(_head_text(root, rel), qtext)
+        if any(kind == "Q" and line in qadded for kind, _, _, _, line in parse_questions(qtext)):
+            return None
+    shown = "\n".join("      %s:%d  %s" % (report_rel, n, t[:200]) for n, t in hits[:SETUP_HINT_MAX_LINES])
+    more = "\n      ……另有 %d 行" % (len(hits) - SETUP_HINT_MAX_LINES) if len(hits) > SETUP_HINT_MAX_LINES else ""
+    return ("审查结论里像是有要人类定的事,但问题文件 %s 这次没有新增问题:\n%s%s\n"
+            "      要人类定的事写进问题文件,随这次开工前校验一起提交 —— 不阻塞,给推荐答案,人类一句话就能定:\n"
+            "        ## Q<n> — <一句话问题>\n"
+            "        - 提问方: <你的角色>\n"
+            "        - 推荐答案: <给不出就写 无推荐:<理由>>\n"
+            "        - 理由: <为什么要人类定>\n"
+            "      契约没写、实现要自己选、而选法用户看得见的(返回值、顺序、大小写这类),也写一条。不是这类事就忽略这条。"
+            % (rel, shown, more))
+
+
 def review_rewrite_hint(cfg, state, phase):
     """改写评审记录被拒时,告诉它本回合该写哪个文件、以及不要撤销别人的东西。"""
     name = review_file_for(cfg, state, phase)
@@ -5946,6 +5985,9 @@ def cmd_verify_setup(root, cfg, args):
     # 两份都没有时走下面"还差最后一步"的指引,在那之前再报一条回落是噪音。
     if fallback_why and report.exists():
         warn(fallback_why)
+    hint = setup_question_hint(root, cfg, report_rel)    # W96:只警告,不随 strict_contract 升级
+    if hint:
+        warn(hint)
 
     # --- 报告 -------------------------------------------------------------
     print()

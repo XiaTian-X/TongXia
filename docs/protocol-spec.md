@@ -358,6 +358,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `wake` 是布尔值(W87) | 失败 |
 | `questions_file` 是某个 `shared_paths` 目录顶层的 `.md`(W92) | 失败;配置里没写这个键、缺省值落在共享路径外时只警告 |
 | 问题文件这次新增的条目过与交接相同的问题校验(W95;在写状态文件之前) | 拒绝,不写盘、不提交 |
+| 审查结论新增行含要人类定的关键词、问题文件没有新增 Q(W96) | 警告(`strict_contract` 不升级) |
 | `refactor` 的 `保护测试` 已声明且存在 | 警告(硬闸在 `claim`) |
 | `refactor` 的 `保护测试` 不属 tester | 失败 |
 | `full_test_cmd` 是绿的 | 警告 |

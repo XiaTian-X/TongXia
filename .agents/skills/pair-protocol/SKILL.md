@@ -101,6 +101,8 @@ python3 .agents/skills/pair-protocol/scripts/pair.py verify-setup --drafter self
 dev 写 `authenticate() -> Session`,两边各自都"对",合起来是废的。
 没有歧义就明确写"无歧义"并说明逐条核对了什么 —— 空泛的一句"看过了"不算。
 
+**查出要人类定的事,写进问题文件**(`questions_file`,缺省 `docs/reviews/questions.md`,格式见 rules.md「要人类回答的事」),随这次开工前校验一起提交 —— 只写在结论散文里,人类看不到、`status` 也不列。契约没写、实现要自己选、而选法用户看得见的(返回值、顺序、大小写这类),也写一条,照推荐答案先做,不阻塞。结论新增的行里出现「不断言」「自己选」「请人类」一类字眼、问题文件却没有新增问题时,`verify-setup` 会警告(W96)。
+
 ## 回合循环
 
 工作项分四种类型,**阶段序列和红绿纪律各不相同**。类型写在 PLAN 里:
