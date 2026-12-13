@@ -1,5 +1,5 @@
 {
-  "baseline": "b70e93ccd3012b03",
+  "baseline": "4f1555d7ba943078",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1230,6 +1230,18 @@
     ],
     "答复_正文带role": [
       "test_v1_answer.TestHumanAnswers.test_人类答复_追加_A1_答复方为人类_只提交问题文件_正文不含_role"
+    ],
+    "答复依据_via不写进条目": [
+      "test_v1_answer_as_basis.TestVia.test_dev_代录带_via_条目在原话之后写转述_正文第一行带转述且不含_role"
+    ],
+    "答复依据_不查A存在": [
+      "test_v1_answer_as_basis.TestBasisCitesAnswer.test_点名的_A9_不存在_被拒"
+    ],
+    "答复依据_人类带via也放行": [
+      "test_v1_answer_as_basis.TestVia.test_人类亲手录带_via_被拒_提交数不变"
+    ],
+    "答复依据_引问题文件不查A": [
+      "test_v1_answer_as_basis.TestBasisCitesAnswer.test_A_记号大小写敏感_小写_a1_不算_被拒"
     ],
     "签字_不拒重复签": [
       "test_v1_ratify.TestSign.test_同一角色对同一哈希重复签被拒"
