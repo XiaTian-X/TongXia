@@ -1173,3 +1173,13 @@
 - 已否决: 记已读标记 —— 契约「不做」,纯 git 比较就够;新答复与 HEAD 比 —— 本角色交接之后别人提交的答复会被漏掉;按提问方而不是本角色判 —— 对方的答复对另一方同样是新信息;
   `report` 按区间数答复事件 —— 人类要看的是现在还欠几个。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `.agents/skills/pair-protocol/SKILL.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_questions_status.py`
+
+## SETUP — 第五十九轮按实测四条建议做 W95–W97;人类批准(2026-12-13)
+
+- 理由: 第五十八轮后实测(`docs/dogfood-run-58.md`)两项双向通过,但问题文件一次都没被用上;人类同意按报告里的四条建议开轮。
+  规划时读代码另发现:`cmd_verify_setup` 把 `shared_paths` 下的改动一并提交,不过 W92 的问题校验 —— 第五个没把门的 agent 提交入口。W96 要引导 agent 在开工前审查时提问,不先补这一道就是引向一个没把门的入口,所以 W95 排第一。
+  W96 用关键词判"审查结论里有要人类定的事":是启发式,会误报("无需人类裁决"),所以只警告、不阻塞、`strict_contract` 不升级,只看新增行,有新增 Q 就不报。
+  W97 复用现有的契约纯追加(`--contract-change`),只把"引问题文件当依据"收紧成要点名存在的 `A<n>`;"转来的话"只放宽到人类经编排器转来的原话,要求 `--via` 写明转述者。
+- 已否决: 问题未答挡开工前校验 —— 问题是不阻塞的;答复直接由 `answer` 写进契约 —— 契约是冻结文件,要有一方在回合里核对着追加;
+  用模型判断要不要问人类 —— 协议脚本里不放模型;把拆 `cmd_verify_setup`(开放条目 69)搭车 —— W95、W96 新逻辑都放新函数,只加调用行,不扩大改动面。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
