@@ -1248,3 +1248,11 @@
   问题**收齐后**一并报、整条拒绝:人类一次看见全部不合格的编号,而不是改一个再撞下一个。`verify-setup` 只在 commit 分支打印,没提交走原来的"没有需要提交的改动"。
 - 已否决: 多条各写不同的文字答复 —— 契约「不做」,对不上哪句答哪条;逐条提交 —— 正是要解决的 G3;复用 handoff 那一行打印的原文 —— 那一行是锚点,同样的子串会撞锚。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_answer_many.py`, `tests/conformance/mutation_check.py`
+
+## SETUP — 第六十一轮按实测 H1–H3 做 W101–W102;人类批准(2026-12-14)
+
+- 理由: 第六十轮后实测(`docs/dogfood-run-60.md`)G1–G4 都没再出现;新发现都在人类答复这条主路上。H1 是实打实的错:问题文件是人类答复的正本,`answer` 却改了字。
+  W101 只动换行、保留行内空白,原话一起改,多条的提示顺手与单条对齐(H3)。W102 不放宽切词 —— W97、W99 明确 `A1。` 不算记号 —— 而是把"多条里少认一条也放行"的静默变成拒绝,文案给写法。
+  两项改动窄、确定性强,由用例与变异验证,本轮不再跑整场实测。
+- 已否决: 切词时去掉词尾标点再认(与 W97/W99 的契约与用例冲突,且 `report` 会跟着变);只改标题不改原话(原话同样是人类的字);再跑一次整场实测(改动可由用例完全描述)。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
