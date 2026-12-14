@@ -1256,3 +1256,11 @@
   两项改动窄、确定性强,由用例与变异验证,本轮不再跑整场实测。
 - 已否决: 切词时去掉词尾标点再认(与 W97/W99 的契约与用例冲突,且 `report` 会跟着变);只改标题不改原话(原话同样是人类的字);再跑一次整场实测(改动可由用例完全描述)。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W101 — answer 的答复与原话只去换行:一个 _one_line 四处共用;多条提示用 recorder 与单条逐字同
+
+- 理由: 问题文件是人类答复的正本,标题只占一行的要求只需要去掉换行;`" ".join(s.split())` 连行内空白也改,第六十轮后实测把"两个空格"改成了"一个空格",意思反了。
+  `_one_line = " ".join(s.splitlines()).strip()`:`splitlines` 认 `\r\n`、`\r`、U+2028 等全部行边界,各段原样连接,只去整体首尾。单条答复、单条与多条的原话、多条推荐答案四处共用一个函数,修一处不会漏另一处。
+  多条提示改用已有的 `recorder`(带 `--via` 时含转述),与单条逐字一样;契约那一格的示意词序与单条现状不同,按"与单条同写法"走,单条不动。
+- 已否决: 每行各自去空白再连(会吞掉换行前的空格);`--via` 一起改(那是转述者的名字,归一合理);改单条提示的词序去贴契约示意(改变已有输出,且约束是"同写法")。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_answer_whitespace.py`, `tests/conformance/mutation_check.py`
