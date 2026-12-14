@@ -2351,6 +2351,38 @@ MUTATIONS = [
     ('开工前校验_不打提交号',
      '        print("  提交: " + vs_head)',
      '        pass'),
+
+    ('原文空白_答复仍折叠',
+     '    reply = _one_line(reply)  ',
+     '    reply = " ".join(reply.split())  '),
+
+    ('原文空白_多条推荐仍折叠',
+     'replies.append(_one_line("按推荐答案:%s" % recommended))',
+     'replies.append(" ".join(("按推荐答案:%s" % recommended).split()))'),
+
+    ('原文空白_只换LF',
+     '    return " ".join(text.splitlines()).strip()\n',
+     '    return text.replace("\\n", " ").strip()\n'),
+
+    ('原文空白_每行各自去空白',
+     '    return " ".join(text.splitlines()).strip()\n',
+     '    return " ".join(l.strip() for l in text.splitlines()).strip()\n'),
+
+    ('原文空白_不去首尾',
+     '    return " ".join(text.splitlines()).strip()\n',
+     '    return " ".join(text.splitlines())\n'),
+
+    ('原文空白_多条提示丢转述',
+     '"(由 %s 代录)" % recorder if behalf',
+     '"(由 %s 代录)" % who if behalf'),
+
+    ('原文空白_多条原话仍折叠',
+     '            block += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % _one_line(behalf)]',
+     '            block += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]'),
+
+    ('原文空白_单条原话仍折叠',
+     '        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % _one_line(behalf)]',
+     '        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]'),
 ]
 
 # unittest 的失败行有两种形态:
