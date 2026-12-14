@@ -120,9 +120,14 @@ class TestContractChangeInvalidatesVerification(ValidityBase):
         两半各打一种错误实现:
         - 比对端取 HEAD → 前半截放行了,红;
         - 记录端取 HEAD、比对端取工作区 → 重跑校验记下的还是旧的,
-          后半截永久拒绝,红。契约说这会"把整轮锁死"。"""
+          后半截永久拒绝,红。契约说这会"把整轮锁死"。
+
+        W98 起纯追加不作废校验,人类的改动要改掉一行措辞(`reworded_contract`),
+        否则"记录端取 HEAD"会因为 HEAD 那版到工作区恰好是纯追加而放行,失去区分力。
+        前半截两个角色都先校验过 —— 只校验 tester 时,认领被拒可能只是因为 dev 没校验。"""
         self.verify("tester")
-        self.repo.write(CONTRACT, self.repo.read(CONTRACT) + "\n**补充** 还没提交。\n")
+        self.verify("dev")
+        self.repo.write(CONTRACT, reworded_contract(self.repo.read(CONTRACT), "**补充** 还没提交。"))
         self.assertRefused(self.claim(), "verify-setup")
         self.verify("tester")                 # 契约改动仍未提交
         self.verify("dev")                    # W19 起 claim 看两个角色
