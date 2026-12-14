@@ -1194,6 +1194,60 @@ def reverify_how(role, gap):
     return ("通读契约里变了的那几节,往 %s **末尾追加**一段补记(评审记录只能追加),再重跑。" % report)
 
 
+CONTRACT_HEADING_RE = re.compile(r"^#{1,6}\s")
+APPENDED_SHOW_MAX = 20
+
+
+def store_contract_blob(root, cfg):
+    """把契约现在的工作区内容写进 git 对象库(W98),以后才能按记账的 sha 读回那一版。"""
+    rel = cfg["contract_file"]
+    if (root / rel).is_file():
+        git("hash-object", "-w", "--", rel, cwd=root, check=False)
+
+
+def appended_contract_lines(root, cfg, state, role):
+    """这个角色上次校验之后,契约是不是只多了新增行(W98)。
+
+    是 → 返回 [(现在的行号, 行文本)…](非空);没变、有删改、新增行里有标题、记账的那一版读不到 → None。
+    读不到旧版时保守地当"变过":老项目的记账只有 sha,对象库里未必有那份内容。"""
+    records = state.get("setup_verified_contract") or {}
+    seen, now = records.get(role), worktree_sha(root, cfg["contract_file"])
+    if not seen or now is None or seen == now:
+        return None
+    old = git("cat-file", "blob", seen, cwd=root, check=False)
+    if old is None:
+        return None
+    new = _read(root / cfg["contract_file"])
+    a, b = old.splitlines(), new.splitlines()
+    added = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        if tag != "insert":
+            return None
+        added += [(j + 1, b[j]) for j in range(j1, j2)]
+    if not added or any(CONTRACT_HEADING_RE.match(t.lstrip()) for _, t in added):
+        return None
+    return added
+
+
+def restamp_after_append(root, cfg, state, me):
+    """W98:me 上次校验之后契约只是纯追加 → 把它的记账改成现在这一版(交接即算读过)。改了返回 True。
+
+    改的是传进来的 state,由调用方随交接一起存盘、提交。`cmd_handoff` 与 `discuss_handoff` 各调一次 ——
+    讨论回合的交接在 `cmd_handoff` 前段就转走了,只放一处会漏掉它(W98 review-impl 打回过)。"""
+    if not (cfg["require_setup_verification"] and appended_contract_lines(root, cfg, state, me)):
+        return False
+    store_contract_blob(root, cfg)
+    stamped = dict(state.get("setup_verified_contract") or {})
+    stamped[me] = worktree_sha(root, cfg["contract_file"])
+    state["setup_verified_contract"] = stamped
+    return True
+
+
+RESTAMP_NOTE = "  契约上次校验之后的纯追加已读过:%s 的开工前校验记账更新到这一版。"
+
+
 def stale_verification(root, cfg, state, role):
     """这个角色上次通过开工前校验时读的契约,是不是现在工作区里这一份。
     返回拒绝理由;None 表示是同一份。**现场算,不写状态**:唯一能发现的时机是
@@ -1208,6 +1262,8 @@ def stale_verification(root, cfg, state, role):
     gap = verification_gap(root, state, role, now)
     if gap is None:
         return None
+    if gap == "changed" and appended_contract_lines(root, cfg, state, role):
+        return None                                     # W98:纯追加不作废,status 把新增的行给它读
     why = {
         "never": "%s 还从没通过开工前校验" % role,
         "legacy": ("状态里没有 %s 上次校验时读的是哪一份契约 —— 存量项目升级上来就是这样,\n"
@@ -2124,6 +2180,16 @@ def cmd_status(root, cfg, args):
             print(">>> 提示:你上次的开工前校验已经不作数了(不阻断本命令)。<<<")
             for line in stale.split("\n"):
                 print("  " + line if line else "")
+        added = None if stale else appended_contract_lines(root, cfg, state, me)    # W98
+        if added:
+            print()
+            print(">>> 契约在你上次开工前校验之后追加了 %d 行(纯追加,没有新小节),本回合读一遍:<<<"
+                  % len(added))
+            for n_, t_ in added[:APPENDED_SHOW_MAX]:
+                print("  %s:%d  %s" % (cfg["contract_file"], n_, t_))
+            if len(added) > APPENDED_SHOW_MAX:
+                print("  ……另有 %d 行" % (len(added) - APPENDED_SHOW_MAX))
+            print("  你下一次交接时,开工前校验的记账会更新到这一版。")
 
     # 记忆块**只算这一次**,简报与终端共用它 —— 契约的「不做」要求两处来自
     # 同一次取值。而且只在终端真的会打印它的那条路径上算:PLAN 全部完成时
@@ -3483,6 +3549,8 @@ def cmd_handoff(root, cfg, args):
     state["rebound_from"] = phase if verdict == "changes" else None
     if phase == "review-impl" and verdict == "approve":
         state["reviewed_contract"] = worktree_sha(root, cfg["contract_file"])
+    # W98:上次校验之后契约只是纯追加,这一回合的 status 已经把新增的行给它读过 —— 交接即算读过,记账跟上。
+    restamped = restamp_after_append(root, cfg, state, me)
 
     # 工作项完成时跑一次全量套件。只报告不阻断 —— 范围外的代码这对结对
     # 本来就无权修,阻断等于把它们锁死在一个自己解不开的局面里。
@@ -3573,6 +3641,8 @@ def cmd_handoff(root, cfg, args):
     print()
     print("[结对协议] 已交接。")
     print("  提交: %s" % git("log", "-1", "--oneline", cwd=root).strip())
+    if restamped:
+        print(RESTAMP_NOTE % me)
     print("  下一阶段: %s  → 归属: %s" % (next_phase, PHASE_OWNER[next_phase]))
     if finished_item:
         print("  工作项「%s」已完成并双向通过。" % finished_item)
@@ -4007,6 +4077,7 @@ def discuss_handoff(root, cfg, args, me, state):
         die("拒绝交接 —— %s" % ";".join(bad))
     _questions_guard(root, cfg, me, "交接")                     # W92
     _discuss_decisions(root, cfg, "交接", at_resume=False)
+    restamped = restamp_after_append(root, cfg, state, me)           # W98:讨论回合的交接同样算读过
     other = [r for r in ROLES if r != me][0]
     d["spoke"] = sorted(set(d["spoke"]) | {me}, key=ROLES.index)
     d["turn"] = other
@@ -4023,6 +4094,8 @@ def discuss_handoff(root, cfg, args, me, state):
         _commit_prose(root, entries, "discuss: %s" % message.splitlines()[0][:80],
                       "discuss=reply role=%s item=%s\n提案: %s" % (me, state["item"], d["proposal"]))
     print("[结对协议] 已交接(讨论回合),轮到 %s。" % other)
+    if restamped:
+        print(RESTAMP_NOTE % me)
     print("现在请告诉人类:轮到 %s 了(讨论回合)。然后停止工作。" % other)
     return 0
 
@@ -6172,6 +6245,7 @@ def cmd_verify_setup(root, cfg, args):
         rec[who] = worktree_sha(root, cfg["contract_file"])
         state["setup_verified_contract"] = rec
     save_state(root, state)
+    store_contract_blob(root, cfg)                      # W98:记账的那一版要读得回
     # W39:要提交的这份结论里新写的组合符。`git add` 之前算 —— 算的是相对 HEAD 的新增行。
     combining = combining_in_new_lines(
         root, cfg, [(xy, p) for xy, p in changed_entries(root) if p == report_rel], only=report_rel)
