@@ -1232,3 +1232,11 @@
 - 已否决: 在 `verification_gap` 里新增一种返回值 —— 它的五种结果各对应一句文案,多一种就要在每个调用处分支;把记账改成 HEAD —— W13 的教训;
   按追加来源区分 —— 契约「不做」;`resume` 也更新记账 —— 契约只说交接。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_append_keeps_verification.py`, `tests/conformance/harness.py`
+
+## W99 — report 的 --contract-change 偏高只按不依据答复的次数判,值照旧是总数,紧跟一行「其中依据答复」
+
+- 理由: 这个指标防的是两个 agent 合谋改契约迁就实现;点名了 `A<n>` 的追加背后有人类答复(A 只能由 `answer` 写,W92 拒绝 agent 的提交新增 `## A<n>`),不是合谋。
+  `basis_cites_answer` 与 W97 的 `answer_basis_problem` 用同一套切分(空白切词、问题文件路径可带 `:行号`、`A<n>` 整词大写,两者都要)—— 交接时放行的依据,report 里就算依据答复。
+  值照旧按总数,让频率本身仍可观测;单列一行而不是改值,看表的人一眼分得清两类。锚着的 `contract_changes += 1` 不动,新计数另起几行。
+- 已否决: 把依据答复的次数从值里扣掉 —— 频率本身就看不到了;回头核对 `A<n>` 在当时是否存在 —— 契约「不做」,交接时已核过;只看问题文件路径不看 A —— 历史提交只写路径的不能证明有答复。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_report_answer_basis.py`, `tests/conformance/test_v1_validity.py`, `tests/conformance/mutation_check.py`
