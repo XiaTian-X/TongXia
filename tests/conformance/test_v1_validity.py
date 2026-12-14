@@ -22,7 +22,7 @@
 import json
 import unittest
 
-from harness import EVIDENCE, PLAN_TEMPLATE, PairTestCase, VERIFY_OK, setup_report, with_loc
+from harness import EVIDENCE, PLAN_TEMPLATE, PairTestCase, VERIFY_OK, reworded_contract, setup_report, with_loc
 from test_v1_memory import LONG_NOTE
 
 CONTRACT = "docs/CONTRACT.md"
@@ -53,7 +53,7 @@ class ValidityBase(PairTestCase):
     def change_contract(self, extra="**补充** 允许空输入。"):
         """人类改契约并提交。"""
         self.repo.set_plan(self.repo.read(PLAN),
-                           contract=self.repo.read(CONTRACT) + "\n%s\n" % extra)
+                           contract=reworded_contract(self.repo.read(CONTRACT), extra))   # W98:纯追加不再作废
 
     def claim(self, item="W1"):
         return self.repo.run("claim", item, role="tester")
