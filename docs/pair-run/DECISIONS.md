@@ -1213,3 +1213,12 @@
 - 已否决: 子串匹配 `A<n>` —— `见A1`、`QA1` 会误认;依据里的 `A<n>` 要对上本次追加的内容 —— 契约「不做」;改动锚定的提交行 —— 会让既有变异点失配;
   `ratify` 也接受 `--via` 代录 —— 批准提案仍只认人类亲手跑。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_answer_as_basis.py`
+
+## SETUP — 第六十轮按实测 G1–G4 做 W98–W100;人类批准(2026-12-14)
+
+- 理由: 第五十九轮后实测(`docs/dogfood-run-59.md`)F1–F4 都没再出现,答复 → 契约纯追加成了主路;人类要求针对新发现先给方案再试。
+  G1 是主要的:开工前校验按契约 sha 记账,纯追加也作废,2 项重跑 7 次。W98 只放过"相对上次校验那一版只有新增行、没有新标题"的情形,把重跑换成 `status` 里读那几行、交接时更新记账;新小节与删改照旧作废,读不到旧版就保守地作废。
+  W99 只放过点名了 `A<n>` 的追加 —— A 只能由 `answer` 写,背后有人类答复,与"合谋改契约"不是一回事。W100 把 G3、G4 两件小事并成一项。
+- 已否决: 纯追加时连对方评审一起跳过 —— 评审是看到那句话的第二个回合;按来源(答复依据)判断是否作废 —— 逐行追来源要翻历史,且人类直接加的澄清一样是纯追加;
+  把记账从工作区内容换成 HEAD —— W13 的教训,记账端与比对端口径不同会锁死;多条答复允许各写不同文字 —— 一条命令里对不上哪句答哪条。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`

@@ -1228,3 +1228,27 @@
   - 验收标准:①`--contract-change` 的依据引用问题文件时要点名存在的 `A<n>`;②`answer` 新增 `--via`,只配 `--on-behalf`,条目与提交正文写明转述者;
     ③rules.md 改写"会改契约的走提案"与"别的会话转来的话不算"两句;`command-reference`、`protocol-spec`、`SKILL.md` 跟上;开放条目 70–73 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 答复作契约依据与转述
+
+### 第六十轮:答复成了主路之后的三处摩擦(第五十九轮后实测 G1–G4,开放条目 74–77)
+
+> 第五十九轮后实测(`docs/dogfood-run-59.md`,`5a8739a`)F1–F4 都没再出现:问题文件成了主路,答复 → 契约纯追加 4 次。随之暴露:
+> 契约每纯追加一次另一方的开工前校验就作废(2 项重跑 7 次,G1);`report` 把依据答复的追加报偏高(G2);`answer` 一次一条(G3);`verify-setup` 不报提交号(G4)。
+> 人类要求先给方案再试;规划经 dev 自审后人类批准(2026-12-14),授权 dev 代笔立项。三项做完再跑一次实测。
+
+- [ ] **W98** [feature] — 契约纯追加不作废对方的开工前校验,改成在下一回合读到那几行
+  - **来源**:开放条目 74(实测 G1)
+  - 验收标准:①上次校验的那一版契约读得到、现在只多了新增行且没有 Markdown 标题时,开工前校验照旧作数,认领、whose-turn、dev 完成都不拦;
+    ②这时 `status` 打印新增的那几行,这个角色下一次成功交接时记账改成现在这一版;③有删改、新标题或旧版读不到 → 照旧作废;
+    ④rules.md、`command-reference`、`protocol-spec` 跟上
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 契约纯追加与开工前校验
+
+- [ ] **W99** [feature] — `report` 把以答复为依据的契约追加单列
+  - **来源**:开放条目 75(实测 G2)
+  - 验收标准:①依据点名了问题文件与 `A<n>` 的 `--contract-change` 单列一行计数;②"偏高"只按其余的判;③`command-reference` 的 report 一节跟上
+  - 对应契约:`docs/pair-run/CONTRACT.md` → report 依据答复单列
+
+- [ ] **W100** [feature] — `answer` 一次答多条推荐答案;`verify-setup` 报提交号
+  - **来源**:开放条目 76、77(实测 G3、G4)
+  - 验收标准:①`answer Q<a> Q<b> … --recommended` 全部合格才写,一次提交;②`verify-setup` 有提交时打印提交号;
+    ③`command-reference`、`protocol-spec`、SKILL.md 命令表跟上;开放条目 74–77 标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → answer 多条与 verify-setup 提交号
