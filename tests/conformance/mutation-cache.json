@@ -1,5 +1,5 @@
 {
-  "baseline": "8633476804b5f5a7",
+  "baseline": "c97edcda5e23be72",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -394,6 +394,21 @@
     "复用时不看报告哈希": [
       "test_v1_junit_report.TestReuseWithReport.test_报告被删了_照常执行"
     ],
+    "多条答复_不查重号": [
+      "test_v1_answer_many.TestRefusedWhole.test_编号重复_整条拒绝"
+    ],
+    "多条答复_丢转述": [
+      "test_v1_answer_many.TestAgentRelaysMany.test_dev_带_on_behalf_与_via_多条_每个条目有原话与转述"
+    ],
+    "多条答复_多条不带推荐也放行": [
+      "test_v1_answer_many.TestRefusedWhole.test_多条不带_recommended_不带文字_被拒"
+    ],
+    "多条答复_缺推荐也放行": [
+      "test_v1_answer_many.TestRefusedWhole.test_最后一条没有推荐答案_整条拒绝"
+    ],
+    "多条答复_部分写入": [
+      "test_v1_answer_many.TestRefusedWhole.test_其中一条已答_整条拒绝"
+    ],
     "契约变更计数恒为 0": [
       "test_v1_frozen.TestReportShowsContractChanges.test_report_那一行跟着契约变更走"
     ],
@@ -426,6 +441,9 @@
     ],
     "审查结论的组合符走 shared_paths 过滤": [
       "test_v1_combining_setup_report.TestReportOutsideSharedPaths.test_shared_paths_不含评审目录时照样点名"
+    ],
+    "开工前校验_不打提交号": [
+      "test_v1_answer_many.TestVerifySetupPrintsCommit.test_有提交时打印短_sha_与主题_与_handoff_同格式"
     ],
     "开工前校验不写全量基线": [
       "test_v1_full_new_failures.TestBaselineRecorded.test_verify_setup_跑全量后写入基线"
