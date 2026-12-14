@@ -1,5 +1,5 @@
 {
-  "baseline": "c97edcda5e23be72",
+  "baseline": "cf15acbb94ff8af3",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -294,6 +294,30 @@
     ],
     "剩余数打成总数": [
       "test_v1_paths.TestIgnorePathsTruncation.test_超过十个只列前十并说明还剩多少"
+    ],
+    "原文空白_不去首尾": [
+      "test_v1_answer_whitespace.TestOnBehalfKeepsSpaces.test_原话里的换行换成一个空格_去首尾"
+    ],
+    "原文空白_单条原话仍折叠": [
+      "test_v1_answer_whitespace.TestOnBehalfKeepsSpaces.test_单条原话保留两个空格"
+    ],
+    "原文空白_只换LF": [
+      "test_v1_answer_whitespace.TestTextAnswerOnlyNewlines.test_CRLF_是一个换行_换成一个空格"
+    ],
+    "原文空白_多条原话仍折叠": [
+      "test_v1_answer_whitespace.TestOnBehalfKeepsSpaces.test_多条原话保留两个空格"
+    ],
+    "原文空白_多条推荐仍折叠": [
+      "test_v1_answer_whitespace.TestRecommendedKeepsSpaces.test_多条推荐答案保留空白_正文每条答复行相同"
+    ],
+    "原文空白_多条提示丢转述": [
+      "test_v1_answer_whitespace.TestManyMessageCarriesVia.test_多条与单条的提示同写法"
+    ],
+    "原文空白_每行各自去空白": [
+      "test_v1_answer_whitespace.TestTextAnswerOnlyNewlines.test_换行前的空格保留"
+    ],
+    "原文空白_答复仍折叠": [
+      "test_v1_answer_whitespace.TestRecommendedKeepsSpaces.test_单条推荐答案保留两个空格_正文答复行相同"
     ],
     "受影响测试空集与超限不退回": [
       "test_v1_affected_tests.TestFallsBackToGate.test_认领之后还没有改动"
