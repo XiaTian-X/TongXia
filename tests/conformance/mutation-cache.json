@@ -1,5 +1,5 @@
 {
-  "baseline": "4f1555d7ba943078",
+  "baseline": "910c4b48d2a9b226",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1272,6 +1272,24 @@
     ],
     "红用例不设上限": [
       "test_v1_junit_report.TestListsRedCases.test_最多列_20_条_其余写另有几条"
+    ],
+    "纯追加_status不打印新增行": [
+      "test_v1_append_keeps_verification.TestDiscussTurnHandoffRestamps.test_讨论回合交接也把记账改成新契约"
+    ],
+    "纯追加_不查新增行标题": [
+      "test_v1_append_keeps_verification.TestStillStale.test_追加里有新小节标题_认领被拒"
+    ],
+    "纯追加_交接不更新记账": [
+      "test_v1_append_keeps_verification.TestDiscussTurnHandoffRestamps.test_讨论回合交接也把记账改成新契约"
+    ],
+    "纯追加_删改也当纯追加": [
+      "test_v1_append_keeps_verification.TestStillStale.test_改掉一行_照旧不作数"
+    ],
+    "纯追加_标题不去行首空白": [
+      "test_v1_append_keeps_verification.TestStillStale.test_追加里有缩进的三级标题_也算标题"
+    ],
+    "纯追加_讨论回合交接不更新记账": [
+      "test_v1_append_keeps_verification.TestDiscussTurnHandoffRestamps.test_讨论回合交接也把记账改成新契约"
     ],
     "组合符不提示": [
       "test_v1_combining_hint.TestNewLinesAreFlagged.test_Mc_也算组合符"
