@@ -4404,6 +4404,11 @@ def basis_cites_answer(cfg, basis):
     return any(t == qrel or re.match(re.escape(qrel) + r":\d+(-\d+)?$", t) for t in parts)
 
 
+def _one_line(text):
+    """答复与原话写进一行(W101):只把换行换成一个空格、去掉首尾空白,行内的空格与制表符原样保留。"""
+    return " ".join(text.splitlines()).strip()
+
+
 _QID_ARG_RE = re.compile(r"^[Qq](\d+)$")
 
 
@@ -4435,7 +4440,7 @@ def _answer_many(root, cfg, qids, who, behalf, via):
             recommended = parse_question_fields(asked[k][3]).get("推荐答案") or ""
             if not recommended:
                 problems.append("Q%d 没有推荐答案" % k)
-            replies.append(" ".join(("按推荐答案:%s" % recommended).split()))
+            replies.append(_one_line("按推荐答案:%s" % recommended))
     if problems:
         die("整条拒绝,什么都没写:%s。\n去掉不合格的编号再答;没有推荐答案的一次只答一条、直接写答复。"
             % ";".join(problems))
@@ -4443,7 +4448,7 @@ def _answer_many(root, cfg, qids, who, behalf, via):
     for k, reply in zip(nums, replies):
         block += ["", "## A%d — %s" % (k, reply), ""]
         if behalf:
-            block += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]
+            block += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % _one_line(behalf)]
             block += ["- 转述: %s" % via] if via else []
         else:
             block += ["- 答复方: 人类"]
@@ -4456,7 +4461,7 @@ def _answer_many(root, cfg, qids, who, behalf, via):
     git("commit", "-q", "-m", "chore(pair): 人类答复 %s" % "、".join("Q%d" % k for k in nums),
         "-m", "\n".join([head] + detail), "--", qrel, cwd=root)
     print("[结对协议] 已记下 %s%s,一次提交,只提交了 %s。"
-          % ("、".join("A%d" % k for k in nums), "(由 %s 代录)" % who if behalf else "", qrel))
+          % ("、".join("A%d" % k for k in nums), "(由 %s 代录)" % recorder if behalf else "", qrel))
     return 0
 
 
@@ -4514,10 +4519,10 @@ def cmd_answer(root, cfg, args):
         reply = "按推荐答案:%s" % rec
     else:
         reply = text_given
-    reply = " ".join(reply.split())                     # 标题只占一行
+    reply = _one_line(reply)                            # 标题只占一行;行内空白原样(W101)
     lines = ["", "## A%d — %s" % (n, reply), ""]
     if behalf:
-        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]
+        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % _one_line(behalf)]
         if via:
             lines.append("- 转述: %s" % via)
     else:
