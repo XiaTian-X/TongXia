@@ -2275,6 +2275,30 @@ MUTATIONS = [
     ('答复依据_人类带via也放行',
      '        if not (behalf or "").strip():\n            die("--via 只配 --on-behalf',
      '        if who != "human" and not (behalf or "").strip():\n            die("--via 只配 --on-behalf'),
+
+    ('纯追加_删改也当纯追加',
+     '        if tag != "insert":\n            return None\n        added += [(j + 1, b[j]) for j in range(j1, j2)]\n',
+     '        added += [(j + 1, b[j]) for j in range(j1, j2)]\n'),
+
+    ('纯追加_不查新增行标题',
+     '    if not added or any(CONTRACT_HEADING_RE.match(t.lstrip()) for _, t in added):\n',
+     '    if not added:\n'),
+
+    ('纯追加_交接不更新记账',
+     '    if not (cfg["require_setup_verification"] and appended_contract_lines(root, cfg, state, me)):\n        return False\n',
+     '    return False\n'),
+
+    ('纯追加_status不打印新增行',
+     '        if added:\n            print()\n            print(">>> 契约在你上次开工前校验之后追加了',
+     '        if False:\n            print()\n            print(">>> 契约在你上次开工前校验之后追加了'),
+
+    ('纯追加_讨论回合交接不更新记账',
+     '    restamped = restamp_after_append(root, cfg, state, me)           # W98:讨论回合的交接同样算读过\n',
+     '    restamped = False\n'),
+
+    ('纯追加_标题不去行首空白',
+     '    if not added or any(CONTRACT_HEADING_RE.match(t.lstrip()) for _, t in added):\n',
+     '    if not added or any(CONTRACT_HEADING_RE.match(t) for _, t in added):\n'),
 ]
 
 # unittest 的失败行有两种形态:

@@ -25,3 +25,10 @@
 - `status`:`stale` 为空才算新增行;最多 20 行、超出写"另有 N 行";写明下一次交接记账会更新。
 - `verify-setup`:`store_contract_blob` 加在 W95 锚点段之后。
 - 文档:`rules.md`、`command-reference` 第 5 节、`protocol-spec` §2 与 §5。
+
+## 再审(4fa9758):通过
+
+- `restamp_after_append` 抽出,`cmd_handoff` 原处调它,`discuss_handoff` 在 `save_state` 之前调一次,输出同一句说明(`RESTAMP_NOTE`)。
+- `resume` 不调:它不是交接,契约写的是"会产生交接提交的 handoff",同意。
+- `TestDiscussTurnHandoffRestamps` 转绿。
+- 变异登记 6 个(`纯追加_` 前缀),全部被抓:删改也当纯追加、不查新增行标题、交接不更新记账、status 不打印新增行、讨论回合交接不更新记账、标题不去行首空白。
