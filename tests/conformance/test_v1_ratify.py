@@ -11,7 +11,7 @@ import importlib.util
 import json
 from pathlib import Path
 
-from harness import EVIDENCE, PAIR_PY, PairTestCase, setup_report, VERIFY_OK
+from harness import EVIDENCE, PAIR_PY, PairTestCase, reworded_contract, setup_report, VERIFY_OK
 
 PROPOSAL = "docs/proposals/契约补一句.md"
 ADDED = "\n**补充** 空输入时返回空字符串。\n"
@@ -51,9 +51,9 @@ class RatifyBase(PairTestCase):
     def ratify(self, env=HUMAN, path=PROPOSAL):
         return self.repo.run("ratify", path, role=None, env=env)
 
-    def signed_by_both(self):
+    def signed_by_both(self, block=None):
         """tester 在 spec 写提案并签、交接;dev 在 impl 签、交接 —— 两行签字各由本人的回合提交。"""
-        self.block = self.contract_diff()
+        self.block = block or self.contract_diff()
         self.assertAccepted(self.repo.run("claim", "W1", role="tester"))
         self.repo.write(PROPOSAL, self.proposal_text(self.block))
         self.assertAccepted(self.sign("tester"))
@@ -125,11 +125,12 @@ class TestRatifyPasses(RatifyBase):
         for role in ("tester", "dev"):
             self.repo.write("docs/reviews/setup-verification-%s.md" % role, setup_report("W1", "W2"))
             self.assertAccepted(self.repo.run(*VERIFY_OK, role=role))
-        self.signed_by_both()
-        contract = self.repo.read("docs/CONTRACT.md")
+        # W98:纯追加不再让开工前校验作废,这条要测"两方校验失效",所以提议改动里改掉一行措辞。
+        new = reworded_contract(self.repo.read("docs/CONTRACT.md"), ADDED.strip())
+        self.signed_by_both(self.diff_of("docs/CONTRACT.md", new))
         r = self.ratify()
         self.assertAccepted(r)
-        self.assertEqual(self.repo.read("docs/CONTRACT.md"), contract + ADDED)
+        self.assertEqual(self.repo.read("docs/CONTRACT.md"), new)
         self.assertEqual(self.repo.read(PROPOSAL).rstrip("\n").splitlines()[-1], "批准: 人类 sha256:%s" % digest(self.block))
         self.assertEqual(self.repo.head_subject(), "chore(pair): 人类批准提案 %s" % PROPOSAL)
         body = self.repo.git("log", "-1", "--format=%B").stdout.decode("utf-8")

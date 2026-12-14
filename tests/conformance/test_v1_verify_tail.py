@@ -8,7 +8,7 @@
 警告与路径里本来就可能出现 `tester`/`dev`。每条"只有一方"的用例都配一条两方都作数的对照。
 """
 
-from harness import VERIFY_OK, PairTestCase, setup_report
+from harness import VERIFY_OK, PairTestCase, reworded_contract, setup_report
 
 CLAIM_OK = "现在可以认领工作项了"
 PASSED = "开工前校验全部通过"
@@ -30,7 +30,7 @@ class TailBase(PairTestCase):
 
     def change_contract(self):
         self.repo.set_plan(self.repo.read(PLAN),
-                           contract=self.repo.read(CONTRACT) + "\n**补充** 人类改了一句。\n")
+                           contract=reworded_contract(self.repo.read(CONTRACT)))   # W98:纯追加不再作废
 
 
 class TestOnlyOneSideVerified(TailBase):

@@ -9,7 +9,7 @@
 三种情况:从没校验过(状态里没有记录、角色结论文件也不在)、契约变了、存量升级(没有记录但结论文件已在)。
 """
 
-from harness import VERIFY_OK, PairTestCase, setup_report
+from harness import VERIFY_OK, PairTestCase, reworded_contract, setup_report
 
 REPORT = setup_report("W1", "W2")
 DEV_REPORT = "docs/reviews/setup-verification-dev.md"
@@ -67,7 +67,7 @@ class TestContractChanged(WordingBase):
         self.verify("tester")
         self.verify("dev")
         self.repo.set_plan(self.repo.read("docs/PLAN.md"),
-                           contract=self.repo.read("docs/CONTRACT.md") + "\n**补充** 人类改了一句。\n")
+                           contract=reworded_contract(self.repo.read("docs/CONTRACT.md")))   # W98:纯追加不再作废
         self.verify("tester")
 
     def test_dev_的_status_照旧说末尾追加(self):

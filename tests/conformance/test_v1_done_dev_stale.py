@@ -9,7 +9,7 @@
 用例不必再走一遍声明与当场决策那条已有用例守着的路径。
 """
 
-from harness import COVER_NOTE, EVIDENCE, VERIFY_OK, PairTestCase, setup_report
+from harness import COVER_NOTE, EVIDENCE, VERIFY_OK, PairTestCase, reworded_contract, setup_report
 
 PLAN = """# 规划
 
@@ -49,7 +49,8 @@ class StaleBase(PairTestCase):
 
     def change_contract(self):
         self.repo.set_plan(self.repo.read("docs/PLAN.md"),
-                           contract=self.repo.read("docs/CONTRACT.md") + "\n**补充** 工作项进行中改了一句。\n")
+                           contract=reworded_contract(self.repo.read("docs/CONTRACT.md"),
+                                                      "**补充** 工作项进行中改了一句。"))   # W98:纯追加不再作废
 
     def cover_to_review_test(self, change=False):
         self.assertAccepted(self.repo.run("claim", "W1", role="tester"))

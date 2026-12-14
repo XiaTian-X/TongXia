@@ -113,6 +113,23 @@ COVER_NOTE = """## 行为来源
 """
 
 
+def reworded_contract(text, extra="**补充** 人类改了一句。"):
+    """改掉契约里最后一行正文的措辞,再在末尾补一句 —— 有改动的行,不是纯追加。
+
+    W98 起,相对上次开工前校验那一版**只有新增行、没有新标题**的契约改动不再让校验作废。
+    要测"契约变了 → 校验作废"的用例,改契约时用这个,别只往末尾追加。
+    """
+    lines = text.split("\n")
+    for i in range(len(lines) - 1, -1, -1):
+        s = lines[i].strip()
+        if s and not s.startswith(("#", "```", "|", "-", ">")):
+            lines[i] = lines[i] + "(措辞改过)"
+            break
+    else:
+        raise AssertionError("契约里找不到可以改措辞的正文行")
+    return "\n".join(lines) + "\n%s\n" % extra
+
+
 def setup_report(*sections):
     """一份能过 verify-setup 的契约审查结论。
 

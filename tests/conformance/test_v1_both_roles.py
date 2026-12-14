@@ -15,7 +15,7 @@ dev 那一份没有任何时机被强制刷新 —— 第五轮 dev 的每一次
 
 import unittest
 
-from harness import PairTestCase, VERIFY_OK, setup_report
+from harness import PairTestCase, VERIFY_OK, reworded_contract, setup_report
 
 CONTRACT = "docs/CONTRACT.md"
 PLAN = "docs/PLAN.md"
@@ -32,7 +32,7 @@ class BothRolesBase(PairTestCase):
 
     def change_contract(self):
         self.repo.set_plan(self.repo.read(PLAN),
-                           contract=self.repo.read(CONTRACT) + "\n**补充** 人类改了一句。\n")
+                           contract=reworded_contract(self.repo.read(CONTRACT)))   # W98:纯追加不再作废
 
     def claim(self):
         return self.repo.run("claim", "W1", role="tester")
