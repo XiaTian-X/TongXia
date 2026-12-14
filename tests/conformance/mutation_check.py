@@ -2327,6 +2327,30 @@ MUTATIONS = [
     ('依据答复_不打单列行',
      '    row("  其中依据答复", "%d" % answer_backed, "—")\n',
      '    pass\n'),
+
+    ('多条答复_部分写入',
+     '    if problems:\n        die("整条拒绝,什么都没写:%s。',
+     '    if problems:\n        (root / cfg["questions_file"]).write_text(_read(root / cfg["questions_file"]) + "\\n## A%d — 部分\\n" % nums[0], encoding="utf-8")\n        die("整条拒绝,什么都没写:%s。'),
+
+    ('多条答复_多条不带推荐也放行',
+     '    if any(_QID_ARG_RE.match(t) for t in more):\n        die(',
+     '    if False:\n        die('),
+
+    ('多条答复_不查重号',
+     '    if dup:\n        die("问题编号重复了',
+     '    if False:\n        die("问题编号重复了'),
+
+    ('多条答复_丢转述',
+     '            block += ["- 转述: %s" % via] if via else []\n',
+     '            block += []\n'),
+
+    ('多条答复_缺推荐也放行',
+     '            if not recommended:\n                problems.append("Q%d 没有推荐答案" % k)\n',
+     '            if False:\n                problems.append("Q%d 没有推荐答案" % k)\n'),
+
+    ('开工前校验_不打提交号',
+     '        print("  提交: " + vs_head)',
+     '        pass'),
 ]
 
 # unittest 的失败行有两种形态:

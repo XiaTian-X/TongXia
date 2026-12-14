@@ -20,3 +20,10 @@ PLAN W100 验收标准③:"`command-reference`、`protocol-spec`、**SKILL.md �
   全部合格才一次 `write_text`、一次 `commit`、只提交问题文件;条目拼法与单条一致;主题 `、` 分隔,正文第一行 `answer=Q1,Q2 代录=…[ 转述=…]`、不含 `role=`。
 - `verify-setup`:只在 commit 分支里打印 `  提交: ` + `git log -1 --oneline`,与 `handoff` 同格式;没提交走 else 不打。
 - `command-reference` §4.8 与 §5、`protocol-spec`、`rules.md` 写得对。
+
+## 再审(fa429bb):通过
+
+- SKILL.md 命令表 `answer` 一行写了 `answer Q4 Q5 Q6 --recommended` 一次答多条、写文字答复的一次一条。
+- `docs/improvements.md` 开放条目 74–77 标了 ✅(74 → W98,75 → W99,76、77 → W100)。
+- 变异登记 6 个,全部被抓:部分写入、多条不带推荐也放行、不查重号、丢转述、缺推荐也放行、开工前校验不打提交号。
+  "一条一提交"不好写成单行替换,没登记;spec 回合的探针抓到过(见笔记)。
