@@ -4395,6 +4395,15 @@ def answer_basis_problem(root, cfg, basis):
             % (rel, why, basis, rel))
 
 
+def basis_cites_answer(cfg, basis):
+    """依据里有记号等于问题文件路径(可带 `:行号`)、且有 `A<n>` 记号 → 依据人类答复(W99,与 W97 同一套切分)。"""
+    qrel = cfg.get("questions_file")
+    parts = (basis or "").split()
+    if not qrel or not any(_ANSWER_TOKEN_RE.match(t) for t in parts):
+        return False
+    return any(t == qrel or re.match(re.escape(qrel) + r":\d+(-\d+)?$", t) for t in parts)
+
+
 def cmd_answer(root, cfg, args):
     """人类答复一个待答问题(W93):人类亲手录,或 agent 带 --on-behalf 代录人类在会话里的原话。
 
@@ -4694,6 +4703,7 @@ IDLE_JUDGMENT = "空转判定"
 PROTOCOL_LINE_RE = re.compile(r"^role=\S+ phase=(\S+) -> (\S+) item=(\S+) type=", re.M)
 NO_DECISION_LINE_RE = re.compile(r"^未留决策\(已声明\): ", re.M)
 CONTRACT_CHANGE_LINE_RE = re.compile(r"^契约变更\(已声明\): ", re.M)
+CONTRACT_BASIS_LINE_RE = re.compile(r"^契约变更\(已声明\): (.*)$", re.M)
 # 主题的后半句是执行者写的自由文本,只认 handoff 触发死锁闸时生成的那个完整主题。
 DEADLOCK_SUBJECT_RE = re.compile(r"^chore\(pair\): 工作项 \S+ 打回 \d+ 次,触发死锁闸$")
 # W65:decline 补计撞上死锁闸时,主题是死锁闸原样,拒绝记在正文第一行 —— 两边都要数到。
@@ -4773,6 +4783,7 @@ def cmd_report(root, cfg, args):
     discussions = ratified = 0          # W69:进讨论的次数、人类批准的提案
     understands = 0                     # W91:进 understand 的次数(没有工作项,不算讨论)
     claimed = deadlocks = no_decision = contract_changes = 0
+    answer_backed = 0                   # W99:其中依据人类答复的契约变更
     idle_rounds = unjudged = 0          # W14:空转的 impl 回合 / 没有判定行的 impl 回合
     finished = 0                        # W20:区间里把工作项推进到完成的交接
     rounds_by_item = {}
@@ -4804,6 +4815,9 @@ def cmd_report(root, cfg, args):
             no_decision += 1
         if CONTRACT_CHANGE_LINE_RE.search(body):
             contract_changes += 1
+            cc_basis = CONTRACT_BASIS_LINE_RE.search(body)
+            if cc_basis and basis_cites_answer(cfg, cc_basis.group(1)):
+                answer_backed += 1      # W99:依据人类答复的追加单列,不计入"偏高"
         m = PROTOCOL_LINE_RE.search(body)
         if m and m.group(3) != "none":
             rounds_by_item[m.group(3)] = rounds_by_item.get(m.group(3), 0) + 1
@@ -4880,8 +4894,11 @@ def cmd_report(root, cfg, args):
     # 承重文件不再冻结,换来的是"改了必有人知道"。频率是这笔交易唯一的
     # 观测量:弱版本对"两个 agent 合谋改契约去迁就实现"的防护弱于双方签字,
     # 异常了就该收紧。
+    # W99:依据人类答复(点名了 A<n>)的追加不是合谋 —— A 只能由 answer 写;"偏高"只按其余的判。
+    own_changes = contract_changes - answer_backed
     row("--contract-change", _fmt_rate(contract_changes, per_done),
-        "!  偏高" if per_done and contract_changes > per_done else "—")
+        "!  偏高" if per_done and own_changes > per_done else "—")
+    row("  其中依据答复", "%d" % answer_backed, "—")
     print("=" * 62)
     print()
 
