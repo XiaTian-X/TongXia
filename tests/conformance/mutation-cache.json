@@ -1,5 +1,5 @@
 {
-  "baseline": "910c4b48d2a9b226",
+  "baseline": "8633476804b5f5a7",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -234,6 +234,27 @@
     ],
     "依据从不写": [
       "test_v1_effective.TestBasisOnlyWhenRewrite.test_有改写时_basis_照样留痕"
+    ],
+    "依据答复_A不整词": [
+      "test_v1_report_answer_basis.TestNotAnswerBasis.test_A_不是独立记号_不算"
+    ],
+    "依据答复_不打单列行": [
+      "test_v1_report_answer_basis.TestCountsAnswerBasis.test_一次都没有时单列行也在_为_0"
+    ],
+    "依据答复_不认行号": [
+      "test_v1_report_answer_basis.TestCountsAnswerBasis.test_路径带行号也算"
+    ],
+    "依据答复_偏高仍按总数判": [
+      "test_v1_report_answer_basis.TestCountsAnswerBasis.test_四次都依据答复_不打偏高_单列为_4"
+    ],
+    "依据答复_写死默认路径": [
+      "test_v1_report_answer_basis.TestFollowsConfiguredQuestionsFile.test_配置了别的问题文件_认配置的路径"
+    ],
+    "依据答复_没写A也算": [
+      "test_v1_report_answer_basis.TestNotAnswerBasis.test_A_不是独立记号_不算"
+    ],
+    "依据答复_路径按子串": [
+      "test_v1_report_answer_basis.TestNotAnswerBasis.test_路径不是独立记号_不算"
     ],
     "做法只说末尾追加": [
       "test_v1_reverify_wording.TestNeverVerified.test_claim_被拒的理由说新建_不说存量升级"
