@@ -1231,6 +1231,23 @@ def appended_contract_lines(root, cfg, state, role):
     return added
 
 
+def restamp_after_append(root, cfg, state, me):
+    """W98:me 上次校验之后契约只是纯追加 → 把它的记账改成现在这一版(交接即算读过)。改了返回 True。
+
+    改的是传进来的 state,由调用方随交接一起存盘、提交。`cmd_handoff` 与 `discuss_handoff` 各调一次 ——
+    讨论回合的交接在 `cmd_handoff` 前段就转走了,只放一处会漏掉它(W98 review-impl 打回过)。"""
+    if not (cfg["require_setup_verification"] and appended_contract_lines(root, cfg, state, me)):
+        return False
+    store_contract_blob(root, cfg)
+    stamped = dict(state.get("setup_verified_contract") or {})
+    stamped[me] = worktree_sha(root, cfg["contract_file"])
+    state["setup_verified_contract"] = stamped
+    return True
+
+
+RESTAMP_NOTE = "  契约上次校验之后的纯追加已读过:%s 的开工前校验记账更新到这一版。"
+
+
 def stale_verification(root, cfg, state, role):
     """这个角色上次通过开工前校验时读的契约,是不是现在工作区里这一份。
     返回拒绝理由;None 表示是同一份。**现场算,不写状态**:唯一能发现的时机是
@@ -3533,12 +3550,7 @@ def cmd_handoff(root, cfg, args):
     if phase == "review-impl" and verdict == "approve":
         state["reviewed_contract"] = worktree_sha(root, cfg["contract_file"])
     # W98:上次校验之后契约只是纯追加,这一回合的 status 已经把新增的行给它读过 —— 交接即算读过,记账跟上。
-    restamped = bool(cfg["require_setup_verification"] and appended_contract_lines(root, cfg, state, me))
-    if restamped:
-        store_contract_blob(root, cfg)
-        stamped = dict(state.get("setup_verified_contract") or {})
-        stamped[me] = worktree_sha(root, cfg["contract_file"])
-        state["setup_verified_contract"] = stamped
+    restamped = restamp_after_append(root, cfg, state, me)
 
     # 工作项完成时跑一次全量套件。只报告不阻断 —— 范围外的代码这对结对
     # 本来就无权修,阻断等于把它们锁死在一个自己解不开的局面里。
@@ -3630,7 +3642,7 @@ def cmd_handoff(root, cfg, args):
     print("[结对协议] 已交接。")
     print("  提交: %s" % git("log", "-1", "--oneline", cwd=root).strip())
     if restamped:
-        print("  契约上次校验之后的纯追加已读过:%s 的开工前校验记账更新到这一版。" % me)
+        print(RESTAMP_NOTE % me)
     print("  下一阶段: %s  → 归属: %s" % (next_phase, PHASE_OWNER[next_phase]))
     if finished_item:
         print("  工作项「%s」已完成并双向通过。" % finished_item)
@@ -4065,6 +4077,7 @@ def discuss_handoff(root, cfg, args, me, state):
         die("拒绝交接 —— %s" % ";".join(bad))
     _questions_guard(root, cfg, me, "交接")                     # W92
     _discuss_decisions(root, cfg, "交接", at_resume=False)
+    restamped = restamp_after_append(root, cfg, state, me)           # W98:讨论回合的交接同样算读过
     other = [r for r in ROLES if r != me][0]
     d["spoke"] = sorted(set(d["spoke"]) | {me}, key=ROLES.index)
     d["turn"] = other
@@ -4081,6 +4094,8 @@ def discuss_handoff(root, cfg, args, me, state):
         _commit_prose(root, entries, "discuss: %s" % message.splitlines()[0][:80],
                       "discuss=reply role=%s item=%s\n提案: %s" % (me, state["item"], d["proposal"]))
     print("[结对协议] 已交接(讨论回合),轮到 %s。" % other)
+    if restamped:
+        print(RESTAMP_NOTE % me)
     print("现在请告诉人类:轮到 %s 了(讨论回合)。然后停止工作。" % other)
     return 0
 
