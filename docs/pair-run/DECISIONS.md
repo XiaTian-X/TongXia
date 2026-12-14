@@ -1222,3 +1222,13 @@
 - 已否决: 纯追加时连对方评审一起跳过 —— 评审是看到那句话的第二个回合;按来源(答复依据)判断是否作废 —— 逐行追来源要翻历史,且人类直接加的澄清一样是纯追加;
   把记账从工作区内容换成 HEAD —— W13 的教训,记账端与比对端口径不同会锁死;多条答复允许各写不同文字 —— 一条命令里对不上哪句答哪条。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W98 — 纯追加判定读回记账那一版逐行比;记账更新抽成一个函数,普通交接与讨论回合交接各调一次
+
+- 理由: `appended_contract_lines` 用 `git cat-file blob <记账的 sha>` 读回旧版,`difflib`(关掉 autojunk)逐行比,只认 insert;新增行去掉行首空白后匹配 `^#{1,6}\s` 就算新小节;读不到旧版保守地作废。
+  `stale_verification` 在 `gap is None` 之后加一道 —— claim、idle 归属、W50、完成提示都读它,一处改全覆盖,锚点行不动。
+  记账更新放进 `restamp_after_append`:review-impl 打回过一次 —— 讨论回合的交接在 `cmd_handoff` 前段就转去 `discuss_handoff`,只放一处会漏;现在两处各调一次,都在 `save_state` 之前,随交接提交。
+  `verify-setup` 与记账更新都 `git hash-object -w`,以后才读得回。`resume` 不是交接,不更新。
+- 已否决: 在 `verification_gap` 里新增一种返回值 —— 它的五种结果各对应一句文案,多一种就要在每个调用处分支;把记账改成 HEAD —— W13 的教训;
+  按追加来源区分 —— 契约「不做」;`resume` 也更新记账 —— 契约只说交接。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_append_keeps_verification.py`, `tests/conformance/harness.py`
