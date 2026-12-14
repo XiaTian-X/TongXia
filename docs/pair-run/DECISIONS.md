@@ -1240,3 +1240,11 @@
   值照旧按总数,让频率本身仍可观测;单列一行而不是改值,看表的人一眼分得清两类。锚着的 `contract_changes += 1` 不动,新计数另起几行。
 - 已否决: 把依据答复的次数从值里扣掉 —— 频率本身就看不到了;回头核对 `A<n>` 在当时是否存在 —— 契约「不做」,交接时已核过;只看问题文件路径不看 A —— 历史提交只写路径的不能证明有答复。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `tests/conformance/test_v1_report_answer_basis.py`, `tests/conformance/test_v1_validity.py`, `tests/conformance/mutation_check.py`
+
+## W100 — answer 多条推荐答案走独立分支、先全校验再一次写一次提交;verify-setup 在提交分支打印提交号
+
+- 理由: 人类一句"Q4 到 Q7 按推荐的来"是常态(实测 G3,11 条答复 11 个提交)。多条只放给 `--recommended`:每条的答复都能从问题文件里确定地取出,一条命令里不会对不上哪句答哪条。
+  `_answer_many` 独立成函数、在 `cmd_answer` 身份与 `--via` 校验之后分流 —— 单条路径有 9 个锚点,一个字不动;条目拼法与单条相同,与单条逐字一样。
+  问题**收齐后**一并报、整条拒绝:人类一次看见全部不合格的编号,而不是改一个再撞下一个。`verify-setup` 只在 commit 分支打印,没提交走原来的"没有需要提交的改动"。
+- 已否决: 多条各写不同的文字答复 —— 契约「不做」,对不上哪句答哪条;逐条提交 —— 正是要解决的 G3;复用 handoff 那一行打印的原文 —— 那一行是锚点,同样的子串会撞锚。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_answer_many.py`, `tests/conformance/mutation_check.py`

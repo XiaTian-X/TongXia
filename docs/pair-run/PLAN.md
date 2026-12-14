@@ -1247,7 +1247,7 @@
   - 验收标准:①依据点名了问题文件与 `A<n>` 的 `--contract-change` 单列一行计数;②"偏高"只按其余的判;③`command-reference` 的 report 一节跟上
   - 对应契约:`docs/pair-run/CONTRACT.md` → report 依据答复单列
 
-- [ ] **W100** [feature] — `answer` 一次答多条推荐答案;`verify-setup` 报提交号
+- [x] **W100** [feature] — `answer` 一次答多条推荐答案;`verify-setup` 报提交号
   - **来源**:开放条目 76、77(实测 G3、G4)
   - 验收标准:①`answer Q<a> Q<b> … --recommended` 全部合格才写,一次提交;②`verify-setup` 有提交时打印提交号;
     ③`command-reference`、`protocol-spec`、SKILL.md 命令表跟上;开放条目 74–77 标 ✅
