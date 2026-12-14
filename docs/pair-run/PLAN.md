@@ -1265,7 +1265,7 @@
     ②多条答复的成功提示与单条同写法,带转述;③`command-reference`、`protocol-spec` 跟上;开放条目 78、80 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 答复保留原文空白
 
-- [ ] **W102** [bug] — `--contract-change` 引了问题文件时,粘着标点的 `A<n>` 一律拒绝
+- [x] **W102** [bug] — `--contract-change` 引了问题文件时,粘着标点的 `A<n>` 一律拒绝
   - **来源**:开放条目 79(实测 H2)
   - 验收标准:①依据引了问题文件时,去掉首尾标点后是 `A<n>`、本身却不是的记号 → 拒绝交接,文案点名这些记号并说明写法;②不引问题文件时照旧;
     ③`A1。` 照旧不算记号,`report` 不动;④rules.md、`command-reference`、`protocol-spec` 跟上;开放条目 79 标 ✅

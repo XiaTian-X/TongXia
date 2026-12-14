@@ -1264,3 +1264,10 @@
   多条提示改用已有的 `recorder`(带 `--via` 时含转述),与单条逐字一样;契约那一格的示意词序与单条现状不同,按"与单条同写法"走,单条不动。
 - 已否决: 每行各自去空白再连(会吞掉换行前的空格);`--via` 一起改(那是转述者的名字,归一合理);改单条提示的词序去贴契约示意(改变已有输出,且约束是"同写法")。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_answer_whitespace.py`, `tests/conformance/mutation_check.py`
+
+## W102 — 依据引问题文件时,去掉首尾标点才是 A<n> 的记号全部点名拒绝;不放宽切词
+
+- 理由: W97 的点名按空白切词,`A3;` 不算记号;多条点名时其余认出就放行,正文声称的依据有一条没核(第六十轮后实测 H2)。W97、W99 明确 `A1。` 不算记号,放宽切词会改两条已定的契约与 `report`,所以改成拒绝、文案给写法。
+  `_strip_punct` 两端剥 `not (isalnum() or isspace())` 的字符,中英文标点与下划线一视同仁;检查放在"引了问题文件"之后、数点名之前 —— 不引问题文件时早已返回,不会误拦;拒绝时点名全部粘着的记号,一次改完。
+- 已否决: 切词时去掉标点再认(与 W97/W99 冲突、`report` 跟着变);只拒绝"其余点名都不在"的情形(那正是静默漏核);用正则 `\W` 判标点(`\W` 不含下划线,且对中文标点的口径要另查)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_basis_stuck_punct.py`, `tests/conformance/mutation_check.py`

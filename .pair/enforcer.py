@@ -4371,6 +4371,16 @@ def _introducing_role(root, path, line):
 _ANSWER_TOKEN_RE = re.compile(r"^A(\d+)$")
 
 
+def _strip_punct(token):
+    """去掉记号首尾的标点(W102):非字母、非数字、非空白的字符,中英文一样(下划线也算)。"""
+    lo, hi = 0, len(token)
+    while lo < hi and not (token[lo].isalnum() or token[lo].isspace()):
+        lo += 1
+    while hi > lo and not (token[hi - 1].isalnum() or token[hi - 1].isspace()):
+        hi -= 1
+    return token[lo:hi]
+
+
 def answer_basis_problem(root, cfg, basis):
     """`--contract-change` 的依据引了问题文件时,要点名在问题文件里存在的 `A<n>`(W97)。不引问题文件、或点名都对时返回 None。"""
     rel = cfg.get("questions_file")
@@ -4379,6 +4389,13 @@ def answer_basis_problem(root, cfg, basis):
     tokens = (basis or "").split()
     if not any(t == rel or re.match(re.escape(rel) + r":\d+(-\d+)?$", t) for t in tokens):
         return None
+    stuck = [t for t in tokens if not _ANSWER_TOKEN_RE.match(t) and _ANSWER_TOKEN_RE.match(_strip_punct(t))]
+    if stuck:                                           # W102:粘着标点的 A<n> 不算点名,也不能被别的点名带过去
+        return ("拒绝交接 —— `--contract-change` 引了问题文件 %s,但这些记号粘着标点,不算点名:%s\n\n"
+                "  你写的: %s\n\n"
+                "`A<n>` 要单独成一个词:标点前加空格(`A3 ;`),或去掉标点(`A3`)。\n"
+                "其余点名对了也不放过 —— 正文声称的依据要每一条都核得到。"
+                % (rel, "、".join(stuck), basis))
     named = [int(m.group(1)) for m in (_ANSWER_TOKEN_RE.match(t) for t in tokens) if m]
     have = {e[1] for e in parse_questions(_read(root / rel))
             if e[0] == "A"} if (root / rel).exists() else set()
