@@ -2299,6 +2299,34 @@ MUTATIONS = [
     ('纯追加_标题不去行首空白',
      '    if not added or any(CONTRACT_HEADING_RE.match(t.lstrip()) for _, t in added):\n',
      '    if not added or any(CONTRACT_HEADING_RE.match(t) for _, t in added):\n'),
+
+    ('依据答复_偏高仍按总数判',
+     '        "!  偏高" if per_done and own_changes > per_done else "—")',
+     '        "!  偏高" if per_done and contract_changes > per_done else "—")'),
+
+    ('依据答复_没写A也算',
+     '    if not qrel or not any(_ANSWER_TOKEN_RE.match(t) for t in parts):\n',
+     '    if not qrel:\n'),
+
+    ('依据答复_路径按子串',
+     '    return any(t == qrel or re.match(re.escape(qrel) + r":\\d+(-\\d+)?$", t) for t in parts)\n',
+     '    return any(qrel in t for t in parts)\n'),
+
+    ('依据答复_不认行号',
+     '    return any(t == qrel or re.match(re.escape(qrel) + r":\\d+(-\\d+)?$", t) for t in parts)\n',
+     '    return any(t == qrel for t in parts)\n'),
+
+    ('依据答复_A不整词',
+     '    if not qrel or not any(_ANSWER_TOKEN_RE.match(t) for t in parts):\n',
+     '    if not qrel or not any(re.search(r"A\\d+", t) for t in parts):\n'),
+
+    ('依据答复_写死默认路径',
+     '    qrel = cfg.get("questions_file")\n    parts = (basis or "").split()\n',
+     '    qrel = DEFAULT_QUESTIONS_FILE\n    parts = (basis or "").split()\n'),
+
+    ('依据答复_不打单列行',
+     '    row("  其中依据答复", "%d" % answer_backed, "—")\n',
+     '    pass\n'),
 ]
 
 # unittest 的失败行有两种形态:
