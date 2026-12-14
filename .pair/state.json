@@ -110,7 +110,7 @@
   "contract_sha": null,
   "setup_verified_contract": {
     "tester": "83ef9b5e72749ac5072654e7bd7cc2ba503b3f2b",
-    "dev": "83ef9b5e72749ac5072654e7bd7cc2ba503b3f2b"
+    "dev": "eee9cb0416250b57c2bd3be9e8b58503c3c16672"
   },
   "after_rebound": false,
   "rebound_from": null,
