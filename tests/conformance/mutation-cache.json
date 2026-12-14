@@ -1,5 +1,5 @@
 {
-  "baseline": "cf15acbb94ff8af3",
+  "baseline": "ce5abf37bd5e3990",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1317,6 +1317,21 @@
     ],
     "算不出指纹也拿去比": [
       "test_v1_test_reuse.TestFingerprintUnavailable.test_有读不了的文件时_加了没有实现的测试照样重跑_是红的"
+    ],
+    "粘标点_不查": [
+      "test_v1_basis_stuck_punct.TestStuckRefused.test_A1_A2_A3分号_其余都存在也拒绝_点名_A3分号"
+    ],
+    "粘标点_只去词尾": [
+      "test_v1_basis_stuck_punct.TestStuckRefused.test_下划线也算标点"
+    ],
+    "粘标点_只点名第一个": [
+      "test_v1_basis_stuck_punct.TestStuckRefused.test_两个粘着的都点名"
+    ],
+    "粘标点_只认ASCII": [
+      "test_v1_basis_stuck_punct.TestStuckRefused.test_中文句号_拒绝"
+    ],
+    "粘标点_过宽": [
+      "test_v1_basis_stuck_punct.TestUnchanged.test_去掉标点后不是_A_n_的记号不在这条里"
     ],
     "系统文件照旧参与写权限边界": [
       "test_v1_os_files_left.TestNextTurnNotBlocked.test_tester_留下的_DS_Store_不挡_dev_的交接"

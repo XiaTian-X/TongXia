@@ -53,7 +53,11 @@ class StuckBase(PairTestCase):
         """被拒、什么都没动;文案点名每个粘着标点的记号,并说明标点。"""
         before = self.snapshot()
         r = self.handoff(basis)
-        self.assertRefused(r, "拒绝交接 —— ", "标点", *tokens)
+        self.assertRefused(r, "拒绝交接 —— ", "标点")
+        # 文案可能把整条依据原样回显 —— 去掉回显再找,点名才算数(只点名第一个的实现靠回显也能"含"到其余记号)。
+        named = r.text.replace(basis, "")
+        for t in tokens:
+            self.assertIn(t, named, "文案要点名 %s(回显的原依据不算):\n%s" % (t, r.text))
         self.assertEqual(self.snapshot(), before, "拒绝时提交数与状态文件都不变")
         return r
 

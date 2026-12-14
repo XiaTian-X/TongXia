@@ -2383,6 +2383,26 @@ MUTATIONS = [
     ('原文空白_单条原话仍折叠',
      '        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % _one_line(behalf)]',
      '        lines += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]'),
+
+    ('粘标点_不查',
+     '    stuck = [t for t in tokens if not _ANSWER_TOKEN_RE.match(t) and _ANSWER_TOKEN_RE.match(_strip_punct(t))]\n',
+     '    stuck = []\n'),
+
+    ('粘标点_只去词尾',
+     '    while lo < hi and not (token[lo].isalnum() or token[lo].isspace()):\n        lo += 1\n',
+     '    pass\n'),
+
+    ('粘标点_只认ASCII',
+     '    while hi > lo and not (token[hi - 1].isalnum() or token[hi - 1].isspace()):\n',
+     '    while hi > lo and token[hi - 1] in __import__("string").punctuation:\n'),
+
+    ('粘标点_过宽',
+     '    stuck = [t for t in tokens if not _ANSWER_TOKEN_RE.match(t) and _ANSWER_TOKEN_RE.match(_strip_punct(t))]\n',
+     '    stuck = [t for t in tokens if not _ANSWER_TOKEN_RE.match(t) and re.search(r"A\\d+", t)]\n'),
+
+    ('粘标点_只点名第一个',
+     '                % (rel, "、".join(stuck), basis))',
+     '                % (rel, stuck[0], basis))'),
 ]
 
 # unittest 的失败行有两种形态:
