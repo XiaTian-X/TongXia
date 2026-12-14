@@ -1242,7 +1242,7 @@
     ④rules.md、`command-reference`、`protocol-spec` 跟上
   - 对应契约:`docs/pair-run/CONTRACT.md` → 契约纯追加与开工前校验
 
-- [ ] **W99** [feature] — `report` 把以答复为依据的契约追加单列
+- [x] **W99** [feature] — `report` 把以答复为依据的契约追加单列
   - **来源**:开放条目 75(实测 G2)
   - 验收标准:①依据点名了问题文件与 `A<n>` 的 `--contract-change` 单列一行计数;②"偏高"只按其余的判;③`command-reference` 的 report 一节跟上
   - 对应契约:`docs/pair-run/CONTRACT.md` → report 依据答复单列
