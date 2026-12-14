@@ -114,6 +114,24 @@ class TestPureAppendKeepsVerification(AppendBase):
         self.repo.write(CONTRACT, self.repo.read(CONTRACT) + "\n%s\n" % ADDED)
         self.assertAccepted(self.repo.run("claim", "W1", role="tester"))
 
+
+class TestDiscussTurnHandoffRestamps(AppendBase):
+    """契约原文:"这个角色成功交接(**任何**会产生交接提交的 `handoff`)" —— 讨论回合的交接也算。"""
+
+    config = {"require_setup_verification": True, "proposal_paths": ["docs/proposals"]}
+    PROPOSAL = "docs/proposals/读懂存量.md"
+
+    def test_讨论回合交接也把记账改成新契约(self):
+        self.human_edits_contract(self.repo.read(CONTRACT) + "\n%s\n" % ADDED)
+        self.repo.write(self.PROPOSAL, "# 读懂存量\n\n## tester\n\n我的独立理解:入口在 src。\n")
+        self.assertAccepted(self.repo.run("discuss", "--understand", "--proposal", self.PROPOSAL,
+                                          "读懂存量", role="tester"))
+        self.assertIn(ADDED, self.status("dev"), "前提:dev 读得到那一句")
+        self.repo.write(self.PROPOSAL, self.repo.read(self.PROPOSAL) + "\n## dev\n\n我的理解与交叉检查。\n")
+        self.assertAccepted(self.repo.run("handoff", "dev 的理解与交叉检查", role="dev"))
+        self.assertEqual(self.record("dev"), self.contract_sha())
+        self.assertNotIn(ADDED, self.status("dev"))
+
 class TestStillStale(AppendBase):
 
     def test_追加里有新小节标题_认领被拒(self):
