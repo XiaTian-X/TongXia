@@ -242,6 +242,7 @@ PAIR_ROLE=human pair.py answer Q3 "返回空串"
 PAIR_ROLE=human pair.py answer Q3 --recommended
 PAIR_ROLE=dev pair.py answer Q3 --recommended --on-behalf "按推荐的来"
 PAIR_ROLE=dev pair.py answer Q3 --recommended --on-behalf "按推荐的来" --via 编排器
+PAIR_ROLE=dev pair.py answer Q4 Q5 Q6 --recommended --on-behalf "Q4 到 Q6 按推荐的来" --via 编排器
 ```
 
 问题文件(`questions_file`,见 §3)里的 `## Q<n>` 只有人类能销账(W93)。答复与 `--recommended`(写成 `按推荐答案:<推荐答案原文>`)必须且只能给一个。
@@ -253,6 +254,7 @@ PAIR_ROLE=dev pair.py answer Q3 --recommended --on-behalf "按推荐的来" --vi
 - 先查:问题文件已提交、工作区里没有它的改动;`Q<n>` 存在;还没有 `## A<n>`。任一不满足 → 拒绝,什么都不写。
 - 在问题文件末尾追加 `## A<n> — <答复>`,**只提交问题文件这一个路径**(工作区别的改动原样留着);主题 `chore(pair): 人类答复 Q<n>`,
   正文第一行 `answer=Q<n> 代录=<角色或 ->`(带 `--via` 时末尾再加 ` 转述=<转述者>`),不含 `role=` —— 不算任何角色的交接。
+- **一次答多条**(W100):`answer Q<a> Q<b> … --recommended`,每个位置参数都要是 `Q<n>`。先全部校验(存在、未答、有推荐答案、编号不重复),任一不合格整条拒绝、什么都不写;合格则按命令顺序每条各追加一个条目(与单条时逐字一样),**一次提交**,主题 `chore(pair): 人类答复 Q<a>、Q<b>…`,正文第一行 `answer=Q<a>,Q<b>,… 代录=<角色或 ->`(`--via` 照旧加在末尾)。多个 `Q<n>` 不带 `--recommended` → 拒绝:写文字答复的一次只答一条。
 - 答复要写进契约:能改契约的一方纯追加那一句,交接带 `--contract-change "<问题文件> A<n>"`(见 §4 `handoff` 的 `--contract-change`)。
 - 不受回合与阶段限制。人类要撤掉一个问题也用它,答复写 `作废:<理由>`。答过的不能改;要改主意就提新问题。
 - `ratify` 不跟着放开:仍只认 `PAIR_ROLE=human`,agent 永远不要运行。
@@ -297,6 +299,7 @@ PLAN 格式、契约覆盖度、记忆层路径合法性、入口文件齐备 �
 
 结论新增的行里出现 `不断言`、`自己选`、`人类定`、`人类裁决`、`人类决定`、`请人类`、`问人类`,而问题文件这次没有新增 `## Q` 时,多一条警告(W96):点名命中的行(最多 5 行)、写出问题文件路径与 Q 的格式。只警告,`strict_contract` 也不升级。
 
+产生提交时输出 `  提交: <短 sha> <主题>` 一行,与 `handoff` 同格式(W100)。
 原样重跑(结论与状态位都和上次提交时一样)时**不提交也不失败**,
 输出含「没有需要提交的改动」。
 

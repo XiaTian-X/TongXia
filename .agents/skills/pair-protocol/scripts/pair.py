@@ -4404,6 +4404,62 @@ def basis_cites_answer(cfg, basis):
     return any(t == qrel or re.match(re.escape(qrel) + r":\d+(-\d+)?$", t) for t in parts)
 
 
+_QID_ARG_RE = re.compile(r"^[Qq](\d+)$")
+
+
+def _answer_many(root, cfg, qids, who, behalf, via):
+    """`answer Q<a> Q<b> … --recommended`(W100):先全部校验,任一不合格整条拒绝、什么都不写;
+    合格则按命令顺序各追加一个条目(与单条逐字一样),一次提交、只提交问题文件。"""
+    bad = [t for t in qids if not _QID_ARG_RE.match(t)]
+    if bad:
+        die("带 --recommended 时,每个位置参数都要是问题编号 Q<n>;这些不是:%s" % "、".join(bad))
+    nums = [int(_QID_ARG_RE.match(t).group(1)) for t in qids]
+    dup = sorted({k for k in nums if nums.count(k) > 1})
+    if dup:
+        die("问题编号重复了:%s。" % "、".join("Q%d" % k for k in dup))
+    qrel = cfg.get("questions_file")
+    unstaged = {p for _, p in changed_entries(root)}
+    if not qrel or blob_sha(root, qrel) is None or qrel in unstaged:
+        die("问题文件 %s 要已提交、工作区里没有它的改动 —— 答复的是两个角色都看到过的那一版。" % qrel)
+    text = _read(root / qrel)
+    parsed = parse_questions(text)
+    answered = {e[1] for e in parsed if e[0] == "A"}
+    asked = {e[1]: e for e in parsed if e[0] == "Q"}
+    problems, replies = [], []
+    for k in nums:
+        if k not in asked:
+            problems.append("Q%d 不存在" % k)
+        elif k in answered:
+            problems.append("Q%d 已经答复过了" % k)
+        else:
+            recommended = parse_question_fields(asked[k][3]).get("推荐答案") or ""
+            if not recommended:
+                problems.append("Q%d 没有推荐答案" % k)
+            replies.append(" ".join(("按推荐答案:%s" % recommended).split()))
+    if problems:
+        die("整条拒绝,什么都没写:%s。\n去掉不合格的编号再答;没有推荐答案的一次只答一条、直接写答复。"
+            % ";".join(problems))
+    block = []
+    for k, reply in zip(nums, replies):
+        block += ["", "## A%d — %s" % (k, reply), ""]
+        if behalf:
+            block += ["- 答复方: 人类(会话中答复,由 %s 代录)" % who, "- 原话: %s" % " ".join(behalf.split())]
+            block += ["- 转述: %s" % via] if via else []
+        else:
+            block += ["- 答复方: 人类"]
+    (root / qrel).write_text(text + ("" if text.endswith("\n") else "\n") + "\n".join(block) + "\n",
+                             encoding="utf-8")
+    recorder = ("%s 转述=%s" % (who, via) if via else who) if behalf else "-"
+    head = "answer=%s 代录=%s" % (",".join("Q%d" % k for k in nums), recorder)
+    detail = ["答复 Q%d: %s" % (k, reply) for k, reply in zip(nums, replies)]
+    git("add", "--", qrel, cwd=root)
+    git("commit", "-q", "-m", "chore(pair): 人类答复 %s" % "、".join("Q%d" % k for k in nums),
+        "-m", "\n".join([head] + detail), "--", qrel, cwd=root)
+    print("[结对协议] 已记下 %s%s,一次提交,只提交了 %s。"
+          % ("、".join("A%d" % k for k in nums), "(由 %s 代录)" % who if behalf else "", qrel))
+    return 0
+
+
 def cmd_answer(root, cfg, args):
     """人类答复一个待答问题(W93):人类亲手录,或 agent 带 --on-behalf 代录人类在会话里的原话。
 
@@ -4428,6 +4484,11 @@ def cmd_answer(root, cfg, args):
         if not (behalf or "").strip():
             die("--via 只配 --on-behalf:它记的是人类的原话经谁转到代录者这里。"
                 "人类亲手录、或没有代录原话时不要带它。")
+    more = [t.strip() for t in args.text if t.strip()]
+    if args.recommended and more:                       # W100:一次答多条推荐答案
+        return _answer_many(root, cfg, [args.qid.strip()] + more, who, behalf, via)
+    if any(_QID_ARG_RE.match(t) for t in more):
+        die("一次答多条只能用 --recommended(都按推荐答案);写文字答复的一次只答一条。")
     text_given = " ".join(args.text).strip()
     if bool(text_given) == bool(args.recommended):
         die("答复与 --recommended 必须且只能给一个。")
@@ -6283,6 +6344,8 @@ def cmd_verify_setup(root, cfg, args):
         staged = staged_paths(root, sorted(set(to_add)))
         git("commit", "-q", "-m", "chore(pair): 通过开工前校验,含契约审查结论",
             "-m", drafter_line, "--", *staged, cwd=root)
+        vs_head = git("log", "-1", "--oneline", cwd=root).strip()
+        print("  提交: " + vs_head)                     # W100:与 handoff 的那一行同格式
     else:
         print()
         print("  没有需要提交的改动 —— 状态位与结论都和上次提交时一样,"
