@@ -2423,7 +2423,7 @@ def _ids(text):
 CACHE_REL = "tests/conformance/mutation-cache.json"
 
 # 每个变异点缓存**一个**抓手就够了,原因有两条:
-#   1. 回退跑的是 failfast,遇到第一个失败就停,本来也只拿得到一个;
+#   1. 回退的第一段是 failfast,只拿得到一个;第二段(W103,`run.py` 并行)可能拿到几个,只存第一个(按 id 排序);
 #   2. 更关键的是,`loaded` 要求"请求了几个就跑了几个" —— 只要缓存里有一个 id
 #      失效,整组就判失效并回退。多存几个不但没有冗余作用,还会让失效更频繁。
 # 想让缓存同时充当"每条防护由哪些测试守着"的资产,得先去掉回退路径的 failfast
@@ -2465,7 +2465,7 @@ def fingerprint(files=None):
 def run_suite(root, ids=None, failfast=False):
     """跑一遍测试。ids 为 None 时跑全量,否则只跑这些测试 id。
 
-    failfast 只给全量回退用。**绝不能给缓存快路径用** —— 快路径靠
+    failfast 原先给全量回退用;W103 起回退改走 `fallback` 的两段,现在没有调用方传它。**绝不能给缓存快路径用** —— 快路径靠
     "请求了几个就跑了几个"判断缓存有没有失效,提前中断会让它误判成失效,
     然后每次都白白回退跑全量。
 
@@ -2546,12 +2546,64 @@ def isolated_copy(tmp):
     return dst
 
 
+TESTS_REL = "tests/conformance"
+_TEST_FILE_RE = re.compile(r"^test_\w+\.py$")
+
+
+def item_test_modules(repo=None):
+    """本工作项改过的测试模块名(W103):`item_base` 到工作区有改动的、加未跟踪的 `tests/conformance/test_*.py`。
+
+    `item_base` 读本仓库的 `.pair/state.json`;读不到、没有工作项、git 出错时返回空列表 —— 回退直接走第二段。
+    已删除的文件不算(跑不了);`harness.py`、`run.py` 不是测试文件。"""
+    repo = Path(repo or REPO)
+    try:
+        base = json.loads((repo / ".pair" / "state.json").read_text(encoding="utf-8")).get("item_base")
+    except (OSError, ValueError, AttributeError):
+        return []
+    if not base:
+        return []
+    diff = subprocess.run(["git", "diff", "--name-only", "-z", base, "--", TESTS_REL], cwd=str(repo),
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "-z", "--", TESTS_REL],
+                               cwd=str(repo), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    if diff.returncode != 0 or untracked.returncode != 0:
+        return []
+    paths = {p for p in (diff.stdout + b"\0" + untracked.stdout).decode("utf-8", "replace").split("\0") if p}
+    mods = set()
+    for rel in paths:
+        path = Path(rel)
+        if path.parent.as_posix() == TESTS_REL and _TEST_FILE_RE.match(path.name) and (repo / rel).is_file():
+            mods.add(path.name[:-3])
+    return sorted(mods)
+
+
+def fallback(dst, first, jobs):
+    """没有可用缓存抓手时的判定(W103):返回 (rc, fails, 哪一段)。
+
+    第一段只跑本工作项改过的测试模块(单进程、`-f`):新登记的变异,抓手几乎总在这里。
+    第二段用 `run.py` 的并行运行器跑**其余**模块(`--exclude` 掉第一段跑过的;`--failfast`:一个分片红了就停掉其余的)。
+    两段都与 `run_suite` 同一个环境(`PAIR_MUTATION_RUN=1`,同一个隔离副本);判定照旧是 rc≠0 即抓到。"""
+    env = dict(os.environ, PAIR_MUTATION_RUN="1")
+    first = list(first or [])
+    if first:
+        proc = subprocess.run([sys.executable, "-m", "unittest", "-q", "-f"] + first,
+                              cwd=str(Path(dst) / TESTS_REL), env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if proc.returncode != 0:
+            return proc.returncode, _ids(proc.stdout.decode("utf-8", "replace")), "第一段"
+    cmd = [sys.executable, str(Path(dst) / TESTS_REL / "run.py"), "-j", str(max(1, jobs)), "--failfast"]
+    for m in first:
+        cmd += ["--exclude", m]
+    proc = subprocess.run(cmd, cwd=str(dst), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return proc.returncode, _ids(proc.stdout.decode("utf-8", "replace")), "第二段"
+
+
 def check_one(job):
     """在隔离副本里应用一个变异并判定它有没有被抓到。
 
     返回 (name, status, fails, note)。status: caught / survived / unmatched
     """
-    name, old, new, cached = job
+    name, old, new, cached, first, jobs = job
     tmp = Path(tempfile.mkdtemp(prefix="mutate-"))
     try:
         dst = isolated_copy(tmp)
@@ -2568,11 +2620,11 @@ def check_one(job):
             if rc != 0 and loaded:
                 return (name, "caught", fails, "缓存命中")
 
-        # 回退:跑全量再下结论。用 failfast —— 找到一个抓手就够了。
-        rc, fails, _ = run_suite(dst, failfast=True)
+        # 回退(W103):先跑本工作项改过的测试,没抓到再并行跑其余。找到抓手就够了。
+        rc, fails, stage = fallback(dst, first, jobs)
         if rc != 0:
             return (name, "caught", fails,
-                    "缓存已失效,重建" if cached else "首次全量")
+                    "%s,%s" % ("缓存已失效,重建" if cached else "首次", stage))
         return (name, "survived", [], "全量也没抓到")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -2728,11 +2780,15 @@ def run_mutations(muts, args, fp, verified):
     if not fast and cache:
         print("(不走缓存快路径:%s)\n"
               % ("--full" if args.full else "基线未经验证"))
-    jobs = [(n, o, w, cache.get(n, []) if fast else []) for n, o, w in muts]
+    first = item_test_modules()
+    if first:
+        print("(回退第一段先跑本工作项改过的测试:%s)\n" % " ".join(first))
+    workers = max(1, min(args.jobs, len(muts)))
+    jobs = [(n, o, w, cache.get(n, []) if fast else [], first, max(1, args.jobs // workers))
+            for n, o, w in muts]
 
     t0 = time.time()
     results = []
-    workers = max(1, min(args.jobs, len(jobs)))
     with ProcessPoolExecutor(max_workers=workers) as ex:
         for r in ex.map(check_one, jobs):
             name, status, f, note = r
