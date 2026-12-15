@@ -1304,3 +1304,13 @@
   实测墙钟约 −6.5%、CPU 约 −8%;开、关两遍全量逐条一致。
 - 已否决: 跨进程共享模板(要锁与清理协议,串味风险大);硬链接或符号链接复制(一条用例改仓库会改到模板);不设上限(一个进程会攒下几百份)。
 - 影响路径: `tests/conformance/harness.py`, `tests/conformance/test_v1_repo_template.py`
+
+## W107 — 全量包含门禁时,同一内容的全量记录直接给出门禁结论;完成交接与 verify-setup 先跑全量、其余检查复用那一次
+
+- 理由: 本仓库全量 = 门禁命令 + 变异检查,完成交接与 `verify-setup` 却先跑门禁再跑全量,同一套用例多跑一遍。新键 `full_includes_gate`(默认假)是人类的声明;
+  `gate_from_full` 在 `run_tests` 与 `run_tests_detail` 入口判定,条件全部成立才认:门禁命令就是 `test_cmd`、无 `PAIR_TEST_CMD`/`PAIR_FRESH_TESTS`、全量记录与当前内容同指纹、报告哈希对得上、报告与退出码一致。
+  以"报告与退出码一致"为界,只有变异存活(报告无红、退出码非零)自然退回单独跑门禁 —— 只有用例红才让门禁红。先跑的全量结果在完成交接(`early_full`)与 `verify-setup`(`vs_early_full`)里都直接复用:
+  全量若改写了被跟踪的产物(本仓库的 `mutation-cache.json`),再问一遍就会整套重跑(review-impl 打回的就是 `verify-setup` 漏了这一处)。
+- 已否决: 把门禁报告复制成全量报告(T3 收窄后报告残缺);按退出码分辨三种失败(各项目的退出码约定不同);认全量时写一条门禁记录(那是谎报 `test_cmd` 跑过)。
+- 遗留: 全量改写被跟踪产物时门禁仍单独跑;W57 指纹疑似漏认同一秒内的等长改写(早于本项,未证实)—— 两条交人类。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/documents.md`, `docs/protocol-spec.md`, `docs/command-reference.md`, `docs/contributing.md`, `docs/improvements.md`, `tests/conformance/test_v1_gate_from_full.py`, `tests/conformance/mutation_check.py`
