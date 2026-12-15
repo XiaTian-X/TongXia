@@ -1280,3 +1280,11 @@
 - 已否决: S1(全量里去掉 `run.py`,与 S2 同做时隔离副本里 12 条跳过哪里都不跑且无人报警);S3 原形式(进行中只跑本项模块,回归推迟到完成时,两次评审签在红代码上);
   S5(`pair.py` 单次调用逻辑只约 30ms,动锚点不值);D1(W57 已覆盖全量复用,`fb40294` → `af675e2` 的 `verify-setup` 50 秒为证);本轮就打开 `full_includes_gate`(新键早于实现)。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`, `.gitignore`
+
+## W103 — 新变异的回退分两段:本项改过的测试文件先跑,其余用 run.py 并行且 failfast
+
+- 理由: 旧回退 `unittest discover -f` 单进程按文件名逐个跑,抓手文件名靠后时一个变异要几分钟(W102 五个变异 1090 秒);新登记变异的抓手几乎总在本项刚写的测试文件里。
+  第一段只跑 `item_base` 以来改过、加未跟踪的 `tests/conformance/test_*.py`;第二段用 `run.py -j --exclude <第一段> --failfast` 跑其余。两段与 `run_suite` 同一环境(`PAIR_MUTATION_RUN=1`、同一隔离副本),判定仍是 rc≠0 即抓到。
+  第二段必须 failfast:实测不停时 5 个变异 1480 秒(比旧串行还慢),停了 129.5 秒。
+- 已否决: 第二段跑完全部(并行抢核且不在首个失败处停,实测更慢);`harness.py` 改动也进第一段(它影响所有用例,第一段挑不出来);缓存多存几个抓手(`loaded` 的失效判定会更频繁,沿用 `MAX_CACHED = 1`)。
+- 影响路径: `tests/conformance/mutation_check.py`, `tests/conformance/run.py`, `tests/conformance/test_v1_mutation_fallback.py`
