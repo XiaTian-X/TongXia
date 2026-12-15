@@ -5,6 +5,8 @@
 作弊的 agent,断言 pair.py 拒绝它。
 """
 
+import atexit
+import hashlib
 import json
 import os
 import shutil
@@ -187,13 +189,97 @@ def install_protocol(target: Path, config=None):
         (target / d / ".gitkeep").write_text("", encoding="utf-8")
     (target / "docs" / "PLAN.md").write_text(PLAN_TEMPLATE, encoding="utf-8")
     (target / "docs" / "CONTRACT.md").write_text(CONTRACT_TEMPLATE, encoding="utf-8")
-    (target / ".gitignore").write_text(
-        ".pair/.last-test.log\n.pair/whoami\n", encoding="utf-8")
+    (target / ".gitignore").write_text(GITIGNORE_TEMPLATE, encoding="utf-8")
     # 入口文件:真实项目由 init 铺设,这里手工放两个主要的
-    (target / "AGENTS.md").write_text(
-        "本仓库是双 AI agent 结对开发项目,先读 "
-        ".agents/skills/pair-protocol/SKILL.md\n", encoding="utf-8")
-    (target / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
+    (target / "AGENTS.md").write_text(AGENTS_TEMPLATE, encoding="utf-8")
+    (target / "CLAUDE.md").write_text(CLAUDE_TEMPLATE, encoding="utf-8")
+
+
+GITIGNORE_TEMPLATE = ".pair/.last-test.log\n.pair/whoami\n"
+AGENTS_TEMPLATE = "本仓库是双 AI agent 结对开发项目,先读 .agents/skills/pair-protocol/SKILL.md\n"
+CLAUDE_TEMPLATE = "@AGENTS.md\n"
+
+
+def init_repo(target: Path, config=None):
+    """装协议、`git init`、首个提交 —— 每条用例的起点(W106 之前每条都从头做一遍)。"""
+    install_protocol(target, config)
+    for args in (("init", "-q"),
+                 ("config", "user.email", "conformance@test"),
+                 ("config", "user.name", "conformance"),
+                 ("config", "commit.gpgsign", "false"),
+                 ("add", "-A"),
+                 ("commit", "-q", "-m", "chore: 装上结对协议")):
+        subprocess.run(("git",) + args, cwd=target, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+# ---- 测试仓库模板(W106,契约「测试仓库用模板复制」) ------------------------------------------------
+# 一个工作进程里第一次以某个键建仓库时照常建、存成模板;同一进程同一个键,整个目录(连 .git)复制成新仓库。
+# 复制是真复制(copytree),不共享、不链接:一条用例改自己的仓库,不影响模板,也不影响下一条。
+# 模板只活在建它的那个进程里(按 pid 认),进程退出时删掉;不跨进程共享。
+# 不少用例的配置里带着自己的临时路径,键各不相同 —— 模板数设上限,超出时淘汰最久没用的。
+NO_TEMPLATE_ENV = "PAIR_HARNESS_NO_TEMPLATE"
+TEMPLATE_PREFIX = "pair-tpl-"
+TEMPLATE_LIMIT = 24
+_templates = {"pid": None, "root": None, "by_key": {}}
+
+
+def merged_config(config=None):
+    cfg = dict(CONFIG)
+    if config:
+        cfg.update(config)
+    return cfg
+
+
+def _tree_digest(root: Path):
+    """协议目录逐文件:相对路径、权限位、内容哈希。与 install_protocol 的 copytree 拷的是同一批文件。"""
+    h = hashlib.sha256()
+    for p in sorted(root.rglob("*")):
+        if p.is_file():
+            h.update(p.relative_to(root).as_posix().encode("utf-8") + b"\0")
+            h.update(("%o" % (p.stat().st_mode & 0o777)).encode() + b"\0")
+            h.update(hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def template_key(config=None):
+    """键的五个组成部分(契约):合并后配置的规范化 JSON、协议目录逐文件内容哈希、
+    入口文件与 PLAN/CONTRACT/.gitignore 模板、harness.py 自身的哈希、`git --version`。"""
+    git = subprocess.run(["git", "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    parts = [
+        json.dumps(merged_config(config), ensure_ascii=False, sort_keys=True),
+        _tree_digest(SKILL_SRC),
+        json.dumps([PLAN_TEMPLATE, CONTRACT_TEMPLATE, GITIGNORE_TEMPLATE, AGENTS_TEMPLATE, CLAUDE_TEMPLATE],
+                   ensure_ascii=False),
+        hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        git.stdout.decode("utf-8", "replace").strip() + " rc=%d" % git.returncode,
+    ]
+    return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()
+
+
+def _drop_templates(pid):
+    if _templates["pid"] == pid and _templates["root"] is not None:
+        shutil.rmtree(_templates["root"], ignore_errors=True)
+
+
+def template_for(config=None):
+    """这个进程里该键的模板目录;没有就建。"""
+    pid = os.getpid()
+    if _templates["pid"] != pid:                 # 新进程(含 fork 出来的):不沿用父进程的
+        _templates.update(pid=pid, root=Path(tempfile.mkdtemp(prefix=TEMPLATE_PREFIX)), by_key={})
+        atexit.register(_drop_templates, pid)
+    key = template_key(config)
+    by_key = _templates["by_key"]
+    tpl = by_key.pop(key, None)
+    if tpl is None or not tpl.is_dir():
+        tpl = _templates["root"] / key[:16]
+        shutil.rmtree(tpl, ignore_errors=True)
+        tpl.mkdir()
+        init_repo(tpl, config)
+        while len(by_key) >= TEMPLATE_LIMIT:
+            old = next(iter(by_key))
+            shutil.rmtree(by_key.pop(old), ignore_errors=True)
+    by_key[key] = tpl                            # 放到末尾 = 最近用过
+    return tpl
 
 
 class Result:
@@ -216,13 +302,10 @@ class PairRepo:
 
     def __init__(self, config=None):
         self.dir = Path(tempfile.mkdtemp(prefix="pair-conf-"))
-        install_protocol(self.dir, config)
-        self.git("init", "-q")
-        self.git("config", "user.email", "conformance@test")
-        self.git("config", "user.name", "conformance")
-        self.git("config", "commit.gpgsign", "false")
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "chore: 装上结对协议")
+        if os.environ.get(NO_TEMPLATE_ENV) == "1":
+            init_repo(self.dir, config)
+        else:
+            shutil.copytree(template_for(config), self.dir, symlinks=True, dirs_exist_ok=True)
 
     def cleanup(self):
         shutil.rmtree(self.dir, ignore_errors=True)
