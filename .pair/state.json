@@ -1,8 +1,8 @@
 {
   "round": 104,
-  "phase": "idle",
-  "item": null,
-  "item_type": null,
+  "phase": "spec",
+  "item": "W104",
+  "item_type": "cover",
   "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
@@ -113,7 +113,7 @@
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": null,
+  "contract_sha": "8ec98e30a2e987a7deee985e294ff4619af89227",
   "setup_verified_contract": {
     "tester": "8ec98e30a2e987a7deee985e294ff4619af89227",
     "dev": "8ec98e30a2e987a7deee985e294ff4619af89227"
@@ -123,7 +123,7 @@
   "reviewed_contract": "8ec98e30a2e987a7deee985e294ff4619af89227",
   "last_full_failed": false,
   "full_failures": [],
-  "item_base": "d25d963c8613c4bf37fa99ef246807f87db3003e",
+  "item_base": "d841b90e0a47576f1baf0f05d23430c6922fdcb8",
   "requests": [],
   "discuss": null,
   "discussed": [],
