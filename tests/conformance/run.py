@@ -129,17 +129,54 @@ def failed_ids(outputs):
     return out
 
 
-def junit_xml(ids, failed):
-    """这一次收集到的用例写成 JUnit XML:`classname` = ID 去掉最后一段,`name` = 最后一段;红的带 `<failure/>`。
-    `-q` 的输出看不到跳过,收集到的都写成跑过(契约「run.py 写出 JUnit XML」)。"""
+def junit_xml(ids, failed, skipped=frozenset()):
+    """这一次收集到的用例写成 JUnit XML:`classname` = ID 去掉最后一段,`name` = 最后一段;红的带 `<failure/>`,
+    跳过的带 `<skipped/>`(W105,契约「测试报告写出跳过」—— 跳过不是跑过,W61 的"不再跑的用例"靠它看得见)。
+    红优先:同一条既红又跳过(不会发生)时写 `<failure/>`。"""
     from xml.sax.saxutils import quoteattr
     cases = []
     for i in ids:
         cls, _, name = i.rpartition(".")
-        cases.append("  <testcase classname=%s name=%s>%s</testcase>"
-                     % (quoteattr(cls), quoteattr(name), "<failure/>" if i in failed else ""))
-    return ('<?xml version="1.0" encoding="utf-8"?>\n<testsuites>\n<testsuite name="conformance" tests="%d" failures="%d">\n'
-            "%s\n</testsuite>\n</testsuites>\n" % (len(ids), len(failed & set(ids)), "\n".join(cases)))
+        body = "<failure/>" if i in failed else "<skipped/>" if i in skipped else ""
+        cases.append("  <testcase classname=%s name=%s>%s</testcase>" % (quoteattr(cls), quoteattr(name), body))
+    n_fail = len(set(failed) & set(ids))
+    n_skip = len((set(skipped) - set(failed)) & set(ids))
+    return ('<?xml version="1.0" encoding="utf-8"?>\n<testsuites>\n'
+            '<testsuite name="conformance" tests="%d" failures="%d" skipped="%d">\n'
+            "%s\n</testsuite>\n</testsuites>\n" % (len(ids), n_fail, n_skip, "\n".join(cases)))
+
+
+# 分片的跳过集合(W105)。`-q` 的输出里看不到哪条跳过,所以每个分片不再用 `python -m unittest -q`,
+# 而是由本文件的 `--shard` 模式跑:运行器与 `-q` 相同(TextTestRunner,verbosity=0,输出逐字一样),
+# 跑完把跳过的 ID 写进一个临时文件。
+_HOLDER = re.compile(r"^\w+ \(([\w.]+)\)$")   # setUpClass (模块.类) / setUpModule (模块) 抛 SkipTest 时的占位
+
+
+def skipped_ids(result_skipped, shard_ids):
+    """unittest 的 `result.skipped` → 这个分片里被跳过的用例 ID 集合。
+    类或模块级的跳过(`setUpClass`/`setUpModule` 里 `SkipTest`)只留一个占位,展开成它管着的那些用例。"""
+    out = set()
+    for test, _ in result_skipped:
+        tid = test.id()
+        m = _HOLDER.match(tid)
+        if m:
+            prefix = m.group(1) + "."
+            out.update(i for i in shard_ids if i.startswith(prefix))
+        else:
+            out.add(tid)
+    return out
+
+
+def shard_main(argv):
+    """`run.py --shard <跳过清单路径> [-f] <ID…>`:一个分片。退出码与 `python -m unittest -q` 相同(全绿 0,否则 1)。"""
+    skips_path, rest = argv[0], list(argv[1:])
+    failfast = bool(rest) and rest[0] == "-f"
+    if failfast:
+        rest = rest[1:]
+    suite = unittest.defaultTestLoader.loadTestsFromNames(rest)
+    result = unittest.TextTestRunner(verbosity=0, failfast=failfast).run(suite)
+    Path(skips_path).write_text("\n".join(sorted(skipped_ids(result.skipped, rest))), encoding="utf-8")
+    return 0 if result.wasSuccessful() else 1
 
 
 def shard(ids, n):
@@ -154,15 +191,23 @@ def run(ids, jobs, junit=None, failfast=False):
     jobs = max(1, min(jobs, len(ids)))
     shards = shard(ids, jobs)
     t0 = time.time()
+    import tempfile
+    skipdir = Path(tempfile.mkdtemp(prefix="run-skips-"))
+    skipfiles = [skipdir / ("%d.txt" % k) for k in range(len(shards))]
     procs = [subprocess.Popen(
-        [sys.executable, "-m", "unittest", "-q"] + (["-f"] if failfast else []) + s, cwd=str(HERE),
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for s in shards]
+        [sys.executable, str(Path(__file__).resolve()), "--shard", str(f)] + (["-f"] if failfast else []) + s,
+        cwd=str(HERE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for s, f in zip(shards, skipfiles)]
     if failfast:
         outs, codes = _first_failure(procs)
     else:
         outs = [p.communicate()[0].decode("utf-8", "replace") for p in procs]
         codes = [p.returncode for p in procs]
     elapsed = time.time() - t0
+    skipped = set()
+    for f in skipfiles:
+        if f.exists():                         # 被 --failfast 停掉的分片没写
+            skipped.update(x for x in f.read_text(encoding="utf-8").splitlines() if x)
+    shutil.rmtree(str(skipdir), ignore_errors=True)
 
     bad = [o for o, c in zip(outs, codes) if c != 0]
     for o in bad:
@@ -171,7 +216,7 @@ def run(ids, jobs, junit=None, failfast=False):
     if junit:
         path = Path(junit)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(junit_xml(ids, failed_ids(outs)), encoding="utf-8")
+        path.write_text(junit_xml(ids, failed_ids(outs), skipped), encoding="utf-8")
 
     n_fail = sum(len(re.findall(r"^(?:FAIL|ERROR):", o, re.M)) for o in bad)
     print("\n%d 个测试 / %d 进程 / %.1fs — %s"
@@ -305,4 +350,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--shard"]:
+        sys.exit(shard_main(sys.argv[2:]))
     sys.exit(main())
