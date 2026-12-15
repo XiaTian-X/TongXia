@@ -1289,7 +1289,7 @@
   - 验收标准:①基线在隔离副本里跑绿后把内容指纹(排除表与 W57 同口径)写进 `tests/conformance/.baseline-record`;指纹相同时不再跑基线、也不跑 `--no-baseline` 的预检;
     ②红基线不记录;`PAIR_FRESH_TESTS=1` 强制重跑;③隔离副本不拷 `.gitignore` 忽略的路径,副本里跳过的用例集合与改动前逐条一致
   - 对应契约:`docs/pair-run/CONTRACT.md` → 基线按内容复用
-- [ ] **W105** [cover] — `run.py` 的 JUnit 报告写出跳过
+- [x] **W105** [cover] — `run.py` 的 JUnit 报告写出跳过
   - **来源**:讨论稿 E(tester 补测:隔离副本里 12 条跳过,报告把跳过记成通过,W61 看不见)
   - 验收标准:①跳过的用例写 `<skipped/>`,失败照旧 `<failure/>`;②端到端:一条用例变成跳过,完成时被 W61 的"不再跑的用例"拦下
   - 对应契约:`docs/pair-run/CONTRACT.md` → 测试报告写出跳过
