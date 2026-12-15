@@ -1271,3 +1271,12 @@
   `_strip_punct` 两端剥 `not (isalnum() or isspace())` 的字符,中英文标点与下划线一视同仁;检查放在"引了问题文件"之后、数点名之前 —— 不引问题文件时早已返回,不会误拦;拒绝时点名全部粘着的记号,一次改完。
 - 已否决: 切词时去掉标点再认(与 W97/W99 冲突、`report` 跟着变);只拒绝"其余点名都不在"的情形(那正是静默漏核);用正则 `\W` 判标点(`\W` 不含下划线,且对中文标点的口径要另查)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `docs/protocol-spec.md`, `docs/improvements.md`, `tests/conformance/test_v1_basis_stuck_punct.py`, `tests/conformance/mutation_check.py`
+
+## SETUP — 第六十二轮按测试耗时讨论第一批做 W103–W107;人类批准(2026-12-15)
+
+- 理由: 人类要求优化测试耗时并与 tester 讨论出最佳方案;两方各自测量(`4f8a7c8`、`2a45efb`),结论一致:慢在流程 —— 完成时同一套全量连跑 3 遍、新变异回退单进程逐文件跑 ——
+  不在单条用例(无长尾)或单次调用(无热点)。第一批只去重复、加快回退,判定强度不变:W103 回退分两段并行,W104 同内容基线复用并瘦身副本,W105 报告写出跳过(W104 与 W107 的安全前提之一),
+  W106 测试仓库模板,W107 门禁结论取自全量。人类裁决原话「按两批立项,第一批作为第六十二轮」(`05d6383`)。
+- 已否决: S1(全量里去掉 `run.py`,与 S2 同做时隔离副本里 12 条跳过哪里都不跑且无人报警);S3 原形式(进行中只跑本项模块,回归推迟到完成时,两次评审签在红代码上);
+  S5(`pair.py` 单次调用逻辑只约 30ms,动锚点不值);D1(W57 已覆盖全量复用,`fb40294` → `af675e2` 的 `verify-setup` 50 秒为证);本轮就打开 `full_includes_gate`(新键早于实现)。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`, `.gitignore`

@@ -1270,3 +1270,37 @@
   - 验收标准:①依据引了问题文件时,去掉首尾标点后是 `A<n>`、本身却不是的记号 → 拒绝交接,文案点名这些记号并说明写法;②不引问题文件时照旧;
     ③`A1。` 照旧不算记号,`report` 不动;④rules.md、`command-reference`、`protocol-spec` 跟上;开放条目 79 标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 依据里粘着标点的 A
+
+### 第六十二轮:测试耗时第一批(讨论稿 `docs/reviews/test-time-discussion.md` 的 A–F)
+
+> 人类要求优化测试耗时、并与 tester 讨论出最佳方案。dev 测量(`4f8a7c8`)、tester 独立测量与评估(`2a45efb`)、汇总(`b7c24ab`)、tester 确认(`9ddeeda`);
+> 人类裁决原话「按两批立项,第一批作为第六十二轮」(`05d6383`,经 tester 会话代录),规划经 dev 自审后人类批准(2026-12-15),授权 dev 代笔立项。
+> 一轮两项约 84 分钟纯测试:完成时同一套 1380 条连跑 3 遍(门禁、全量里的 `run.py`、变异基线),tester 回合里新变异的回退单进程逐个文件跑(2–19 分钟)。
+> 汇总里的 D1(全量按指纹复用)立项前复核已由 W57 覆盖 —— `run_tests` 对全量日志同样查记录,第六十一轮 tester 的 `verify-setup` 只用了 50 秒(`fb40294` → `af675e2`)—— 不立项。
+> 前四项在 tester 路径,用 `[cover]`(同 W33):tester 在 spec 回合改工具并写用例;它们的文档随 W107 的 impl 一起改。
+
+- [ ] **W103** [cover] — 新变异的回退先跑本项改过的测试文件,其余并行
+  - **来源**:讨论稿 T1
+  - 验收标准:①没有缓存抓手的变异,先跑本工作项改过的测试文件(`item_base` 到工作区的改动加未跟踪的测试文件),没抓到再用 `run.py` 的并行运行器跑其余文件;
+    ②任一失败即抓到,缓存记抓到的测试;没有 `item_base` 时直接跑第二段;存活照旧报存活;③基线、预检与指纹闸语义不变(W33)
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 新变异的回退分两段
+- [ ] **W104** [cover] — 同一内容已证明绿的基线不再跑;隔离副本不拷被忽略的路径
+  - **来源**:讨论稿 T2b、S6
+  - 验收标准:①基线在隔离副本里跑绿后把内容指纹(排除表与 W57 同口径)写进 `tests/conformance/.baseline-record`;指纹相同时不再跑基线、也不跑 `--no-baseline` 的预检;
+    ②红基线不记录;`PAIR_FRESH_TESTS=1` 强制重跑;③隔离副本不拷 `.gitignore` 忽略的路径,副本里跳过的用例集合与改动前逐条一致
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 基线按内容复用
+- [ ] **W105** [cover] — `run.py` 的 JUnit 报告写出跳过
+  - **来源**:讨论稿 E(tester 补测:隔离副本里 12 条跳过,报告把跳过记成通过,W61 看不见)
+  - 验收标准:①跳过的用例写 `<skipped/>`,失败照旧 `<failure/>`;②端到端:一条用例变成跳过,完成时被 W61 的"不再跑的用例"拦下
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 测试报告写出跳过
+- [ ] **W106** [cover] — 测试仓库用模板复制
+  - **来源**:讨论稿 S4 第一步
+  - 验收标准:①`PairRepo` 的初始化按键缓存成模板(只活在一个工作进程里,复制连 `.git`,不共享不链接);`PAIR_HARNESS_NO_TEMPLATE=1` 关掉;
+    ②开、关模板各跑一遍全量逐条一致(含跳过);模板目录里搜不到临时目录名;一条用例改自己的仓库不影响下一条
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 测试仓库用模板复制
+- [ ] **W107** [feature] — 全量包含门禁时,门禁结论直接取全量的
+  - **来源**:讨论稿 S2
+  - 验收标准:①新配置键 `full_includes_gate`(默认假);为真时,同一内容、同一报告、报告与退出码一致的全量记录直接给出门禁结论,门禁命令不再执行;
+    ②完成交接与 `verify-setup` 在键为真时先跑全量;③报告读不出、对不上(含只有变异存活)、`PAIR_TEST_CMD` 覆盖、affected 收窄、`PAIR_FRESH_TESTS=1` 时照旧单独跑门禁;
+    ④`protocol-spec`、`references/documents.md`、`command-reference`、`docs/contributing.md`(含 W103–W106 涉及的段落)跟上;开放条目在 `improvements.md` 补登并标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 门禁结论取自全量
