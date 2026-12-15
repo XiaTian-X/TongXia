@@ -63,6 +63,15 @@ python3 tests/conformance/run.py -j1         # 串行,调试时输出不交错
 python3 tests/conformance/run.py --list      # 只列出会跑哪些
 ```
 
+`--junit-xml <路径>` 另写一份 JUnit XML:红的带 `<failure/>`,跳过的带 `<skipped/>`(W105)。为了拿到跳过,
+每个分片由 `run.py --shard` 跑(运行器与 `unittest -q` 相同,输出逐字一样),跑完交回跳过的 ID;
+`setUpClass`/`setUpModule` 里的跳过展开成它管着的用例。`pair.py` 读报告时不把跳过算"跑过",
+所以一条用例变成跳过,完成时会被"不再跑的用例"拦下(W61)。
+
+每条用例的临时仓库(`harness.PairRepo`)默认从进程内的模板复制(W106):键是合并后的配置、协议目录逐文件内容、
+模板文本、`harness.py` 自身与 `git --version`,复制连 `.git`、不共享不链接。怀疑串味时用
+`PAIR_HARNESS_NO_TEMPLATE=1` 让每条都从头建,两种跑法的结果应逐条一致。
+
 `--changed` 的取舍写在 `CHANGED_RULES` 里,原则是**保守优先**:没有匹配规则的
 改动一律跑全量。**改了 `pair.py` 也一律跑全量** —— 不是做不到更细,是做细了
 不安全:守卫之间有顺序依赖,靠路径猜覆盖面会漏。真正需要细粒度选择的是变异
@@ -84,8 +93,10 @@ python3 tests/conformance/mutation_check.py --slice 1/6  # 分片(CI 或分次�
 **缓存只影响快慢,不影响结论。** 子集没抓到会回退跑全量再下结论;缓存失效
 (测试改名、防护挪位)会自动走回退路径重建。缓存文件**要提交**。
 
-每个变异点只记**一个**抓手。回退路径用的是 `failfast`,遇到第一个失败就停,
-本来也只拿得到一个;而且 `loaded` 要求"请求了几个就跑了几个",多记几个不但没有
+每个变异点只记**一个**抓手。回退分两段(W103):第一段只跑本工作项改过的测试文件
+(`item_base` 以来改过的、加未跟踪的 `tests/conformance/test_*.py`,单进程 `failfast`),新登记变异的抓手
+几乎总在这里;没抓到再用 `run.py -j --exclude <第一段> --failfast` 并行跑其余,一个分片红了就停掉其余分片。
+两段都与快路径同一个隔离副本、同一个 `PAIR_MUTATION_RUN=1`。第二段可能拿到几个抓手,只存第一个;而且 `loaded` 要求"请求了几个就跑了几个",多记几个不但没有
 冗余作用,反而让失效更频繁。所以它不是一份"每条防护由哪些测试守着"的完整清单,
 只是"至少有这一个守着"。
 
@@ -113,7 +124,7 @@ python3 tests/conformance/mutation_check.py --slice 1/6  # 分片(CI 或分次�
 
 **但运行器不是同一个,别把它记进同构清单。** 预检用的是 `run_baseline` 那
 一个**并行**运行器(`run.py -j <jobs>`);`check_one` 的判定跑的是**串行**
-`unittest` —— 快路径 `unittest -q <ids>`,回退路径 `unittest discover -f`。
+`unittest` —— 快路径 `unittest -q <ids>`;回退的第一段 `unittest -q -f <本项模块>`,第二段才是并行的 `run.py --failfast`(W103)。
 两者发现的用例集相同(都指向 `tests/conformance`),差异只在并发与中断策略。
 同构的是"在哪个副本里、带哪个环境变量跑",不是"用哪个运行器跑"。
 

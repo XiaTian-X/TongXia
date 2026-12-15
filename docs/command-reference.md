@@ -49,6 +49,7 @@ pair.py status
 内容(与测试命令)自上一次运行以来没变时,不重跑、直接用上次的结果(W57,见 `PAIR_FRESH_TESTS`)。
 配了 `test_report`(JUnit XML)时,测试状态下面列出红着的用例,最多 20 条(W58)。
 配了 `affected_test_cmd` 时,工作项进行中的门禁(`status`、`handoff`、`verify-setup` 共用)跑它而不是 `test_cmd`,只跑本工作项改动影响到的测试(W60)。
+配了 `full_includes_gate` 时,同一内容的全量记录直接给出门禁结论,门禁命令不再单独跑,并打印一行说明;完成交接与 `verify-setup` 先跑全量(W107,条件见 `protocol-spec` 配置表)。
 
 ---
 
