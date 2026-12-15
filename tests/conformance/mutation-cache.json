@@ -1,5 +1,5 @@
 {
-  "baseline": "16bcc09729337ad6",
+  "baseline": "5ffe21ac9e38dbd9",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -261,6 +261,36 @@
     ],
     "全量红时照样宣布项目结束": [
       "test_v1_last_item_full_red.TestLastItemFullRed.test_不宣布项目结束_照旧报全量红_退出码_2"
+    ],
+    "全量门禁_不查报告与退出码一致": [
+      "test_v1_gate_from_full.TestDoneUsesFull.test_只有变异存活_门禁单独跑一次且绿_完成_记下全量失败"
+    ],
+    "全量门禁_不比内容指纹": [
+      "test_v1_gate_from_full.TestDoneUsesFull.test_W61_照常_变成跳过的用例拦下完成"
+    ],
+    "全量门禁_不比报告哈希": [
+      "test_v1_gate_from_full.TestVerifySetupUsesFull.test_报告被改_哈希对不上_status_单独跑门禁"
+    ],
+    "全量门禁_完成交接不先跑全量": [
+      "test_v1_gate_from_full.TestDoneUsesFull.test_全量报告有红_门禁_RED_按现有文案拒绝_门禁仍不执行"
+    ],
+    "全量门禁_开工前校验跑两遍全量": [
+      "test_v1_gate_from_full.TestFullRewritesTrackedArtifact.test_verify_setup_全量只跑一次"
+    ],
+    "全量门禁_强制重跑也认": [
+      "test_v1_gate_from_full.TestVerifySetupUsesFull.test_PAIR_FRESH_TESTS_门禁照旧单独跑"
+    ],
+    "全量门禁_收窄也认": [
+      "test_v1_gate_from_full.TestDoneAffectedNarrowing.test_收窄时门禁单独跑"
+    ],
+    "全量门禁_有覆盖也认": [
+      "test_v1_gate_from_full.TestVerifySetupUsesFull.test_PAIR_TEST_CMD_覆盖_不认全量_即使与_test_cmd_相同"
+    ],
+    "全量门禁_结论恒绿": [
+      "test_v1_gate_from_full.TestDoneUsesFull.test_全量报告有红_门禁_RED_按现有文案拒绝_门禁仍不执行"
+    ],
+    "全量门禁_键为假也认": [
+      "test_v1_gate_from_full.TestVerifySetupControlKeyFalse.test_全量红_status_照旧_GREEN"
     ],
     "共用目录警告不看 sync": [
       "test_v1_shared_dir_role.TestNoWarningWhenSynced.test_sync_为真时不警告"
