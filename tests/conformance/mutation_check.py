@@ -2403,6 +2403,46 @@ MUTATIONS = [
     ('粘标点_只点名第一个',
      '                % (rel, "、".join(stuck), basis))',
      '                % (rel, stuck[0], basis))'),
+
+    ('全量门禁_不查报告与退出码一致',
+     '    if full_reds is None:\n        return None\n    print(GATE_FROM_FULL_NOTE',
+     '    if full_reds is None:\n        full_reds = []\n    print(GATE_FROM_FULL_NOTE'),
+
+    ('全量门禁_键为假也认',
+     '(log_rel not in (None, TESTLOG_REL) or not cfg.get("full_includes_gate")',
+     '(log_rel not in (None, TESTLOG_REL)'),
+
+    ('全量门禁_有覆盖也认',
+     'or not full_report or os.environ.get("PAIR_TEST_CMD")',
+     'or not full_report'),
+
+    ('全量门禁_不比报告哈希',
+     '    if full_rec is None or full_rec[2] != report_digest(root, full_report):',
+     '    if full_rec is None:'),
+
+    ('全量门禁_强制重跑也认',
+     '            or os.environ.get("PAIR_FRESH_TESTS") == "1" or gate_cmd != cfg.get("test_cmd")):',
+     '            or gate_cmd != cfg.get("test_cmd")):'),
+
+    ('全量门禁_收窄也认',
+     'or os.environ.get("PAIR_FRESH_TESTS") == "1" or gate_cmd != cfg.get("test_cmd")):',
+     'or os.environ.get("PAIR_FRESH_TESTS") == "1"):'),
+
+    ('全量门禁_不比内容指纹',
+     '    if full_rec[0] != content_fingerprint(root, cfg, full_cmd):\n        return None',
+     '    pass'),
+
+    ('全量门禁_结论恒绿',
+     '    return not full_reds, full_reds',
+     '    return True, full_reds'),
+
+    ('全量门禁_完成交接不先跑全量',
+     '    if target == "DONE" and cfg.get("full_includes_gate") and cfg.get("full_test_cmd"):',
+     '    if False:'),
+
+    ('全量门禁_开工前校验跑两遍全量',
+     '        full_ok, full_baseline = vs_early_full or run_tests_detail(',
+     '        full_ok, full_baseline = run_tests_detail('),
 ]
 
 # unittest 的失败行有两种形态:
