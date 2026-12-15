@@ -395,6 +395,8 @@ def load_config(root, required=True):
     cfg.setdefault("full_test_report", None)
     # W60:工作项进行中门禁只跑受影响的测试(可选,`{paths}` 占位符);必须同时配了全量与全量报告。
     cfg.setdefault("affected_test_cmd", None)
+    # W107:人类声明"全量是门禁的超集"时,同一内容的全量记录直接给出门禁结论,门禁不再单独跑。
+    cfg.setdefault("full_includes_gate", False)
     cfg.setdefault("plan_file", "docs/PLAN.md")
     cfg.setdefault("contract_file", "docs/CONTRACT.md")
     cfg.setdefault("sync", False)
@@ -968,9 +970,39 @@ def read_report(root, report_rel, rc):
     return failed, None
 
 
+GATE_FROM_FULL_NOTE = "[结对协议] 门禁结论取自全量(同一内容,见 %s),门禁命令这一次不单独跑。"
+
+
+def gate_from_full(root, cfg, gate_cmd, log_rel):
+    """门禁结论能不能直接取自全量(W107)→ (是否绿, 红用例列表) 或 None(照旧跑门禁)。
+
+    全部成立才认:配了 `full_includes_gate` 与全量报告;这一次是门禁、命令就是配置里的 `test_cmd`
+    (`PAIR_TEST_CMD` 覆盖与 affected 收窄都不认,不看值);没有 `PAIR_FRESH_TESTS=1`;全量日志最后一条记录的指纹等于
+    当前内容配全量命令的指纹,报告哈希对得上(W58);报告读得出且与退出码一致。只有变异存活时(报告无红、退出码非零)
+    报告与退出码对不上,于是退回单独跑门禁 —— 只有用例红才让门禁红。"""
+    full_cmd, full_report = cfg.get("full_test_cmd"), cfg.get("full_test_report")
+    if (log_rel not in (None, TESTLOG_REL) or not cfg.get("full_includes_gate")
+            or not full_cmd or not full_report or os.environ.get("PAIR_TEST_CMD")
+            or os.environ.get("PAIR_FRESH_TESTS") == "1" or gate_cmd != cfg.get("test_cmd")):
+        return None
+    full_rec = last_test_record(root / FULL_TESTLOG_REL)
+    if full_rec is None or full_rec[2] != report_digest(root, full_report):
+        return None
+    if full_rec[0] != content_fingerprint(root, cfg, full_cmd):
+        return None
+    full_reds, _ = read_report(root, full_report, full_rec[1])
+    if full_reds is None:
+        return None
+    print(GATE_FROM_FULL_NOTE % FULL_TESTLOG_REL)
+    return not full_reds, full_reds
+
+
 def run_tests_detail(root, cfg, cmd=None, log_rel=None):
     """跑一条测试命令(或复用上一次),返回 (是否绿, 红用例列表或 None)。读不出报告时往 stderr 打一行警告。"""
     report_rel = report_for(cfg, log_rel)
+    taken = gate_from_full(root, cfg, cmd or gate_command(root, cfg, log_rel), log_rel)
+    if taken is not None:                              # W107:红用例列表也取自全量报告
+        return taken
     green = run_tests(root, cfg, cmd=cmd, log_rel=log_rel)
     log = root / (log_rel or TESTLOG_REL)
     rec = last_test_record(log)
@@ -1023,6 +1055,9 @@ def run_tests(root, cfg, cmd=None, log_rel=None):
     cmd = cmd or gate_command(root, cfg, log_rel)
     if not cmd:
         die("未配置 test_cmd。请编辑 %s 填入本项目的测试命令。" % CONFIG_REL)
+    taken = gate_from_full(root, cfg, cmd, log_rel)
+    if taken is not None:
+        return taken[0]
     log = root / (log_rel or TESTLOG_REL)
     report_rel = report_for(cfg, log_rel)
     key = content_fingerprint(root, cfg, cmd)
@@ -3425,6 +3460,11 @@ def cmd_handoff(root, cfg, args):
     # --- 红绿不变量(按工作项类型) ---------------------------------------
     # 异议路径豁免:dev 正是因为测试写错、弄不绿才打回的,拿红绿卡他等于
     # 逼他照着错误的断言写实现。
+    early_full = None
+    if target == "DONE" and cfg.get("full_includes_gate") and cfg.get("full_test_cmd"):
+        # W107:先跑全量,下面的门禁于是直接取它的结论;完成时其余全量检查用这一次的结果,不再问第二遍
+        # (全量若改写了被跟踪的产物,内容指纹会变,再问一遍就会整套重跑)。
+        early_full = run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"], log_rel=FULL_TESTLOG_REL)
     green = run_tests(root, cfg)
     # 两处豁免,同一个理由:拿红绿卡住的是修正动作本身。
     #   1. 提异议的那一回合 —— 全豁免。dev 正是因为弄不绿才打回的。
@@ -3510,7 +3550,7 @@ def cmd_handoff(root, cfg, args):
     full_green, full_failed_cases, full_new = True, None, []
     full_executed, full_gone, renames_matched = None, [], []
     if target == "DONE" and cfg.get("full_test_cmd"):
-        full_green, full_failed_cases = run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"],
+        full_green, full_failed_cases = early_full or run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"],
                                                          log_rel=FULL_TESTLOG_REL)
         full_new = new_full_failures(full_failed_cases, state.get("full_failures"))
         full_executed = report_executed(root, cfg)
@@ -5950,6 +5990,8 @@ def cmd_verify_setup(root, cfg, args):
             bad("配了 affected_test_cmd,却没配 %s。回合内只跑受影响的测试,漏选的回归要靠\n"
                 "      完成时的全量(full_test_cmd)与它的报告(full_test_report)拦下;缺了就会静默放过。"
                 % " 与 ".join(missing))
+    if cfg.get("test_cmd") and cfg.get("full_includes_gate") and cfg.get("full_test_cmd"):
+        run_tests(root, cfg, cmd=cfg["full_test_cmd"], log_rel=FULL_TESTLOG_REL)   # W107:先跑全量,门禁取它的结论
     if not cfg.get("test_cmd"):
         bad("未配置 test_cmd")
     elif not run_tests(root, cfg):

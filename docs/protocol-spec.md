@@ -494,6 +494,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `test_report` | string\|null | `null` | `test_cmd` 写出的 JUnit XML 路径(W58)。配了之后 `status` 列出红着的用例;执行前删旧报告,读不出或与退出码对不上就只看退出码并警告。报告豁免写权限边界、不进提交 |
 | `full_test_report` | string\|null | `null` | `full_test_cmd` 写出的 JUnit XML 路径(W58),同上 |
 | `affected_test_cmd` | string\|null | `null` | 工作项进行中的门禁只跑受影响的测试(W60)。`{paths}` 换成自认领起本工作项改动的路径(只留存在的文件、去掉协议产物,逐个 shell 转义)。只在配了 `full_test_cmd` 与 `full_test_report` 时用(`verify-setup` 检查);没有 `item_base`、路径为空或超过 200 条、`PAIR_TEST_CMD` 覆盖、空闲时用 `test_cmd`。配了 `test_report` 时它也要写那份报告 |
+| `full_includes_gate` | bool | `false` | 人类声明"全量是门禁的超集"(W107)。为真且配了 `full_test_report` 时,门禁命令就是 `test_cmd`、全量日志最后一条记录与当前内容同指纹、报告哈希对得上、报告读得出且与退出码一致 → 门禁不再单独跑,结论 = 全量报告里没有红,红用例也取自它;只有变异存活(报告无红而退出码非零)、报告读不出或被改、`PAIR_TEST_CMD` 覆盖、affected 收窄、`PAIR_FRESH_TESTS=1` 时照旧单独跑门禁。为真时完成交接与 `verify-setup` 先跑全量 |
 | `plan_file` | string | `docs/PLAN.md` | — |
 | `contract_file` | string | `docs/CONTRACT.md` | — |
 | `sync` | bool | `false` | 分离工作副本拓扑:status 前 pull,handoff 后 push |
