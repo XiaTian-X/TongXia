@@ -1288,3 +1288,11 @@
   第二段必须 failfast:实测不停时 5 个变异 1480 秒(比旧串行还慢),停了 129.5 秒。
 - 已否决: 第二段跑完全部(并行抢核且不在首个失败处停,实测更慢);`harness.py` 改动也进第一段(它影响所有用例,第一段挑不出来);缓存多存几个抓手(`loaded` 的失效判定会更频繁,沿用 `MAX_CACHED = 1`)。
 - 影响路径: `tests/conformance/mutation_check.py`, `tests/conformance/run.py`, `tests/conformance/test_v1_mutation_fallback.py`
+
+## W105 — run.py 的 JUnit 报告写出跳过:分片改由 run.py --shard 跑,回收跳过清单
+
+- 理由: `-q` 的输出看不到哪条跳过,报告把跳过记成通过,W61 的"不再跑的用例"看不见"变成跳过"(tester 补测:隔离副本里 12 条跳过)。
+  分片改由本文件的 `--shard` 模式跑,运行器与 `-q` 相同(输出逐字一样、退出码同口径),跑完把 `result.skipped` 写进临时清单;类与模块级跳过的占位展开成它管着的用例;红优先。`pair.py` 不改 —— `junit_executed` 本来就不把带 `<skipped/>` 的算跑过。
+- 已否决: 解析 `-v` 输出找跳过(改变控制台输出,`failed_ids` 也得跟着改);改 `pair.py` 去读 `testsuite` 的计数(按 ID 比才知道是哪条)。
+- 遗留: "红优先"(subTest 里一跳过一失败)没有用例守护,review-test 手施加"跳过优先"存活;实现正确,后续项补用例。
+- 影响路径: `tests/conformance/run.py`, `tests/conformance/test_v1_run_skipped.py`
