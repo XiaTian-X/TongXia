@@ -300,6 +300,49 @@ class TestVerifySetupControlKeyFalse(GateFromFullBase):
         self.assertNotIn("红: suite.B", st.out)
 
 
+ARTIFACT_RUNNER = r'''
+import os, runpy, sys
+p = os.path.join("tests", "artifact")
+open(p, "a").write("又跑了一次\n")       # 每次长度都变:同一秒内等长改写会被 git 的 stat 缓存当成没变
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+'''
+
+
+class TestFullRewritesTrackedArtifact(GateFromFullBase):
+    """全量改写一个被跟踪的产物(本仓库的 `mutation_check.py` 会改写 `tests/conformance/mutation-cache.json`):
+    跑完之后内容指纹变了,全量记录对不上当前内容。门禁照旧单独跑(契约:指纹要相等),但全量不该因此再跑一遍 ——
+    否则键为真反倒比键为假多跑一整套。"""
+
+    def extra_config(self):
+        (self.outside / "artifact.py").write_text(ARTIFACT_RUNNER, encoding="utf-8")
+        q = lambda *a: " ".join(shlex.quote(str(x)) for x in a)
+        return {"full_test_cmd": q(sys.executable, self.outside / "artifact.py",
+                                   self.outside / "full.py", self.fullc, FULL_REPORT)}
+
+    def setUp(self):
+        super().setUp()
+        self.human_commit("tests/artifact", "0\n")
+        self.human_commit("src/artifact", "对应的实现\n")
+
+    def test_verify_setup_全量只跑一次(self):
+        r = self.verify()
+        self.assertEqual(self.fulls(), 1, "全量改写了被跟踪的产物之后又被跑了一遍:\n%r" % r)
+
+    def test_完成交接_全量只跑一次(self):
+        self.repo.advance_to("review-test")
+        self.human_commit("suite/C", "green")
+        before = self.fulls()
+        self.dev_approve()
+        self.assertEqual(self.fulls() - before, 1)
+
+
+class TestFullRewritesTrackedArtifactKeyFalse(TestFullRewritesTrackedArtifact):
+    """对照组:键为假时本来就只跑一次。"""
+
+    includes = False
+
+
 class TestNeedsFullReport(GateFromFullBase):
     """键为真但没配 `full_test_report`:无从取结论,门禁照旧跑。"""
 
