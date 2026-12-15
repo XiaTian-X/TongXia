@@ -147,7 +147,7 @@ def shard(ids, n):
     return [ids[i::n] for i in range(n) if ids[i::n]]
 
 
-def run(ids, jobs, junit=None):
+def run(ids, jobs, junit=None, failfast=False):
     if not ids:
         print("没有要跑的测试。")
         return 0
@@ -155,10 +155,13 @@ def run(ids, jobs, junit=None):
     shards = shard(ids, jobs)
     t0 = time.time()
     procs = [subprocess.Popen(
-        [sys.executable, "-m", "unittest", "-q"] + s, cwd=str(HERE),
+        [sys.executable, "-m", "unittest", "-q"] + (["-f"] if failfast else []) + s, cwd=str(HERE),
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for s in shards]
-    outs = [p.communicate()[0].decode("utf-8", "replace") for p in procs]
-    codes = [p.returncode for p in procs]
+    if failfast:
+        outs, codes = _first_failure(procs)
+    else:
+        outs = [p.communicate()[0].decode("utf-8", "replace") for p in procs]
+        codes = [p.returncode for p in procs]
     elapsed = time.time() - t0
 
     bad = [o for o, c in zip(outs, codes) if c != 0]
@@ -175,6 +178,35 @@ def run(ids, jobs, junit=None):
           % (len(ids), len(shards), elapsed,
              "全绿" if not bad else "失败 %d 项" % n_fail))
     return 0 if not bad else 1
+
+
+def _first_failure(procs):
+    """`--failfast`(W103 变异回退的第二段):任一分片红了就停掉其余分片。被停掉的分片不算红,输出照收。"""
+    import threading
+    outs, codes = [""] * len(procs), [None] * len(procs)
+    failed = threading.Event()
+
+    def reap(i, p):
+        outs[i] = p.communicate()[0].decode("utf-8", "replace")
+        codes[i] = p.returncode
+        if p.returncode != 0 and not stopped[i]:
+            failed.set()
+
+    stopped = [False] * len(procs)
+    threads = [threading.Thread(target=reap, args=(i, p)) for i, p in enumerate(procs)]
+    for t in threads:
+        t.start()
+    while any(t.is_alive() for t in threads):
+        if failed.wait(0.2):
+            for i, p in enumerate(procs):
+                if p.poll() is None:
+                    stopped[i] = True
+                    p.kill()
+            break
+    for t in threads:
+        t.join()
+    codes = [0 if stopped[i] else c for i, c in enumerate(codes)]
+    return outs, codes
 
 
 def check_env(python="python3"):
@@ -216,6 +248,10 @@ def main(argv=None):
     ap.add_argument("--changed", action="store_true",
                     help="只跑与工作区改动相关的测试")
     ap.add_argument("--list", action="store_true", help="只列出会跑哪些,不执行")
+    ap.add_argument("--failfast", action="store_true",
+                    help="任一分片出现失败就停掉其余分片(W103 变异回退的第二段用)")
+    ap.add_argument("--exclude", metavar="模块", action="append", default=[],
+                    help="不跑这个模块(整名,可重复;W103 变异回退的第二段用)")
     ap.add_argument("--junit-xml", metavar="路径", default=None,
                     help="跑完另写一份 JUnit XML(W62);不给时输出与行为不变")
     args = ap.parse_args(argv)
@@ -243,6 +279,9 @@ def main(argv=None):
             print("→ 只跑:%s\n" % " ".join(patterns))
 
     ids = all_test_ids(patterns)
+    if args.exclude:
+        drop = set(args.exclude)
+        ids = [i for i in ids if i.split(".")[0] not in drop]
     if patterns and not ids:
         # --changed 选不出测试是正常的(改的是 examples/),那条路径在上面就返回了。
         # 走到这里说明是人手打的模式匹配不到东西 —— 多半是拼错了。
@@ -262,7 +301,7 @@ def main(argv=None):
         sys.stderr.write("运行环境不满足,没有跑任何用例:\n\n  - %s\n\n见 docs/contributing.md「两条必跑的命令」。\n"
                          % "\n  - ".join(problems))
         return 3
-    return run(ids, args.jobs, junit=args.junit_xml)
+    return run(ids, args.jobs, junit=args.junit_xml, failfast=args.failfast)
 
 
 if __name__ == "__main__":
