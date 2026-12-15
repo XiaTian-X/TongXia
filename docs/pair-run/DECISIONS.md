@@ -1296,3 +1296,11 @@
 - 已否决: 解析 `-v` 输出找跳过(改变控制台输出,`failed_ids` 也得跟着改);改 `pair.py` 去读 `testsuite` 的计数(按 ID 比才知道是哪条)。
 - 遗留: "红优先"(subTest 里一跳过一失败)没有用例守护,review-test 手施加"跳过优先"存活;实现正确,后续项补用例。
 - 影响路径: `tests/conformance/run.py`, `tests/conformance/test_v1_run_skipped.py`
+
+## W106 — 测试仓库用模板复制:按五部分键在进程内缓存,真复制,开关可关
+
+- 理由: 每条用例从头装协议、`git init`、首个提交,占全量 CPU 约 13%。建仓库步骤原样搬进 `init_repo`;同一进程同一键时 `copytree` 整个目录(连 `.git`)。
+  键取契约五部分(合并后配置、协议目录逐文件、模板文本、`harness.py` 哈希、`git --version`),每次现算;模板按 pid 认,`atexit` 只删自己的,上限 24 淘汰最久没用的(不少用例的配置带临时路径,键各不相同)。
+  实测墙钟约 −6.5%、CPU 约 −8%;开、关两遍全量逐条一致。
+- 已否决: 跨进程共享模板(要锁与清理协议,串味风险大);硬链接或符号链接复制(一条用例改仓库会改到模板);不设上限(一个进程会攒下几百份)。
+- 影响路径: `tests/conformance/harness.py`, `tests/conformance/test_v1_repo_template.py`
