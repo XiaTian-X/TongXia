@@ -5990,8 +5990,10 @@ def cmd_verify_setup(root, cfg, args):
             bad("配了 affected_test_cmd,却没配 %s。回合内只跑受影响的测试,漏选的回归要靠\n"
                 "      完成时的全量(full_test_cmd)与它的报告(full_test_report)拦下;缺了就会静默放过。"
                 % " 与 ".join(missing))
+    vs_early_full = None
     if cfg.get("test_cmd") and cfg.get("full_includes_gate") and cfg.get("full_test_cmd"):
-        run_tests(root, cfg, cmd=cfg["full_test_cmd"], log_rel=FULL_TESTLOG_REL)   # W107:先跑全量,门禁取它的结论
+        # W107:先跑全量,门禁取它的结论;下面全量那一段用这一次的结果,不再问第二遍(同完成交接的 early_full)。
+        vs_early_full = run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"], log_rel=FULL_TESTLOG_REL)
     if not cfg.get("test_cmd"):
         bad("未配置 test_cmd")
     elif not run_tests(root, cfg):
@@ -6022,7 +6024,7 @@ def cmd_verify_setup(root, cfg, args):
     # --- 全量套件(只报告)---------------------------------------------------
     full_baseline, full_executed = None, None
     if cfg.get("full_test_cmd"):
-        full_ok, full_baseline = run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"],
+        full_ok, full_baseline = vs_early_full or run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"],
                                                   log_rel=FULL_TESTLOG_REL)
         full_executed = report_executed(root, cfg)     # W63:读得出就写,不看与退出码是否一致
         if not full_ok:
