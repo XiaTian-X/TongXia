@@ -1344,3 +1344,11 @@
   git 的同秒改写判定失效,同一秒等长改写被当成没改(实测 `copyfile` 5/5、`copy2` 0/5)。失败方向是放行旧结果,且本轮 W111 要更多依赖"同内容同结果",所以排在最前;人类选择并入本轮(2026-12-16)。
 - 已否决: 进行中只跑本项模块加冒烟(S3 原形式,两次评审会签在红代码上);拿掉完成时的全量兜底;快照跨进程共享。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W108 — 内容指纹的种子索引连修改时间一起复制(copy2),让 git 的同秒改写判定照常生效
+
+- 理由: git 对"条目 mtime 不早于索引文件 mtime"的条目不信 stat、重读内容;`copyfile` 让临时索引的修改时间成了"现在",同一秒等长改写的已跟踪文件 stat 全同,`add -A` 给出改写前的 blob。
+  `copy2` 保留真实索引的修改时间(纳秒精度),临时索引上看到的"可能刚改过"集合与 git 在真实索引上看到的相同 —— 等于原样借用 git 自己的保证。只改这一行,指纹组成、排除表、失败返回 None 都不动;
+  W104 的 `baseline_fingerprint` 与 W107 的 `gate_from_full` 调的就是它,跟着修好。tester 的 12 条新用例按复现 B 确定性摆时间戳(`core.trustctime=false`),现状稳定红、修后全绿。
+- 已否决: `update-index -q --refresh` / `--really-refresh`(读的仍是变新的临时索引,调查实测照样复用);不播种、空临时索引(正确但每次重哈希整个工作区,丢掉"大仓库也快");给临时索引手工 `utime` 一个更早的时间(与 `copy2` 等价而多一处要守的常量)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/improvements.md`, `tests/conformance/test_v1_fingerprint_same_second.py`, `tests/conformance/test_v1_baseline_reuse.py`
