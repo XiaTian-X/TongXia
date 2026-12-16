@@ -2443,6 +2443,14 @@ MUTATIONS = [
     ('全量门禁_开工前校验跑两遍全量',
      '        full_ok, full_baseline = vs_early_full or run_tests_detail(',
      '        full_ok, full_baseline = run_tests_detail('),
+
+    ('同秒改写_种子改回不保留修改时间的复制',
+     'shutil.copy2(str(root / seed.strip()), tmp)    # 保留修改时间,见上',
+     'shutil.copyfile(str(root / seed.strip()), tmp)'),
+
+    ('同秒改写_复制后把临时索引的修改时间刷成现在',
+     'shutil.copy2(str(root / seed.strip()), tmp)    # 保留修改时间,见上',
+     'shutil.copy2(str(root / seed.strip()), tmp)    # 保留修改时间,见上\n            os.utime(tmp, None)'),
 ]
 
 # unittest 的失败行有两种形态:

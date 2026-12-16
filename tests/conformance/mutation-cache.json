@@ -1,5 +1,5 @@
 {
-  "baseline": "5bf5224efc143c58",
+  "baseline": "508bdc9e312c025b",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -399,6 +399,12 @@
     ],
     "同名_只比标题": [
       "test_v1_decision_unique.TestNormalHandoff.test_标题相同_ID_不同放行"
+    ],
+    "同秒改写_复制后把临时索引的修改时间刷成现在": [
+      "test_v1_baseline_reuse.TestReuse.test_对照组_默认配置下改_src_重跑"
+    ],
+    "同秒改写_种子改回不保留修改时间的复制": [
+      "test_v1_baseline_reuse.TestReuse.test_对照组_默认配置下改_src_重跑"
     ],
     "唤醒立场_ACTIVATOR去掉这一段": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
