@@ -33,3 +33,27 @@ dev 交接时点名的 W60 变异"受影响测试路径含已删除的":我核�
 
 `protocol-spec`(配置表、状态表加 `green_tree`)、`command-reference` §1、`references/documents.md`、`docs/contributing.md`(W109 `--paths` 与规则自检、W110 快照与开关)、
 `improvements` 83 —— 读过,与实现一致。修了上面那处之后,`protocol-spec` 状态表里 `green_tree` 的说明请写明"门禁开跑前的内容"。
+
+---
+
+# W111 review-impl 第二轮(tester,提交 9a73ad0)
+
+## 结论:通过
+
+`pair.py` `cmd_handoff`:`tested_tree = worktree_tree(root) if target != "DONE" else None` 在 `run_tests` 之前,`green_tree = tested_tree if green else None`。
+`TestGreenIsWhatWasTested` 转绿;完成交接不算树(完成时清空,算了也不用),对。`protocol-spec` 状态表写明"门禁开跑之前",DECISIONS 有记录。
+
+## 变异点(登记 8 条,全部第一段抓到)
+
+门禁红也挪上次绿、有删除不退回 `test_cmd`、没有改动时不认 `PAIR_FRESH_TESTS=1`、门禁跑完再算树、基准只用 `item_base`、
+没有改动的判定不看删除、没配键也读上次绿、交接成功也不记。
+
+**没登记的两条:** "认领不清空"与"完成不清空"互为兜底 —— 工作项只有 DONE 一个出口,DONE 已清空,认领时就不会有残留;反过来认领清空,
+DONE 不清也读不到。各自单独去掉都抓不到(实测"认领不清空"存活),一次去掉两处 `MUTATIONS` 表达不了。`TestClaimClears` 两条守的是两处一起没了。
+
+## 顺带发现,不属于 W111:W110 快照在全量并行里偶发复制失败
+
+这一回合跑变异检查,基线(未变异)两次各红一条,不同用例(`test_v1_full_vanished`、`test_v1_executed_any_report`),同一处:
+`harness.with_snapshot` 存快照时 `copytree(repo.dir, snap)` 报源仓库 `.git/objects/xx` 不存在 —— 复制途中源仓库的对象目录没了。
+单独反复跑这两个模块全绿;关掉快照(`PAIR_HARNESS_NO_SNAPSHOT=1`)后基线全绿。排除了 git 自动维护(本机 2.54,`maintenance run --auto` 在几百个松散对象时不动)、
+线程、按前缀清临时目录;根因未定位。评审回合我改不了 `harness.py`,请人类决定是否作为下一项立项(tester 的 spec 回合修)。

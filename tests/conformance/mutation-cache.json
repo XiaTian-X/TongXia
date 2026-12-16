@@ -1,5 +1,5 @@
 {
-  "baseline": "ab3cde9c0ea7c516",
+  "baseline": "9661c3088cfc4451",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1305,6 +1305,30 @@
     ],
     "理解_额度照算": [
       "test_v1_understand.TestQuotaNotUsed.test_不计额度_额度为_0_也能进_resume_后_discussed_不变"
+    ],
+    "相对上次绿_交接成功也不记": [
+      "test_v1_affected_last_green.TestDeletionFallsBack.test_相对上次绿删了已跟踪文件_跑_test_cmd"
+    ],
+    "相对上次绿_基准只用_item_base": [
+      "test_v1_affected_last_green.TestDeletionFallsBack.test_相对上次绿删了已跟踪文件_跑_test_cmd"
+    ],
+    "相对上次绿_有删除不退回_test_cmd": [
+      "test_v1_affected_last_green.TestDeletionFallsBack.test_没有上次绿时_相对_item_base_有删除_也跑_test_cmd"
+    ],
+    "相对上次绿_没有改动时不认_PAIR_FRESH_TESTS": [
+      "test_v1_affected_last_green.TestNoChangeSinceLastGreen.test_PAIR_FRESH_TESTS_1_照旧跑_test_cmd"
+    ],
+    "相对上次绿_没有改动的判定不看删除": [
+      "test_v1_affected_last_green.TestDeletionFallsBack.test_相对上次绿删了已跟踪文件_跑_test_cmd"
+    ],
+    "相对上次绿_没配键也读上次绿": [
+      "test_v1_affected_last_green.TestWithoutAffectedKey.test_交接刚完成后的_status_照旧跑门禁"
+    ],
+    "相对上次绿_门禁红也挪上次绿": [
+      "test_v1_affected_tests.TestSelectorUsedDuringItem.test_从认领起算_dev_回合里有_tester_写的测试"
+    ],
+    "相对上次绿_门禁跑完再算树": [
+      "test_v1_affected_last_green.TestGreenIsWhatWasTested.test_门禁改写了被跟踪的文件_之后的_status_要再测改写后的内容"
     ],
     "第二次打回改成按工作项算": [
       "test_v1_validity.TestSameTurnGatesUnchanged.test_第二次打回_更早回合的决策不算"

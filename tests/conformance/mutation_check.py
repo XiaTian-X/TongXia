@@ -2451,6 +2451,38 @@ MUTATIONS = [
     ('同秒改写_复制后把临时索引的修改时间刷成现在',
      'shutil.copy2(str(root / seed.strip()), tmp)    # 保留修改时间,见上',
      'shutil.copy2(str(root / seed.strip()), tmp)    # 保留修改时间,见上\n            os.utime(tmp, None)'),
+
+    ('相对上次绿_门禁红也挪上次绿',
+     'green_tree = tested_tree if green else None',
+     'green_tree = tested_tree'),
+
+    ('相对上次绿_有删除不退回_test_cmd',
+     'if deleted_paths(root, cfg, base) != []:',
+     'if False:'),
+
+    ('相对上次绿_没有改动时不认_PAIR_FRESH_TESTS',
+     'if (os.environ.get("PAIR_TEST_CMD") or os.environ.get("PAIR_FRESH_TESTS") == "1"\n            or not cfg.get("affected_test_cmd")',
+     'if (os.environ.get("PAIR_TEST_CMD")\n            or not cfg.get("affected_test_cmd")'),
+
+    ('相对上次绿_门禁跑完再算树',
+     'tested_tree = worktree_tree(root) if target != "DONE" else None\n    green = run_tests(root, cfg)\n',
+     'green = run_tests(root, cfg)\n    tested_tree = worktree_tree(root) if target != "DONE" else None\n'),
+
+    ('相对上次绿_基准只用_item_base',
+     'return state.get("green_tree") or state.get("item_base")',
+     'return state.get("item_base")'),
+
+    ('相对上次绿_没有改动的判定不看删除',
+     'if deleted_paths(root, cfg, tree) != [] or item_changed_paths(root, cfg, tree) != []:',
+     'if item_changed_paths(root, cfg, tree) != []:'),
+
+    ('相对上次绿_没配键也读上次绿',
+     'or not cfg.get("affected_test_cmd") or log_rel not in (None, TESTLOG_REL)',
+     'or log_rel not in (None, TESTLOG_REL)'),
+
+    ('相对上次绿_交接成功也不记',
+     'state["green_tree"] = green_tree',
+     'pass'),
 ]
 
 # unittest 的失败行有两种形态:
