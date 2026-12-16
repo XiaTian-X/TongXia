@@ -1304,3 +1304,29 @@
     ②完成交接与 `verify-setup` 在键为真时先跑全量;③报告读不出、对不上(含只有变异存活)、`PAIR_TEST_CMD` 覆盖、affected 收窄、`PAIR_FRESH_TESTS=1` 时照旧单独跑门禁;
     ④`protocol-spec`、`references/documents.md`、`command-reference`、`docs/contributing.md`(含 W103–W106 涉及的段落)跟上;开放条目在 `improvements.md` 补登并标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 门禁结论取自全量
+
+### 第六十三轮:测试耗时第二批(讨论稿 `docs/reviews/test-time-discussion.md` 的 T3 与 S4 第二步)
+
+> 人类裁决原话「第二批立项，作为第六十三轮」(`2ca84e0`,经 tester 会话代录),授权 dev 代笔立项。
+> T3:现在的 `affected_test_cmd`(W60)按整个工作项累计的改动选,impl 之后 `pair.py` 一直在列表里、`run.py` 的规则一见它就是全量,只省得下 spec 那一次;改成相对"上次跑绿那次"选,review-impl 等回合只跑真正改过的那几个模块。
+> S4 第二步:`advance_to` / `ReportBase._cycle` 的场景快照,带开关,判据是开关两次全量逐条一致。
+> **T3 生效的显式前提(人类亲手做,agent 不代改):** W108 与 W110 都完成后,人类在冻结路径 `.pair/config.json` 加一行
+> `"affected_test_cmd": "python3 tests/conformance/run.py --junit-xml .pair/junit.xml --paths {paths}"` 并提交。没配这一行,本轮三项落地后门禁行为与现在相同;收益从配好之后的下一个工作项起才测得到。
+> 前两项在 tester 路径,用 `[cover]`(同 W33);它们的文档随 W110 的 impl 一起改。第六十二轮的两条遗留(全量改写变异缓存时门禁仍单独跑;W57 指纹疑似漏认同一秒等长改写)不在本轮。
+
+- [ ] **W108** [cover] — `run.py` 按给定路径选测试,依赖规则逐条核对
+  - **来源**:讨论稿 T3 的前提(tester:"落地前要把规则逐条对一遍",已知缺口 `examples/` → `test_v1_shipped`)
+  - 验收标准:①`run.py --paths <路径…>` 按 `CHANGED_RULES` 选模块(与 `--changed` 同一套规则),命中全量就跑全量,选不出模块时仍写一份空的 JUnit 报告并以 0 退出;
+    ②规则逐条核对:每个测试模块读的仓库路径都被规则映射到该模块或全量(`examples/` 的缺口补上),核对结果有用例守住;③不给 `--paths` 时行为不变
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 按给定路径选测试
+- [ ] **W109** [cover] — 场景快照:`advance_to` 与 `ReportBase._cycle` 复制代替重放
+  - **来源**:讨论稿 S4 第二步
+  - 验收标准:①同一工作进程里,同一个键的场景推进结果存成快照,之后整目录(连 `.git`)复制代替重放;键覆盖调用前 HEAD 的树与提交序列、工作区与索引内容、`.pair/state.json`、参数、全部 `PAIR_` 环境变量;
+    ②`PAIR_HARNESS_NO_SNAPSHOT=1` 关掉;开、关快照各跑一遍全量逐条一致(含跳过);快照目录里搜不到临时目录名;依赖时间戳与提交数的用例逐个确认
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 场景快照
+- [ ] **W110** [feature] — 受影响测试相对上次跑绿那次选
+  - **来源**:讨论稿 T3
+  - 验收标准:①交接时门禁绿,记下这次门禁测的内容;工作项进行中 `affected_test_cmd` 的路径从它算起(没有时照旧从 `item_base`);门禁红、被拒时不动,认领时清空;
+    ②相对基准有删除的路径时跑 `test_cmd`;相对上次绿没有改动时门禁不执行、结论为绿(`PAIR_FRESH_TESTS=1` 照旧跑);③没配 `affected_test_cmd` 时行为与现在逐条一致;
+    ④`protocol-spec`(配置与状态表)、`command-reference`、`references/documents.md`、`docs/contributing.md`(含 W108、W109 的段落)跟上;开放条目在 `improvements.md` 补登并标 ✅
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 受影响测试相对上次绿
