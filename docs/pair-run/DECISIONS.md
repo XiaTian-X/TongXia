@@ -1381,3 +1381,10 @@
   引用指向包一层的提交(会在 `git log --all` 里多出一条无关的历史;引用直接指向树 git 允许、`log --all` 跳过)。
 - 副作用: W60 的变异"受影响测试路径含已删除的"在本项之后近乎等价 —— 有删除时 `gate_command` 已先退回 `test_cmd`,`is_file` 过滤只剩"指向目录的符号链接"一类边角;交 tester 在 review-impl 决定退役或改写。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/protocol-spec.md`, `docs/command-reference.md`, `.agents/skills/pair-protocol/references/documents.md`, `docs/contributing.md`, `docs/improvements.md`, `tests/conformance/test_v1_affected_last_green.py`, `tests/conformance/test_v1_affected_tests.py`
+
+## W111 — 上次绿记的是门禁开跑之前的树,门禁绿才用(review-impl 打回后修)
+
+- 理由: 跑完再算树时,门禁命令改写的被跟踪文件(本仓库 `mutation_check` 改写的变异缓存)会被当成测过;下一次 `status` 相对它"没有改动",`unchanged_since_green` 直接判绿 ——
+  比 W57 还松(W57 会因内容变了而重跑)。改为交接时门禁开跑之前用临时索引写树,门禁绿才把它当上次绿;完成交接不算(完成时清空)。tester 的 `TestGreenIsWhatWasTested` 复现并守住。
+- 已否决: 跑完再算、只排除已知会被改写的文件(要列举所有项目的副产物,漏一个就放行);门禁后比较前后两棵树、有差就不记(门禁绿却不挪基准,收窄白做,且 `status` 下一次照样要跑)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/protocol-spec.md`, `tests/conformance/test_v1_affected_last_green.py`

@@ -560,7 +560,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `last_full_failed` | bool | 最近一次工作项完成时,全量套件(`full_test_cmd`)是否红。PLAN 全部完成之后 `status` / `whose-turn` / `handoff` 的完成提示读它:为真时不说"请向人类报告项目完成",改说项目算不算结束由人类决定。没配 `full_test_cmd` 记为 `false`;老状态没有这个键按 `false` |
 | `full_failures` | string[]\|null | 上一次全量里红着的用例 ID(排序列表,W59)。`verify-setup` 跑全量且读得出 `full_test_report` 时写入,每次工作项完成时更新;完成时新增的红 = 这一次红着的 − 它。不知道时为 `null`(没配报告、报告读不出、老状态),那时完成照旧只报告 |
 | `item_base` | string\|null | 认领那一刻的 HEAD(W60)。本工作项还没跑绿过时 `affected_test_cmd` 的路径从它算起;老状态没有它时门禁用 `test_cmd` |
-| `green_tree` | string\|null | 本工作项上次跑绿的门禁测的内容(git 树 sha,W111)。交接成功且门禁绿时写入,门禁红、交接被拒时不动,认领与完成时清空;`affected_test_cmd` 的路径从它算起。树由本地引用 `refs/pair/last-green` 钉住,不被 gc 回收(那棵树与交接提交的树只差随后写的协议产物,对象不同,没有提交引用它);对象不在了时门禁用 `test_cmd`。老状态没有这个键 = 没有上次绿 |
+| `green_tree` | string\|null | 本工作项上次跑绿的门禁测的内容(git 树 sha,W111):门禁**开跑之前**的工作区,门禁命令改写的被跟踪文件不算测过。交接成功且门禁绿时写入,门禁红、交接被拒时不动,认领与完成时清空;`affected_test_cmd` 的路径从它算起。树由本地引用 `refs/pair/last-green` 钉住,不被 gc 回收(那棵树与交接提交的树只差随后写的协议产物,对象不同,没有提交引用它);对象不在了时门禁用 `test_cmd`。老状态没有这个键 = 没有上次绿 |
 | `discuss` | object\|null | 讨论阶段的现场(W67,§5.6):`{proposal, why, opened_by, turn, spoke, suspended}`,understand 模式另有 `mode: "understand"` 与 `speeches`(累计发言次数,W72);不在讨论时为 `null` |
 | `discussed` | string[] | 每次 `resume` 记一次工作项 ID(可重复,W69)。进入时按当前工作项的出现次数与 `discuss_limit` 比;`claim` 不清 |
 | `renamed_tests` | object | 本工作项里 tester 声明过的用例改名 `{旧用例ID: 新用例ID}`(W78)。完成时旧名不再跑、新名在这一次全量报告里跑过的不算不再跑;⑱ 同样扣除;认领与完成时清空;老状态没有它 = 没有声明 |

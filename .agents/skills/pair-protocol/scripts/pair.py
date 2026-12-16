@@ -3539,9 +3539,11 @@ def cmd_handoff(root, cfg, args):
         # W107:先跑全量,下面的门禁于是直接取它的结论;完成时其余全量检查用这一次的结果,不再问第二遍
         # (全量若改写了被跟踪的产物,内容指纹会变,再问一遍就会整套重跑)。
         early_full = run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"], log_rel=FULL_TESTLOG_REL)
+    # W111:门禁**开跑之前**的内容才是这次门禁测的 —— 门禁命令可能改写被跟踪的文件(如变异缓存),跑完再算会记下没测过的内容。
+    # 门禁绿才用;交接成功落盘时才写进状态(被拒就什么都不留)。完成时清空,不必算。
+    tested_tree = worktree_tree(root) if target != "DONE" else None
     green = run_tests(root, cfg)
-    # W111:门禁绿时记下这一刻的内容;交接成功落盘时才写进状态(被拒就什么都不留)。
-    green_tree = worktree_tree(root) if green else None
+    green_tree = tested_tree if green else None
     # 两处豁免,同一个理由:拿红绿卡住的是修正动作本身。
     #   1. 提异议的那一回合 —— 全豁免。dev 正是因为弄不绿才打回的。
     #   2. 打回之后紧接着的 spec 回合 —— **只豁免 RED**。tester 在按意见修测试,
