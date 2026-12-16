@@ -58,6 +58,7 @@ CI(`.github/workflows/tests.yml`)在 ubuntu/macos × 3.9/3.12/3.14 上跑同一�
 
 ```bash
 python3 tests/conformance/run.py --changed   # 按 git diff 选测试模块
+python3 tests/conformance/run.py --paths docs/x.md tests/conformance/test_a.py   # 按给定路径选(W109)
 python3 tests/conformance/run.py memory      # 模块名模糊匹配
 python3 tests/conformance/run.py -j1         # 串行,调试时输出不交错
 python3 tests/conformance/run.py --list      # 只列出会跑哪些
@@ -72,10 +73,21 @@ python3 tests/conformance/run.py --list      # 只列出会跑哪些
 模板文本、`harness.py` 自身与 `git --version`,复制连 `.git`、不共享不链接。怀疑串味时用
 `PAIR_HARNESS_NO_TEMPLATE=1` 让每条都从头建,两种跑法的结果应逐条一致。
 
+`advance_to` 与 `ReportBase._cycle` 推进出来的场景也按键存成进程内快照(W110),同一键再来时整目录复制代替重放。
+键收调用前 HEAD 的 sha 与提交序列、工作区(含被忽略的文件)与索引、`.pair/state.json`、调用参数、全部 `PAIR_` 环境变量;
+推进后写进了自己绝对路径的场景不存。sha 进键之后命中不多(全量实测只快约 2%),但少了它会串味。
+新用例若改 `PATH`、`GIT_*` 等非 `PAIR_` 变量再推进场景,键看不见,要么带 `PAIR_HARNESS_NO_SNAPSHOT=1`,要么扩键。
+`PAIR_HARNESS_NO_SNAPSHOT=1` 关掉快照,开关两种跑法的结果应逐条一致。
+
 `--changed` 的取舍写在 `CHANGED_RULES` 里,原则是**保守优先**:没有匹配规则的
 改动一律跑全量。**改了 `pair.py` 也一律跑全量** —— 不是做不到更细,是做细了
 不安全:守卫之间有顺序依赖,靠路径猜覆盖面会漏。真正需要细粒度选择的是变异
 检查,那里用的是缓存,见下。
+
+`--paths <路径…>`(W109)用同一套规则选模块,给协议的 `affected_test_cmd` 用:按**整名**取模块(`--changed` 是模糊匹配);
+规则指向的模块不存在就跑全量;选不出模块时不跑用例,但给了 `--junit-xml` 仍写一份空报告(旧报告不能冒充这一次)。
+规则的缺口由 `test_v1_run_paths` 静态扫描每个测试模块读的仓库路径与 import 守住:测试新读一处仓库文件、新导入另一个测试模块,
+要在 `CHANGED_RULES`、`EXAMPLE_READERS` 或 `IMPORTED_BY` 补上,否则规则自检变红。运行时拼出来的路径扫不到,要手补。
 
 ### mutation_check.py:缓存
 

@@ -1370,3 +1370,14 @@
   实测全量开 234.8 秒、关 240.2 秒,只快约 2%(讨论稿估 30–40%):sha 进键后只有起点逐个提交相同的场景才命中。开关默认开,开、关逐条一致,留着无害。
 - 已否决: 键里不放 sha(实测串味);只按 `content_fingerprint` 口径算工作区(看不见被忽略的测试记录);跨进程共享快照(契约「不做」);命中率低就拿掉快照(逐条一致、无害,是否继续优化交人类)。
 - 影响路径: `tests/conformance/harness.py`, `tests/conformance/test_v1_report.py`, `tests/conformance/test_v1_scene_snapshot.py`, `tests/conformance/run.py`
+
+## W111 — 受影响测试相对本工作项上次跑绿的门禁选:交接成功且门禁绿时记下那一刻的树,本地引用钉住;没有改动判绿不跑,有删除跑 test_cmd
+
+- 理由: W60 的基准是 `item_base`,impl 之后 `pair.py` 常驻改动列表,收窄名存实亡。门禁绿时用临时索引(同 `content_fingerprint`,种子 `copy2`)把工作区写成树,交接成功落盘时才写进 `green_tree` ——
+  门禁红(豁免的回合)、交接被拒都不挪;认领与完成时清空。这棵树比交接提交少了随后写的协议产物,对象不同、没有提交引用它,所以用本地引用 `refs/pair/last-green` 钉住(实测 `git log --all` 不受影响、`gc --prune=now` 不回收、推送 `main` 不带它);
+  对象万一不在,`git diff` 失败,门禁退回 `test_cmd`。基准一挪,交接刚完成时改动集为空;W60 对空路径退回 `test_cmd` 而那条命令没有可复用的记录,所以"相对上次绿一处没变"判绿不跑(`PAIR_FRESH_TESTS=1` 照跑)。
+  删掉的已跟踪文件交不给选择器,而它可能是别的测试的依赖,相对基准有删除就跑 `test_cmd`(对 `item_base` 同样适用,改了 W60 那条老用例)。
+- 已否决: 基准存交接提交的 sha(状态随同一个提交落地,写不进自己的 sha);按"最后一次改状态的提交"反推基准(请求、代办等提交也改状态,推理脆弱);不钉引用(两周后可能被 gc,虽然退回 `test_cmd` 是安全的,但契约要求不被回收);
+  引用指向包一层的提交(会在 `git log --all` 里多出一条无关的历史;引用直接指向树 git 允许、`log --all` 跳过)。
+- 副作用: W60 的变异"受影响测试路径含已删除的"在本项之后近乎等价 —— 有删除时 `gate_command` 已先退回 `test_cmd`,`is_file` 过滤只剩"指向目录的符号链接"一类边角;交 tester 在 review-impl 决定退役或改写。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/protocol-spec.md`, `docs/command-reference.md`, `.agents/skills/pair-protocol/references/documents.md`, `docs/contributing.md`, `docs/improvements.md`, `tests/conformance/test_v1_affected_last_green.py`, `tests/conformance/test_v1_affected_tests.py`

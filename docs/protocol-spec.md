@@ -493,7 +493,7 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `full_test_cmd` | string\|null | `null` | 全量套件。只在工作项完成时跑一次,**只报告不阻断**(退出码 2) |
 | `test_report` | string\|null | `null` | `test_cmd` 写出的 JUnit XML 路径(W58)。配了之后 `status` 列出红着的用例;执行前删旧报告,读不出或与退出码对不上就只看退出码并警告。报告豁免写权限边界、不进提交 |
 | `full_test_report` | string\|null | `null` | `full_test_cmd` 写出的 JUnit XML 路径(W58),同上 |
-| `affected_test_cmd` | string\|null | `null` | 工作项进行中的门禁只跑受影响的测试(W60)。`{paths}` 换成自认领起本工作项改动的路径(只留存在的文件、去掉协议产物,逐个 shell 转义)。只在配了 `full_test_cmd` 与 `full_test_report` 时用(`verify-setup` 检查);没有 `item_base`、路径为空或超过 200 条、`PAIR_TEST_CMD` 覆盖、空闲时用 `test_cmd`。配了 `test_report` 时它也要写那份报告 |
+| `affected_test_cmd` | string\|null | `null` | 工作项进行中的门禁只跑受影响的测试(W60)。`{paths}` 换成本工作项**上次跑绿的门禁**那一刻的内容到工作区的改动路径,本工作项还没跑绿过时从认领那一刻算(W111;只留存在的文件、去掉协议产物,逐个 shell 转义)。只在配了 `full_test_cmd` 与 `full_test_report` 时用(`verify-setup` 检查);没有 `item_base`、路径为空或超过 200 条、相对基准有已跟踪文件被删除、`PAIR_TEST_CMD` 覆盖、空闲时用 `test_cmd`。相对上次跑绿一处没变时门禁不执行、结论为绿,打印一行说明(`PAIR_FRESH_TESTS=1` 照旧跑 `test_cmd`)。配了 `test_report` 时它也要写那份报告 |
 | `full_includes_gate` | bool | `false` | 人类声明"全量是门禁的超集"(W107)。为真且配了 `full_test_report` 时,门禁命令就是 `test_cmd`、全量日志最后一条记录与当前内容同指纹、报告哈希对得上、报告读得出且与退出码一致 → 门禁不再单独跑,结论 = 全量报告里没有红,红用例也取自它;只有变异存活(报告无红而退出码非零)、报告读不出或被改、`PAIR_TEST_CMD` 覆盖、affected 收窄、`PAIR_FRESH_TESTS=1` 时照旧单独跑门禁。为真时完成交接与 `verify-setup` 先跑全量 |
 | `plan_file` | string | `docs/PLAN.md` | — |
 | `contract_file` | string | `docs/CONTRACT.md` | — |
@@ -559,7 +559,8 @@ PAIR_ROLE=human pair.py ratify docs/proposals/<主题>.md   # 人类:核对后�
 | `reviewed_contract` | string\|null | 最近一次 review-impl approve 时契约文件**工作区内容**的 blob sha。捷径要求现在的契约与它相同 |
 | `last_full_failed` | bool | 最近一次工作项完成时,全量套件(`full_test_cmd`)是否红。PLAN 全部完成之后 `status` / `whose-turn` / `handoff` 的完成提示读它:为真时不说"请向人类报告项目完成",改说项目算不算结束由人类决定。没配 `full_test_cmd` 记为 `false`;老状态没有这个键按 `false` |
 | `full_failures` | string[]\|null | 上一次全量里红着的用例 ID(排序列表,W59)。`verify-setup` 跑全量且读得出 `full_test_report` 时写入,每次工作项完成时更新;完成时新增的红 = 这一次红着的 − 它。不知道时为 `null`(没配报告、报告读不出、老状态),那时完成照旧只报告 |
-| `item_base` | string\|null | 认领那一刻的 HEAD(W60)。`affected_test_cmd` 的路径从它算起;老状态没有它时门禁用 `test_cmd` |
+| `item_base` | string\|null | 认领那一刻的 HEAD(W60)。本工作项还没跑绿过时 `affected_test_cmd` 的路径从它算起;老状态没有它时门禁用 `test_cmd` |
+| `green_tree` | string\|null | 本工作项上次跑绿的门禁测的内容(git 树 sha,W111)。交接成功且门禁绿时写入,门禁红、交接被拒时不动,认领与完成时清空;`affected_test_cmd` 的路径从它算起。树由本地引用 `refs/pair/last-green` 钉住,不被 gc 回收(那棵树与交接提交的树只差随后写的协议产物,对象不同,没有提交引用它);对象不在了时门禁用 `test_cmd`。老状态没有这个键 = 没有上次绿 |
 | `discuss` | object\|null | 讨论阶段的现场(W67,§5.6):`{proposal, why, opened_by, turn, spoke, suspended}`,understand 模式另有 `mode: "understand"` 与 `speeches`(累计发言次数,W72);不在讨论时为 `null` |
 | `discussed` | string[] | 每次 `resume` 记一次工作项 ID(可重复,W69)。进入时按当前工作项的出现次数与 `discuss_limit` 比;`claim` 不清 |
 | `renamed_tests` | object | 本工作项里 tester 声明过的用例改名 `{旧用例ID: 新用例ID}`(W78)。完成时旧名不再跑、新名在这一次全量报告里跑过的不算不再跑;⑱ 同样扣除;认领与完成时清空;老状态没有它 = 没有声明 |
