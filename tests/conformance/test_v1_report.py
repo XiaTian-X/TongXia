@@ -7,7 +7,7 @@
 全 approve 的历史必须被标出来 —— **判据是比率行上的 `!!` 标记**,不是散文:口径重写会改措辞,不该以"功能回归"的样子变红(W47)。
 """
 
-from harness import EVIDENCE, PairTestCase, with_loc
+from harness import EVIDENCE, PairTestCase, with_loc, with_snapshot
 from test_v1_memory import LONG_NOTE
 
 PLAN_3 = """# 项目规划
@@ -54,7 +54,12 @@ class ReportBase(PairTestCase):
         """走完一个 feature 工作项。bounce=True 时在 review-impl 打回一次。
 
         `note=True` 时在完成前写一份够长的笔记 —— 只有那样,完成时带的
-        `--no-decision` 才真的被晋升闸读到(W14:声明只在生效时留痕)。"""
+        `--no-decision` 才真的被晋升闸读到(W14:声明只在生效时留痕)。
+        同一进程里同样的起点与参数用快照(W110)。"""
+        with_snapshot(self.repo, "ReportBase._cycle", (item, bool(bounce), bool(note)),
+                      lambda: self._replay_cycle(item, bounce, note))
+
+    def _replay_cycle(self, item, bounce, note):
         self.repo.advance_to("review-impl", item=item)
         if bounce:
             self.repo.run("handoff", "changes", with_loc("这里不对"), role="tester")

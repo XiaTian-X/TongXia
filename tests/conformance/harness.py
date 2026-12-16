@@ -282,6 +282,128 @@ def template_for(config=None):
     return tpl
 
 
+# ---- 场景快照(W110) -----------------------------------------------------------------------------
+# advance_to / ReportBase._cycle 重放同样的场景占全量子进程时间近六成。同一工作进程里同一个键第一次照常重放,
+# 把推进后的整个仓库(连 .git)存成快照;之后整目录复制过来,不共享、不链接。
+# 键(契约,本实现只会比它更严):调用前 HEAD 的树与提交序列、工作区与索引的内容、.pair/state.json、调用参数、
+# 进程环境里全部 PAIR_ 变量。工作区按文件逐个哈希,**含被忽略的文件**(协议日志里的指纹记录决定下一条命令跑不跑测试,
+# 比契约"同 content_fingerprint"多收了它们)。
+# 另收了调用前 HEAD 的 sha(比契约严):只比树与提交说明时,两条用例的历史内容相同而 sha 不同(提交时间不同),
+# 复制过来的仓库里装的是别人的提交,用例在推进之前记下的 sha(如 `report --since <sha>`)就不在仓库里了 ——
+# spec 回合实测 `test_v1_report_since` 因此随机红。
+NO_SNAPSHOT_ENV = "PAIR_HARNESS_NO_SNAPSHOT"
+SNAPSHOT_PREFIX = "pair-snap-"
+SNAPSHOT_LIMIT = 48
+_snapshots = {"pid": None, "root": None, "by_key": {}, "hits": 0, "misses": 0, "unsafe": 0}
+
+
+def _git_out(d, *args):
+    p = subprocess.run(("git",) + args, cwd=str(d), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    return p.stdout if p.returncode == 0 else b"(rc=%d)" % p.returncode
+
+
+def _worktree_digest(d: Path):
+    """工作区逐文件(不进 .git):相对路径、类型与可执行位、内容(符号链接取目标)。被忽略的文件也算。"""
+    h = hashlib.sha256()
+    for root, dirs, files in os.walk(str(d)):
+        dirs[:] = sorted(x for x in dirs if not (root == str(d) and x == ".git"))
+        for name in sorted(files):
+            p = Path(root) / name
+            rel = p.relative_to(d).as_posix()
+            h.update(rel.encode("utf-8") + b"\0")
+            if p.is_symlink():
+                h.update(b"L" + os.readlink(str(p)).encode("utf-8"))
+            else:
+                h.update(b"X" if os.access(str(p), os.X_OK) else b"F")
+                h.update(hashlib.sha256(p.read_bytes()).digest())
+        for name in dirs:                               # 空目录也是状态
+            h.update(Path(root, name).relative_to(d).as_posix().encode("utf-8") + b"/\0")
+    return h.hexdigest()
+
+
+def scene_key(d, name, params):
+    d = Path(d)
+    parts = [
+        name, repr(params),
+        _git_out(d, "log", "--format=%T%x00%s%x00%b%x00", "HEAD").decode("utf-8", "replace"),
+        _git_out(d, "symbolic-ref", "-q", "HEAD").decode("utf-8", "replace"),
+        _git_out(d, "rev-parse", "-q", "--verify", "HEAD").decode("utf-8", "replace"),
+        _git_out(d, "ls-files", "-s", "-z").decode("utf-8", "replace"),    # 索引:暂存了什么
+        _worktree_digest(d),                                               # 含 .pair/state.json
+        repr(sorted((k, v) for k, v in os.environ.items() if k.startswith("PAIR_"))),
+    ]
+    return hashlib.sha256("\0\0".join(parts).encode("utf-8")).hexdigest()
+
+
+def _mentions(d: Path, needles):
+    """目录里(连 .git)有没有文件含这些字节串:临时目录名不能被带进别的用例。"""
+    for root, _, files in os.walk(str(d)):
+        for name in files:
+            p = os.path.join(root, name)
+            if os.path.islink(p):
+                data = os.readlink(p).encode("utf-8")
+            else:
+                try:
+                    with open(p, "rb") as f:
+                        data = f.read()
+                except OSError:
+                    return True
+            if any(n in data for n in needles):
+                return True
+    return False
+
+
+def _drop_snapshots(pid):
+    if _snapshots["pid"] == pid and _snapshots["root"] is not None:
+        shutil.rmtree(_snapshots["root"], ignore_errors=True)
+
+
+def snapshot_stats():
+    return {k: _snapshots[k] for k in ("hits", "misses", "unsafe")}
+
+
+def _report_stats(pid, path):
+    if _snapshots["pid"] == pid:
+        with open(path, "a") as f:
+            f.write("%d %d %d\n" % (_snapshots["hits"], _snapshots["misses"], _snapshots["unsafe"]))
+
+
+def with_snapshot(repo, name, params, replay):
+    """以快照代替重放:同一进程同一键已存过就整目录复制到 repo.dir,否则 replay() 之后存下来。"""
+    if os.environ.get(NO_SNAPSHOT_ENV) == "1":
+        return replay()
+    pid = os.getpid()
+    if _snapshots["pid"] != pid:                    # 新进程(含 fork 出来的):不沿用父进程的
+        _snapshots.update(pid=pid, root=Path(tempfile.mkdtemp(prefix=SNAPSHOT_PREFIX)), by_key={},
+                          hits=0, misses=0, unsafe=0)
+        atexit.register(_drop_snapshots, pid)
+        if os.environ.get("HARNESS_SNAPSHOT_STATS"):       # 调试用:进程退出时把命中数追加到这个文件
+            atexit.register(_report_stats, pid, os.environ["HARNESS_SNAPSHOT_STATS"])
+    key = scene_key(repo.dir, name, params)
+    by_key = _snapshots["by_key"]
+    snap = by_key.pop(key, None)
+    if snap is not None and snap.is_dir():
+        by_key[key] = snap                          # 放到末尾 = 最近用过
+        shutil.rmtree(str(repo.dir))
+        shutil.copytree(str(snap), str(repo.dir), symlinks=True)
+        _snapshots["hits"] += 1
+        return None
+    _snapshots["misses"] += 1
+    out = replay()
+    names = {repo.dir.name, os.path.realpath(str(repo.dir)), str(repo.dir)}
+    if _mentions(repo.dir, [n.encode("utf-8") for n in names]):
+        _snapshots["unsafe"] += 1                   # 推进后的仓库写进了自己的绝对路径:不存,下次照旧重放
+        return out
+    snap = _snapshots["root"] / key[:16]
+    shutil.rmtree(str(snap), ignore_errors=True)
+    shutil.copytree(str(repo.dir), str(snap), symlinks=True)
+    while len(by_key) >= SNAPSHOT_LIMIT:
+        old = next(iter(by_key))
+        shutil.rmtree(str(by_key.pop(old)), ignore_errors=True)
+    by_key[key] = snap
+    return out
+
+
 class Result:
     def __init__(self, proc):
         self.code = proc.returncode
@@ -407,9 +529,12 @@ class PairRepo:
 
     # --- 合法地推进回合 ------------------------------------------------
     def advance_to(self, phase, item="W1"):
-        """通过合法交接把状态推到指定阶段。测试用来搭场景。"""
+        """通过合法交接把状态推到指定阶段。测试用来搭场景。同一进程里同样的起点与参数用快照(W110)。"""
         if phase == "idle":
             return
+        with_snapshot(self, "advance_to", (phase, item), lambda: self._advance_to(phase, item))
+
+    def _advance_to(self, phase, item):
         r = self.run("claim", item, role="tester")
         assert r.code == 0, r
         if phase == "spec":
