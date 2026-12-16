@@ -115,15 +115,17 @@ class TestSelectorUsedDuringItem(AffectedBase):
         paths = self.last_call()
         self.assertEqual(paths, ["tests/W1"], "评审目录、记忆层、状态与协议日志都不该进路径:%s" % paths)
 
-    def test_删除的文件不进路径(self):
+    def test_有删除时跑门禁_不交给选择器(self):
+        """W60 原来是"删除的文件不进路径、其余照常交给选择器";W111 契约改为相对基准有删除就跑 `test_cmd`
+        (删掉的文件无法交给选择器,而它可能是别的测试的依赖)。"""
         self.repo.write("src/old")
         self.human_commit("src/old")
         self.assertAccepted(self.pair("claim", "W1"))
         self.repo.write("tests/W1")
         self.repo.delete("src/old")
         self.status()
-        self.assertNotIn("src/old", self.last_call())
-        self.assertIn("tests/W1", self.last_call())
+        self.assertEqual(self.calls(), [], "有删除不该走选择器")
+        self.assertEqual(self.gate_runs(), 1)
 
     def test_从认领起算_dev_回合里有_tester_写的测试(self):
         """只算本回合(相对 HEAD)的实现在这里只给 `src/W1`。"""

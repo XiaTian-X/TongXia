@@ -38,6 +38,7 @@ ALL = "__all__"
 # 测试模块之间的导入(W109):改了被导入的那个,导入它的也要跑。只列直接导入,选的时候取传递闭包。
 # `test_v1_run_paths` 的规则自检扫每个模块的 import 与仓库路径,这张表漏一条就红。
 IMPORTED_BY = {
+    "test_v1_affected_tests": ["test_v1_affected_last_green"],
     "test_v1_decision_overturn": ["test_v1_decision_unique"],
     "test_v1_effective": ["test_v1_report_since"],
     "test_v1_full_vanished": ["test_v1_test_rename"],
