@@ -34,6 +34,9 @@ class TestPrecheckRefusalIsThree(unittest.TestCase):
     def run_main(self, argv, precheck):
         mod = _load()
         mod.precheck_no_baseline = precheck
+        # W104:本机若留着与当前内容同指纹的基线记录,`--no-baseline` 会直接复用、不走预检。
+        # 这里测的是预检拒绝的出口,与复用无关:让指纹"算不出",复用永远不成立。
+        mod.baseline_fingerprint = lambda repo=None: None
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:

@@ -2576,14 +2576,98 @@ def save_cache(baseline, catchers):
         encoding="utf-8")
 
 
+def ignored_untracked(repo=None):
+    """被 `.gitignore` 忽略、又没被跟踪的路径(相对仓库根;目录带 `/`)。不是 git 仓库或 git 出错时返回 None。
+    被跟踪的文件即使匹配忽略规则也不在里面 —— 它们照旧要拷。"""
+    repo = Path(repo or REPO)
+    proc = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"],
+                          cwd=str(repo), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    if proc.returncode != 0:
+        return None
+    return {p for p in proc.stdout.decode("utf-8", "replace").split("\0") if p}
+
+
 def isolated_copy(tmp):
     """判定环境的同构副本。排除 .git —— 变异不该碰真实的 git 历史,
-    预检也不该碰(见 precheck_no_baseline)。"""
+    预检也不该碰(见 precheck_no_baseline)。
+
+    W104:也不拷被 `.gitignore` 忽略、没被跟踪的路径(本机产物,比如 `.yunxia/`、`.pair/scratch/`),
+    测试本来就不该依赖它们;副本里跳过的用例集合与改动前逐条一致(spec 回合实测,见 W104 笔记)。
+    问不了 git 时照旧全拷。"""
     dst = Path(tmp) / "repo"
-    shutil.copytree(REPO, dst, symlinks=True,
-                    ignore=shutil.ignore_patterns(
-                        ".git", "__pycache__", "*.pyc", ".DS_Store"))
+    ignored = ignored_untracked(REPO)
+    base_ignore = shutil.ignore_patterns(".git", "__pycache__", "*.pyc", ".DS_Store")
+
+    def ignore(d, names):
+        out = set(base_ignore(d, names))
+        if ignored:
+            rel = Path(d).resolve().relative_to(REPO.resolve()).as_posix()
+            prefix = "" if rel == "." else rel + "/"
+            for n in names:
+                path = prefix + n
+                if path in ignored or path + "/" in ignored:
+                    out.add(n)
+        return out
+
+    shutil.copytree(REPO, dst, symlinks=True, ignore=ignore)
     return dst
+
+
+# ---- 基线按内容复用(W104,契约「基线按内容复用」)------------------------------------------------
+# 基线在隔离副本里跑绿后,把**这一次要测的内容**的指纹写进 `.baseline-record`(被 `.gitignore` 忽略)。
+# 下一次内容指纹相同、又没有 `PAIR_FRESH_TESTS=1`,就不再跑基线,`--no-baseline` 时也不跑预检。
+# 指纹与 W57 同口径:直接用 `pair.py` 的 `content_fingerprint`,排除表从 `.pair/config.json` 读;
+# 另外排除 `mutation-cache.json`(人类答复 Q1:它是本工具自己写的产物,review-impl 登记新变异时一定会改写它)。
+# 红基线不写,已有的记录作废。复用的只是"这份内容在隔离副本里跑过绿",不是变异本身的结论(那归缓存管)。
+BASELINE_RECORD_REL = "tests/conformance/.baseline-record"
+BASELINE_RECORD_CMD = "mutation_check baseline: run.py in isolated_copy"
+
+
+def _load_pair(repo):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pair_for_mutation_check", str(Path(repo) / PAIR_REL))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def baseline_fingerprint(repo=None):
+    """这一次要测的内容的指纹;算不出来(不是 git 仓库、没有配置、pair.py 读不了)返回 None。"""
+    repo = Path(repo or REPO)
+    try:
+        pair = _load_pair(repo)
+        cfg = dict(pair.load_config(repo))
+    except BaseException:                       # load_config 读不了会 die(SystemExit)
+        return None
+    cfg["shared_paths"] = list(cfg.get("shared_paths") or []) + [CACHE_REL]
+    try:
+        return pair.content_fingerprint(repo, cfg, BASELINE_RECORD_CMD)
+    except Exception:
+        return None
+
+
+def load_baseline_record(repo=None):
+    try:
+        return (Path(repo or REPO) / BASELINE_RECORD_REL).read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def save_baseline_record(fp, repo=None):
+    (Path(repo or REPO) / BASELINE_RECORD_REL).write_text(fp + "\n", encoding="utf-8")
+
+
+def drop_baseline_record(repo=None):
+    try:
+        (Path(repo or REPO) / BASELINE_RECORD_REL).unlink()
+    except OSError:
+        pass
+
+
+def baseline_reusable(fp):
+    """记录与当前内容同指纹、且没有强制重跑。"""
+    return (fp is not None and os.environ.get("PAIR_FRESH_TESTS") != "1"
+            and load_baseline_record() == fp)
 
 
 TESTS_REL = "tests/conformance"
@@ -2700,6 +2784,12 @@ def main(argv=None):
         return 1
 
     fp = fingerprint()
+    content_fp = baseline_fingerprint()
+    if baseline_reusable(content_fp):
+        print("(基线复用:这份内容已在隔离副本里跑过绿,记录见 %s;不再跑基线%s。"
+              "PAIR_FRESH_TESTS=1 强制重跑)\n"
+              % (BASELINE_RECORD_REL, "与 --no-baseline 的预检" if args.no_baseline else ""))
+        return run_mutations(muts, args, fp, True)
     if args.no_baseline:
         # 没跑基线,就只能靠"上次跑绿时的指纹还对得上"来确认前提仍然成立。
         verified = baseline_verified(True, load_cache()[0], fp)
@@ -2732,13 +2822,15 @@ def main(argv=None):
             # 只读退出码的调用方要分得清"副本环境不绿、拒绝归因"与"命令行写错了"。
             return 3
     else:
-        if run_baseline(args.jobs) != 0:
+        if run_baseline(args.jobs, content_fp) != 0:
             return 1
         verified = True
     return run_mutations(muts, args, fp, verified)
 
 
-def run_baseline(jobs):
+def run_baseline(jobs, content_fp=None):
+    """跑基线;绿了把开跑前算好的内容指纹 `content_fp` 记下(W104),红了把旧记录作废。
+    指纹在开跑**之前**算:跑的过程中内容若被改了,记下的是跑之前那份,下一次对不上,照样重跑。"""
     print("=== 基线(未变异)===")
     t0 = time.time()
     # 基线走并行运行器 —— 它是每次调用都要付的固定成本,没必要串行等 30 秒。
@@ -2761,11 +2853,14 @@ def run_baseline(jobs):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if base.returncode != 0:
+        drop_baseline_record()
         print("基线就没全绿,先修好再做变异测试:\n%s"
               % base.stdout.decode("utf-8", "replace"))
         return 1
     print("基线全绿 (%.1fs)\n" % (time.time() - t0))
     save_cache(fingerprint(), load_cache()[1])
+    if content_fp:
+        save_baseline_record(content_fp)
     return 0
 
 
