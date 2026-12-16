@@ -1314,3 +1314,12 @@
 - 已否决: 把门禁报告复制成全量报告(T3 收窄后报告残缺);按退出码分辨三种失败(各项目的退出码约定不同);认全量时写一条门禁记录(那是谎报 `test_cmd` 跑过)。
 - 遗留: 全量改写被跟踪产物时门禁仍单独跑;W57 指纹疑似漏认同一秒内的等长改写(早于本项,未证实)—— 两条交人类。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/documents.md`, `docs/protocol-spec.md`, `docs/command-reference.md`, `docs/contributing.md`, `docs/improvements.md`, `tests/conformance/test_v1_gate_from_full.py`, `tests/conformance/mutation_check.py`
+
+## W104 — 变异检查的基线按内容复用、隔离副本不拷被忽略的未跟踪路径
+
+- 理由: 完成交接时的基线常与 tester 在 review-impl 跑 `--only` 时证明过的内容相同,却每次重跑约 4 分钟。指纹不另造,直接取 `pair.py` 的 `content_fingerprint`(W57 口径、排除表读配置),
+  另排除 `mutation-cache.json`(人类答复 A1:工具自己写的产物,登记新变异时必改)。指纹在开跑之前算,绿才记、红作废,`PAIR_FRESH_TESTS=1` 强制。
+  副本只跳过"被忽略且未跟踪"的路径,被跟踪的照拷;新旧副本全量逐条一致,19.8 MB → 5.1 MB。
+- 已否决: 另写一套指纹(两套口径会漂移);记录多条内容(来回切换的场景少,一条够);副本按 `.gitignore` 规则排除被跟踪的文件(测试可能依赖它们)。
+- 遗留: 副本"按完整相对路径跳过"无用例守护(手施加按名字跳过存活,失败方向是响的);W57 指纹疑似漏认同一秒内的等长改写,本项同样受影响 —— 交人类。
+- 影响路径: `tests/conformance/mutation_check.py`, `tests/conformance/test_v1_baseline_reuse.py`, `tests/conformance/test_mutation_exit_codes.py`
