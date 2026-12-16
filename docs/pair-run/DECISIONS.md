@@ -1352,3 +1352,13 @@
   W104 的 `baseline_fingerprint` 与 W107 的 `gate_from_full` 调的就是它,跟着修好。tester 的 12 条新用例按复现 B 确定性摆时间戳(`core.trustctime=false`),现状稳定红、修后全绿。
 - 已否决: `update-index -q --refresh` / `--really-refresh`(读的仍是变新的临时索引,调查实测照样复用);不播种、空临时索引(正确但每次重哈希整个工作区,丢掉"大仓库也快");给临时索引手工 `utime` 一个更早的时间(与 `copy2` 等价而多一处要守的常量)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/improvements.md`, `tests/conformance/test_v1_fingerprint_same_second.py`, `tests/conformance/test_v1_baseline_reuse.py`
+
+## W109 — run.py --paths 按给定路径选测试(与 --changed 同一套规则、按整名取模块);依赖规则按静态扫描补齐并由用例守住
+
+- 理由: W111 要把协议算出的改动路径交给 `affected_test_cmd` 的 `{paths}`,而 `--changed` 读 `git status`,与协议的集合不是一回事。`--paths` 直接走 `modules_for`:命中全量跑全量;
+  按**整名**取模块(模糊匹配会让 `test_v1_report` 带上 `test_v1_report_understand` 等,收窄名不副实);规则指向的模块不存在退全量;选不出模块时写空报告(`tests="0"`,`read_report` 在退出码 0 时读成无红)并退 0,旧报告不能冒充这一次。
+  规则缺口按静态扫描每个测试模块的路径拼接与 import 补:`examples/` → 5 个读样板的模块;测试模块互相导入取传递闭包(`IMPORTED_BY`);`mutation_check.py` 加 4 个导入者;四份被直接读的文档单列在通用文档规则之前。
+  表漏一条、多一条都由 `test_v1_run_paths` 的规则自检变红;运行时拼出来的路径扫不到,靠手补,漏判由完成时的全量兜底。
+- 已否决: `--paths` 也按模糊匹配(选多了名不副实,且与"给测试文件只跑它所在模块"的判据不符);改 `--changed` 一并统一(契约「不做」);选模块时运行时解析一百多个文件(每次门禁都多花时间,手写表加自检等价);
+  选不出时不写报告(旧报告冒充这一次,W58/W61 会读到过时的结论)。
+- 影响路径: `tests/conformance/run.py`, `tests/conformance/test_v1_run_paths.py`
