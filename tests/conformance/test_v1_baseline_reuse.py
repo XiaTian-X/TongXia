@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -178,10 +179,25 @@ class TestReuse(FakeRepo):
         self.assertEqual(self.runs(), ["基线"])
 
     def test_对照组_默认配置下改_src_重跑(self):
+        """W108:时序做成确定的 —— `src/x.py` 与真实索引同一秒写下、同一秒内改写成等长内容(`X = 1` → `X = 3`)。
+        原先靠运气:落进同一秒时指纹沿用旧值、基线被复用,这条随机变红(第六十三轮 dev 开工前校验)。"""
         self.main()
+        t = self.pin_same_second("src/x.py")
         self.write("src/x.py", "X = 3\n")
+        os.utime(str(self.repo / "src/x.py"), ns=(t, t))
         self.main()
         self.assertEqual(self.runs(), ["基线", "基线"])
+
+    def pin_same_second(self, rel):
+        """同 `test_v1_fingerprint_same_second.pin_same_second`:文件与真实索引的修改时间都摆成同一个过去的整秒。"""
+        self.git("config", "core.trustctime", "false")
+        t = (int(time.time()) - 1000) * 10 ** 9
+        os.utime(str(self.repo / rel), ns=(t, t))
+        subprocess.run(["git", "update-index", "-q", "--refresh"], cwd=str(self.repo),
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        index = self.git("rev-parse", "--git-path", "index").strip()
+        os.utime(str(self.repo / index), ns=(t, t))
+        return t
 
 
 class TestRedAndFresh(FakeRepo):
