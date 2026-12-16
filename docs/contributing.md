@@ -145,6 +145,13 @@ python3 tests/conformance/mutation_check.py --slice 1/6  # 分片(CI 或分次�
 默认路径(不加 `--no-baseline`)的行为与成本一行未变 —— 预检与它自己那次
 `run_baseline` 同量级,恰好接替了被跳过的那一次全量运行。
 
+**基线按内容复用(W104)。** 基线在隔离副本里跑绿后,把这份内容的指纹写进 `tests/conformance/.baseline-record`
+(被 `.gitignore` 忽略,本机产物)。指纹直接取 `pair.py` 的 `content_fingerprint`(W57 口径,排除表读 `.pair/config.json`),
+另外排除 `mutation-cache.json` —— 它是本工具自己写的产物,登记新变异时必改(人类答复 A1)。下一次指纹相同、
+又没有 `PAIR_FRESH_TESTS=1`,就打印"基线复用"、不跑基线,`--no-baseline` 时也不跑预检;基线红则删掉记录。
+所以 tester 在 review-impl 跑过 `--only` 之后内容没再变,完成交接时那一遍基线(约 4 分钟)就省了。
+隔离副本也不再拷被忽略、未跟踪的路径(`.yunxia/`、`.pair/scratch/`、协议日志与报告等),被跟踪的照拷;问不了 git 时全拷。
+
 #### 这里有两个坑,已经用测试封住了
 
 改这块之前先读 `test_mutation_tooling.py`,它测的是**变异检查自己失效的方式**:
