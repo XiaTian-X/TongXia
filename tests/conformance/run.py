@@ -4,6 +4,7 @@
 
     python3 tests/conformance/run.py              # 全量,按核数并行
     python3 tests/conformance/run.py --changed    # 只跑与本次改动相关的
+    python3 tests/conformance/run.py --paths docs/x.md tests/conformance/test_a.py   # 按给定路径选(W109)
     python3 tests/conformance/run.py memory flows # 模糊匹配模块名
     python3 tests/conformance/run.py -j1          # 串行(调试用,输出不交错)
     python3 tests/conformance/run.py --list       # 只列出会跑哪些
@@ -34,17 +35,55 @@ ALL = "__all__"
 
 # 改动路径 → 相关测试模块。第一个命中的规则生效;没命中的一律跑全量。
 # 保守优先:漏跑一个测试的代价,远大于多跑几秒。
+# 测试模块之间的导入(W109):改了被导入的那个,导入它的也要跑。只列直接导入,选的时候取传递闭包。
+# `test_v1_run_paths` 的规则自检扫每个模块的 import 与仓库路径,这张表漏一条就红。
+IMPORTED_BY = {
+    "test_v1_decision_overturn": ["test_v1_decision_unique"],
+    "test_v1_effective": ["test_v1_report_since"],
+    "test_v1_full_vanished": ["test_v1_test_rename"],
+    "test_v1_memory": ["test_v1_effective", "test_v1_report", "test_v1_report_since", "test_v1_validity"],
+    "test_v1_report": ["test_v1_effective", "test_v1_report_answer_basis"],
+    "test_v1_report_since": ["test_v1_report_anchored"],
+    "test_v1_scratch": ["test_v1_os_files"],
+    "test_v1_setup": ["test_v1_multi_stack", "test_v1_os_files", "test_v1_scratch", "test_v1_shipped"],
+    "test_v1_shipped": ["test_v1_os_files_list", "test_v1_scratch"],
+}
+
+
+def with_importers(name):
+    """`name` 加上直接或间接导入它的测试模块。"""
+    out, todo = [], [name]
+    while todo:
+        n = todo.pop()
+        if n not in out:
+            out.append(n)
+            todo.extend(IMPORTED_BY.get(n, []))
+    return out
+
+
+# 读样板项目的模块(W109:原先 examples/ 映到空集,改了样板一条测试都不跑)。
+EXAMPLE_READERS = ["test_docs_consistency", "test_v1_make_demo_git_fail", "test_v1_make_demo_tracked",
+                   "test_v1_proposal_paths_complete", "test_v1_shipped"]
+
 CHANGED_RULES = [
-    (r"^tests/conformance/test_(\w+)\.py$",              lambda m: ["test_" + m.group(1)]),
+    (r"^tests/conformance/test_(\w+)\.py$",              lambda m: with_importers("test_" + m.group(1))),
     (r"^tests/conformance/(harness|run)\.py$",           lambda m: ALL),
     # test_mutation_tooling 直接测 mutation_check 的内部函数(run_suite/load_cache),
-    # 改了那边最可能弄坏的就是它 —— 漏掉它,--changed 会全绿而防护已经坏了。
+    # 改了那边最可能弄坏的就是它 —— 漏掉它,--changed 会全绿而防护已经坏了。其余几个导入或按路径加载它(W109 核对补上)。
     (r"^tests/conformance/mutation_check\.py$",
-     lambda m: ["test_docs_consistency", "test_mutation_tooling"]),
+     lambda m: ["test_docs_consistency", "test_mutation_tooling", "test_mutation_exit_codes",
+                "test_mutation_precheck", "test_v1_baseline_reuse", "test_v1_mutation_fallback"]),
     (r"^tests/conformance/mutation-cache\.json$",        lambda m: ["test_mutation_tooling"]),
-    (r"^cli/",                                           lambda m: ["test_v1_cli"]),
-    (r"^examples/",                                      lambda m: []),
+    (r"^cli/",                                           lambda m: ["test_v1_cli", "test_docs_consistency"]),
+    (r"^examples/",                                      lambda m: list(EXAMPLE_READERS)),
+    # 个别文档另有模块直接读(W109 核对):放在通用的文档规则前面,第一个命中生效。
+    (r"^docs/contributing\.md$",                         lambda m: ["test_docs_consistency", "test_mutation_exit_codes",
+                                                                    "test_v1_run_env"]),
+    (r"^docs/command-reference\.md$",                    lambda m: ["test_docs_consistency", "test_v1_unclaimable_stop"]),
+    (r"^docs/protocol-spec\.md$",                        lambda m: ["test_docs_consistency", "test_v1_shipped"]),
     (r"^(docs/.*\.md|README\.md|INSTALL\.md)$",          lambda m: ["test_docs_consistency"]),
+    (r"pair-protocol/references/contract-templates\.md$", lambda m: ["test_docs_consistency",
+                                                                    "test_v1_contract_unclarified"]),
     (r"pair-protocol/(SKILL\.md|references/)",           lambda m: ["test_docs_consistency"]),
     (r"pair-protocol/scripts/pair\.py$",                 lambda m: ALL),
 ]
@@ -299,9 +338,37 @@ def main(argv=None):
                     help="不跑这个模块(整名,可重复;W103 变异回退的第二段用)")
     ap.add_argument("--junit-xml", metavar="路径", default=None,
                     help="跑完另写一份 JUnit XML(W62);不给时输出与行为不变")
+    ap.add_argument("--paths", metavar="路径", nargs="+", default=None,
+                    help="按给定的改动路径(仓库根的相对路径)选模块,规则同 --changed(W109,给 affected_test_cmd 的 {paths} 用)")
     args = ap.parse_args(argv)
 
     patterns = list(args.patterns)
+    exact = None                                    # --paths 选出的模块整名;None = 按 patterns 模糊匹配
+    if args.paths is not None:
+        if patterns or args.changed:
+            ap.error("--paths 不能和 --changed 或模块名一起用")
+        mods, why = modules_for(args.paths)
+        for line in why[:12]:
+            print("  %s" % line)
+        if len(why) > 12:
+            print("  …… 另有 %d 条" % (len(why) - 12))
+        known = {i.split(".")[0] for i in all_test_ids()}
+        if mods is not ALL and set(mods) - known:
+            # 规则指向的模块不在了(删了或改了名):猜不出谁受影响,保守跑全量。
+            print("  规则选中的模块不存在:%s → 保守跑全量" % " ".join(sorted(set(mods) - known)))
+            mods = ALL
+        if mods is ALL:
+            print("→ 跑全量\n")
+        elif not mods:
+            print("→ 没有相关测试。")
+            if args.junit_xml:                      # 旧报告不能留着冒充这一次
+                path = Path(args.junit_xml)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(junit_xml([], set()), encoding="utf-8")
+            return 0
+        else:
+            exact = set(mods)
+            print("→ 只跑:%s\n" % " ".join(sorted(exact)))
     if args.changed:
         if patterns:
             ap.error("--changed 不能和模块名一起用")
@@ -323,7 +390,7 @@ def main(argv=None):
             patterns = sorted(mods)
             print("→ 只跑:%s\n" % " ".join(patterns))
 
-    ids = all_test_ids(patterns)
+    ids = all_test_ids(patterns) if exact is None else [i for i in all_test_ids() if i.split(".")[0] in exact]
     if args.exclude:
         drop = set(args.exclude)
         ids = [i for i in ids if i.split(".")[0] not in drop]
