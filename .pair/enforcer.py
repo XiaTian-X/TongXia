@@ -304,6 +304,9 @@ DEFAULT_STATE = {
     "full_failures": None,
     # W60:认领那一刻的 HEAD。"本工作项改动的路径"从它算起,给 affected_test_cmd 用;老状态没有 = 不选,跑 test_cmd。
     "item_base": None,
+    # W111:本工作项上次跑绿的门禁测的内容(git 树)。收窄门禁的路径从它算起,没有时从 item_base;认领时清空。
+    # 树由本地引用 GREEN_REF 钉住,gc 不回收;老状态没有这个键 = 没有上次绿。
+    "green_tree": None,
     # W65:本工作项的代办(request)。每条 {id, item, by, to, paths, what, reason, base, status, carried};
     # 认领时清空,历史在 git 里。老状态没有这个键 = 没有代办。
     "requests": [],
@@ -1004,6 +1007,8 @@ def gate_from_full(root, cfg, gate_cmd, log_rel):
 def run_tests_detail(root, cfg, cmd=None, log_rel=None):
     """跑一条测试命令(或复用上一次),返回 (是否绿, 红用例列表或 None)。读不出报告时往 stderr 打一行警告。"""
     report_rel = report_for(cfg, log_rel)
+    if cmd is None and unchanged_since_green(root, cfg, log_rel):    # W111
+        return True, []
     taken = gate_from_full(root, cfg, cmd or gate_command(root, cfg, log_rel), log_rel)
     if taken is not None:                              # W107:红用例列表也取自全量报告
         return taken
@@ -1032,6 +1037,65 @@ def item_changed_paths(root, cfg, base):
     return sorted(p for p in paths if (root / p).is_file() and not matches_any(p, excluded))
 
 
+GREEN_REF = "refs/pair/last-green"
+UNCHANGED_SINCE_GREEN_NOTE = ("[结对协议] 自上次门禁跑绿以来没有改动(协议产物除外),门禁这一次不执行,结论沿用:绿。"
+                              "要重跑就带 PAIR_FRESH_TESTS=1。")
+
+
+def worktree_tree(root):
+    """W111:工作区此刻的内容写成一棵 git 树,返回它的 sha;算不出来返回 None。
+    临时索引同 content_fingerprint 的做法(种子连修改时间一起复制,W108),不碰真实索引;尊重 `.gitignore`。"""
+    seed = git("rev-parse", "--git-path", "index", cwd=root, check=False)
+    fd, tmp = tempfile.mkstemp(prefix="pair-index-")
+    os.close(fd)
+    os.unlink(tmp)
+    try:
+        if seed and (root / seed.strip()).exists():
+            shutil.copy2(str(root / seed.strip()), tmp)
+        env = dict(os.environ, GIT_INDEX_FILE=tmp)
+        added = subprocess.run(["git", "add", "-A"], cwd=str(root), env=env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wrote = subprocess.run(["git", "write-tree"], cwd=str(root), env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    if added.returncode != 0 or wrote.returncode != 0:
+        return None
+    return wrote.stdout.decode("ascii", "replace").strip() or None
+
+
+def deleted_paths(root, cfg, base):
+    """`base` 里有、工作区里没了的已跟踪路径(去掉 W57 指纹的排除项);比不出来(如基准对象不在了)返回 None。"""
+    diff = git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=D", base, cwd=root, check=False)
+    if diff is None:
+        return None
+    excluded = fingerprint_excluded(cfg)
+    return sorted(p for p in diff.split("\0") if p and not matches_any(p, excluded))
+
+
+def affected_base(state):
+    """收窄门禁的基准(W111):本工作项上次跑绿的门禁测的内容,没有时认领那一刻的 HEAD(W60)。"""
+    return state.get("green_tree") or state.get("item_base")
+
+
+def unchanged_since_green(root, cfg, log_rel):
+    """W111:相对本工作项上次跑绿的门禁,内容(排除协议产物后)一处没变 → 打印一行说明,返回 True,门禁不执行。
+    条件与 gate_command 用 affected_test_cmd 的条件相同,另要有上次绿、没有 `PAIR_FRESH_TESTS=1`、没有删除。"""
+    if (os.environ.get("PAIR_TEST_CMD") or os.environ.get("PAIR_FRESH_TESTS") == "1"
+            or not cfg.get("affected_test_cmd") or log_rel not in (None, TESTLOG_REL)
+            or not cfg.get("full_test_cmd") or not cfg.get("full_test_report")):
+        return False
+    state = load_state(root)
+    tree = state.get("green_tree")
+    if not state.get("item") or not tree:
+        return False
+    if deleted_paths(root, cfg, tree) != [] or item_changed_paths(root, cfg, tree) != []:
+        return False
+    print(UNCHANGED_SINCE_GREEN_NOTE)
+    return True
+
+
 def gate_command(root, cfg, log_rel):
     """这一次门禁跑哪条命令(W60)。`PAIR_TEST_CMD` 覆盖优先;工作项进行中、配了 affected_test_cmd 且有第 2 层兜底
     (full_test_cmd 与 full_test_report)时,用它并把 `{paths}` 换成本工作项改动的路径;其余一律 test_cmd。
@@ -1044,7 +1108,10 @@ def gate_command(root, cfg, log_rel):
     state = load_state(root)
     if not state.get("item") or not state.get("item_base"):
         return plain
-    paths = item_changed_paths(root, cfg, state["item_base"])
+    base = affected_base(state)                         # W111:相对上次跑绿那次,没有时相对 item_base
+    if deleted_paths(root, cfg, base) != []:            # 删掉的文件交不给选择器,它可能是别的测试的依赖
+        return plain
+    paths = item_changed_paths(root, cfg, base)
     if not paths or len(paths) > AFFECTED_MAX_PATHS:
         return plain
     return affected.replace("{paths}", " ".join(shlex.quote(p) for p in paths))
@@ -1056,6 +1123,8 @@ def run_tests(root, cfg, cmd=None, log_rel=None):
     测试结果是内容的函数:同样的内容、同样的命令,结果一样。status、verify-setup、handoff、init 都走这里,
     各自不再判断要不要跑。前提是测试确定、环境不变 —— 被 `.gitignore` 忽略的依赖、测试环境本身、HEAD 与历史
     都不在指纹里;`PAIR_FRESH_TESTS=1` 或删掉日志即强制重跑。"""
+    if cmd is None and unchanged_since_green(root, cfg, log_rel):    # W111
+        return True
     cmd = cmd or gate_command(root, cfg, log_rel)
     if not cmd:
         die("未配置 test_cmd。请编辑 %s 填入本项目的测试命令。" % CONFIG_REL)
@@ -2469,6 +2538,7 @@ def cmd_claim(root, cfg, args):
     # 记下契约此刻的样子。完成时若变了,说明这轮发生过契约变更。
     state["contract_sha"] = blob_sha(root, cfg["contract_file"])
     state["item_base"] = (git("rev-parse", "HEAD", cwd=root, check=False) or "").strip() or None
+    state["green_tree"] = None                          # W111:上次绿不跨工作项
     state["requests"] = []                              # W65:代办不跨工作项
     state["renamed_tests"] = {}                         # W78:改名声明也不跨
     state["item_turns"] = 0                             # W79:回合预算按工作项算
@@ -3469,7 +3539,11 @@ def cmd_handoff(root, cfg, args):
         # W107:先跑全量,下面的门禁于是直接取它的结论;完成时其余全量检查用这一次的结果,不再问第二遍
         # (全量若改写了被跟踪的产物,内容指纹会变,再问一遍就会整套重跑)。
         early_full = run_tests_detail(root, cfg, cmd=cfg["full_test_cmd"], log_rel=FULL_TESTLOG_REL)
+    # W111:门禁**开跑之前**的内容才是这次门禁测的 —— 门禁命令可能改写被跟踪的文件(如变异缓存),跑完再算会记下没测过的内容。
+    # 门禁绿才用;交接成功落盘时才写进状态(被拒就什么都不留)。完成时清空,不必算。
+    tested_tree = worktree_tree(root) if target != "DONE" else None
     green = run_tests(root, cfg)
+    green_tree = tested_tree if green else None
     # 两处豁免,同一个理由:拿红绿卡住的是修正动作本身。
     #   1. 提异议的那一回合 —— 全豁免。dev 正是因为弄不绿才打回的。
     #   2. 打回之后紧接着的 spec 回合 —— **只豁免 RED**。tester 在按意见修测试,
@@ -3607,6 +3681,12 @@ def cmd_handoff(root, cfg, args):
         save_executed(root, full_executed)              # W61:随下面的 `git add -A` 进这一次提交
     if finished_item:
         state["last_full_failed"] = full_failed
+    if finished_item:
+        state["green_tree"] = None                      # W111:上次绿不跨工作项
+    elif green_tree:
+        # W111:门禁红(豁免的回合)不挪;引用钉住这棵树 —— 它比交接提交的树少了随后写的协议产物,不被任何提交引用。
+        state["green_tree"] = green_tree
+        git("update-ref", GREEN_REF, green_tree, cwd=root, check=False)
     save_state(root, state)
 
     # --- 裁判副本重钉 -----------------------------------------------------
