@@ -1,10 +1,10 @@
 {
   "round": 108,
-  "phase": "review-impl",
+  "phase": "impl",
   "item": "W111",
   "item_type": "feature",
-  "last_actor": "dev",
-  "changes_count": 0,
+  "last_actor": "tester",
+  "changes_count": 1,
   "completed_items": [
     "W2",
     "W3",
@@ -122,8 +122,8 @@
     "tester": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2",
     "dev": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2"
   },
-  "after_rebound": false,
-  "rebound_from": null,
+  "after_rebound": true,
+  "rebound_from": "review-impl",
   "reviewed_contract": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2",
   "last_full_failed": false,
   "full_failures": [],
@@ -132,6 +132,6 @@
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 2,
+  "item_turns": 3,
   "item_turn_budget_hits": []
 }

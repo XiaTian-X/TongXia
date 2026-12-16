@@ -18,6 +18,8 @@ harness 的 `TEST_CMD` 判"`tests/` 下每个文件在 `src/` 下都有同名文
 """
 
 import json
+import shlex
+import sys
 
 from harness import EVIDENCE
 from test_v1_affected_tests import AffectedBase
@@ -201,6 +203,37 @@ class TestWithoutAffectedKey(LastGreenBase):
         self.status()
         self.assertEqual(self.gate_runs(), gates + 1)
         self.assertEqual(self.calls(), [])
+
+
+REWRITER = r"""
+import sys
+# 门禁跑的时候改写一个被跟踪的产物(本仓库的 mutation_check 改写 mutation-cache.json 就是这一类)。每次变长,不碰同秒等长(W108)。
+open(sys.argv[1], "a").write("又跑了一次\n")
+"""
+
+
+class TestGreenIsWhatWasTested(LastGreenBase):
+    """review-impl 测试缺口(W111 review-impl):"上次绿"要记**这次门禁测的内容**,不是门禁跑完之后的内容。
+    门禁跑的时候改写了被跟踪的文件,改写后的内容没被测过;记成上次绿,下一次 status 就判"没有改动"直接给绿。"""
+
+    def setUp(self):
+        super().setUp()
+        (self.outside / "rewrite.py").write_text(REWRITER, encoding="utf-8")
+        cfg = json.loads(self.repo.read(".pair/config.json"))
+        rewrite = " ".join(shlex.quote(str(x)) for x in (sys.executable, self.outside / "rewrite.py", "src/artifact"))
+        cfg["affected_test_cmd"] = "%s && %s" % (rewrite, cfg["affected_test_cmd"])
+        self.repo.write(".pair/config.json", json.dumps(cfg, ensure_ascii=False, indent=2))
+        self.repo.write("src/artifact", "0\n")
+        self.repo.git("add", "-A")
+        self.repo.git("commit", "-q", "-m", "chore: 人类配了会改写产物的选择器")
+
+    def test_门禁改写了被跟踪的文件_之后的_status_要再测改写后的内容(self):
+        self.to_review_impl()                      # dev 的 impl 交接:选择器跑了一次,src/artifact 被改写、随交接提交
+        calls = len(self.calls())
+        st = self.status()
+        self.assertEqual(len(self.calls()), calls + 1,
+                         "src/artifact 改写后的内容没被测过,status 不该判'自上次绿没有改动':\n%r" % st)
+        self.assertIn("src/artifact", self.last_call())
 
 
 if __name__ == "__main__":
