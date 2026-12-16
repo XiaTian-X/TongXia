@@ -857,7 +857,11 @@ def content_fingerprint(root, cfg, cmd):
     已跟踪的 `.md`;不算它,交接时新写、未跟踪的坏文档会在提交之后一路复用到完成。
 
     **算不出来就返回 None**,调用方照常执行、不写记录(W57 review-impl 打回):`add -A` 失败时(工作区里一个读不了的文件就够)
-    临时索引原样是真实索引的副本,工作区的改动一项都不进指纹 —— 改了实现也会复用旧的 GREEN。"""
+    临时索引原样是真实索引的副本,工作区的改动一项都不进指纹 —— 改了实现也会复用旧的 GREEN。
+
+    **种子连修改时间一起复制**(W108):git 靠索引文件自己的修改时间判断哪些条目"可能刚改过、stat 不可信"
+    (条目的 mtime 不早于索引的),对它们重读内容。复制成"现在"的修改时间,这条判定就失效:与真实索引同一秒
+    被改写成等长内容的已跟踪文件 stat 全同,`add -A` 只比 stat,给出改写前的 blob,指纹不变而复用旧结果。"""
     excluded = fingerprint_excluded(cfg)
     keep = lambda path: not matches_any(path, excluded)
     seed = git("rev-parse", "--git-path", "index", cwd=root, check=False)
@@ -866,7 +870,7 @@ def content_fingerprint(root, cfg, cmd):
     os.unlink(tmp)                                      # 不存在的索引 git 当空的;0 字节的它会拒绝
     try:
         if seed and (root / seed.strip()).exists():
-            shutil.copyfile(str(root / seed.strip()), tmp)
+            shutil.copy2(str(root / seed.strip()), tmp)    # 保留修改时间,见上
         env = dict(os.environ, GIT_INDEX_FILE=tmp)
         added = subprocess.run(["git", "add", "-A"], cwd=str(root), env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
