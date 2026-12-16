@@ -1325,7 +1325,7 @@
   - 验收标准:①`run.py --paths <路径…>` 按 `CHANGED_RULES` 选模块(与 `--changed` 同一套规则),命中全量就跑全量,选不出模块时仍写一份空的 JUnit 报告并以 0 退出;
     ②规则逐条核对:每个测试模块读的仓库路径都被规则映射到该模块或全量(`examples/` 的缺口补上),核对结果有用例守住;③不给 `--paths` 时行为不变
   - 对应契约:`docs/pair-run/CONTRACT.md` → 按给定路径选测试
-- [ ] **W110** [cover] — 场景快照:`advance_to` 与 `ReportBase._cycle` 复制代替重放
+- [x] **W110** [cover] — 场景快照:`advance_to` 与 `ReportBase._cycle` 复制代替重放
   - **来源**:讨论稿 S4 第二步
   - 验收标准:①同一工作进程里,同一个键的场景推进结果存成快照,之后整目录(连 `.git`)复制代替重放;键覆盖调用前 HEAD 的树与提交序列、工作区与索引内容、`.pair/state.json`、参数、全部 `PAIR_` 环境变量;
     ②`PAIR_HARNESS_NO_SNAPSHOT=1` 关掉;开、关快照各跑一遍全量逐条一致(含跳过);快照目录里搜不到临时目录名;依赖时间戳与提交数的用例逐个确认

@@ -1362,3 +1362,11 @@
 - 已否决: `--paths` 也按模糊匹配(选多了名不副实,且与"给测试文件只跑它所在模块"的判据不符);改 `--changed` 一并统一(契约「不做」);选模块时运行时解析一百多个文件(每次门禁都多花时间,手写表加自检等价);
   选不出时不写报告(旧报告冒充这一次,W58/W61 会读到过时的结论)。
 - 影响路径: `tests/conformance/run.py`, `tests/conformance/test_v1_run_paths.py`
+
+## W110 — 场景快照:advance_to 与 ReportBase._cycle 同进程同键复制代替重放;键比契约多收调用前 HEAD sha 与被忽略的文件
+
+- 理由: 键漏一项就是用例之间串味,宁可少命中。只按契约的键(树、提交说明、工作区、状态、参数、`PAIR_` 变量)时 `test_v1_report_since` 随机红:两条用例历史内容相同而提交时间不同,复制来的仓库里没有推进前记下的 sha;
+  所以把 sha 收进键。被忽略的协议日志里有 W57 的指纹记录,决定下一条命令跑不跑测试,也收进键。推进后写进自己绝对路径的仓库不存。快照只活在一个进程里,`atexit` 只删自己的,每进程上限 48 份。
+  实测全量开 234.8 秒、关 240.2 秒,只快约 2%(讨论稿估 30–40%):sha 进键后只有起点逐个提交相同的场景才命中。开关默认开,开、关逐条一致,留着无害。
+- 已否决: 键里不放 sha(实测串味);只按 `content_fingerprint` 口径算工作区(看不见被忽略的测试记录);跨进程共享快照(契约「不做」);命中率低就拿掉快照(逐条一致、无害,是否继续优化交人类)。
+- 影响路径: `tests/conformance/harness.py`, `tests/conformance/test_v1_report.py`, `tests/conformance/test_v1_scene_snapshot.py`, `tests/conformance/run.py`
