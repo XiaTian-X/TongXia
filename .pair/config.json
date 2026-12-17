@@ -4,6 +4,7 @@
   "full_test_cmd": "python3 tests/conformance/run.py --junit-xml .pair/junit-full.xml && python3 tests/conformance/mutation_check.py",
   "full_test_report": ".pair/junit-full.xml",
   "full_includes_gate": true,
+  "affected_test_cmd": "python3 tests/conformance/run.py --junit-xml .pair/junit.xml --paths {paths}",
   "roles": {
     "tester": [
       "tests/conformance/**"
