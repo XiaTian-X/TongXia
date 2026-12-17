@@ -1396,3 +1396,11 @@
   无论根因能否消除,存快照这一步失败都不再让用例变红、不留残缺快照 —— 快照是优化,失败时该退回原路。
 - 已否决: 默认关掉快照(掩盖根因,而根因可能也影响不开快照的结果);删掉快照(同上,且 W110 逐条一致的验证白做);只加重试(碰运气,不知道在跟什么赛跑)。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W112 — 快照偶发复制失败的根因是 git 2.54 提交后的后台自动维护;测试仓库关掉它,快照的存取改成先复制到旁边、成了再换
+
+- 理由: 每个 commit 返回前起脱离的 `maintenance run --auto --detach`,按 `.git/objects/17` 抽样估计松散对象数(×256 与门槛 100 比),两个就 `repack -d`,删掉扇出目录;harness 紧接着 `copytree` 同一仓库,
+  已列出未复制的 `.git/objects/xx` 消失。对象落不落在 `17` 看哈希、也就是看提交时间,所以偶发、每次不同用例、单独跑不出来。测试仓库只活几秒,不需要维护:`maintenance.auto=false`、`gc.auto=0`(老版本 git 的 commit 直接跑 `gc --auto`)。
+  快照是优化,失败该退回原路:存快照先复制成 `.part`、成了才改名,失败不存、用例照常往下跑;命中先复制到 `.in`、成了才换,失败时本用例仓库原样、退回重放。
+- 已否决: 只加重试(不知道在跟什么赛跑);默认关快照(根因不变,W106 的模板复制同样会撞上,只是概率低);复制前等后台维护结束(要找进程、等多久都没有依据);只设 `gc.auto=0`(2.54 走的是 maintenance,手施加实测抓到)。
+- 影响路径: `tests/conformance/harness.py`, `tests/conformance/test_v1_snapshot_copy_fail.py`, `tests/conformance/run.py`

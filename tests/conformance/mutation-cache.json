@@ -1,5 +1,5 @@
 {
-  "baseline": "c2a79d15b6c05db5",
+  "baseline": "de90afedbd36f2fa",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"

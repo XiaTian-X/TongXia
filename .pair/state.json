@@ -1,9 +1,9 @@
 {
-  "round": 109,
-  "phase": "review-test",
-  "item": "W112",
-  "item_type": "cover",
-  "last_actor": "tester",
+  "round": 110,
+  "phase": "idle",
+  "item": null,
+  "item_type": null,
+  "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -114,11 +114,12 @@
     "W108",
     "W109",
     "W110",
-    "W111"
+    "W111",
+    "W112"
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": "69fa677658780c006e6ccef8d5abff70ee30a9a3",
+  "contract_sha": null,
   "setup_verified_contract": {
     "tester": "69fa677658780c006e6ccef8d5abff70ee30a9a3",
     "dev": "69fa677658780c006e6ccef8d5abff70ee30a9a3"
@@ -126,14 +127,14 @@
   "after_rebound": false,
   "rebound_from": null,
   "reviewed_contract": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2",
-  "last_full_failed": true,
+  "last_full_failed": false,
   "full_failures": [],
   "item_base": "8066b9ef3e952d81cd13f378aad7e262d38c14d2",
-  "green_tree": "0ec976ad5f775e68730d720393bba8c16ec3a457",
+  "green_tree": null,
   "requests": [],
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 1,
+  "item_turns": 0,
   "item_turn_budget_hits": []
 }
