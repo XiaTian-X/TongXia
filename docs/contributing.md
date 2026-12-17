@@ -78,6 +78,9 @@ python3 tests/conformance/run.py --list      # 只列出会跑哪些
 推进后写进了自己绝对路径的场景不存。sha 进键之后命中不多(全量实测只快约 2%),但少了它会串味。
 新用例若改 `PATH`、`GIT_*` 等非 `PAIR_` 变量再推进场景,键看不见,要么带 `PAIR_HARNESS_NO_SNAPSHOT=1`,要么扩键。
 `PAIR_HARNESS_NO_SNAPSHOT=1` 关掉快照,开关两种跑法的结果应逐条一致。
+测试仓库关掉了 git 的自动维护(`maintenance.auto=false`、`gc.auto=0`,W112):git 2.54 每次提交后在后台按抽样估计打包、删掉松散对象的目录,
+会和快照、模板的整目录复制赛跑,表现为偶发的 `.git/objects/xx` 不存在。快照的存取都先复制到旁边、成了再换;复制失败就不存或退回重放,不让用例变红。
+自己在用例里另建 git 仓库、又要整目录复制它时,照 `harness.NO_AUTO_MAINTENANCE` 设上。
 
 `--changed` 的取舍写在 `CHANGED_RULES` 里,原则是**保守优先**:没有匹配规则的
 改动一律跑全量。**改了 `pair.py` 也一律跑全量** —— 不是做不到更细,是做细了
