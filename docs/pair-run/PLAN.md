@@ -1336,3 +1336,15 @@
     ②相对基准有删除的路径时跑 `test_cmd`;相对上次绿没有改动时门禁不执行、结论为绿(`PAIR_FRESH_TESTS=1` 照旧跑);③没配 `affected_test_cmd` 时行为与现在逐条一致;
     ④`protocol-spec`(配置与状态表)、`command-reference`、`references/documents.md`、`docs/contributing.md`(含 W109、W110 的段落)跟上;开放条目在 `improvements.md` 补登并标 ✅
   - 对应契约:`docs/pair-run/CONTRACT.md` → 受影响测试相对上次绿
+
+### 第六十四轮:场景快照偶发复制失败
+
+> 第六十三轮 W111 review-impl 时 tester 发现(`docs/reviews/W111-review-impl.md` 第二轮末节):全量并行里 `harness.with_snapshot` 存快照时 `copytree` 偶发报源仓库 `.git/objects/xx` 不存在,
+> 两次各红一条不同用例;单独跑全绿,`PAIR_HARNESS_NO_SNAPSHOT=1` 时全绿;已排除线程、按前缀清临时目录,git 自动维护只粗查过。W111 的完成交接因此关掉快照跑。
+> 人类在三个选项(立项查根因、默认关快照、删掉快照)里选立项查根因(会话原话「都同意」,2026-12-17),授权 dev 代笔立项。改动在 tester 路径,用 `[cover]`(同 W33),文档由 dev 在完成后补。
+
+- [ ] **W112** [cover] — 场景快照不再偶发复制失败
+  - **来源**:`docs/reviews/W111-review-impl.md` 第二轮末节
+  - 验收标准:①根因查清并写进笔记,有一条确定复现的用例(不靠并行碰运气;修之前红);②修后开快照连跑 3 遍全量无此失败,变异检查的基线照常绿;
+    ③开、关快照逐条一致照旧;存快照这一步无论什么原因失败,都不让用例变红、不留残缺的快照
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 快照复制不偶发失败
