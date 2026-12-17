@@ -120,7 +120,7 @@
   "deadlock_hits": [],
   "contract_sha": null,
   "setup_verified_contract": {
-    "tester": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2",
+    "tester": "69fa677658780c006e6ccef8d5abff70ee30a9a3",
     "dev": "69fa677658780c006e6ccef8d5abff70ee30a9a3"
   },
   "after_rebound": false,
