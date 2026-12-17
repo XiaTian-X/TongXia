@@ -200,6 +200,13 @@ AGENTS_TEMPLATE = "本仓库是双 AI agent 结对开发项目,先读 .agents/sk
 CLAUDE_TEMPLATE = "@AGENTS.md\n"
 
 
+# W112:测试仓库里关掉 git 的自动维护。git 2.54 每个 commit 之后起一个**脱离的** `maintenance run --auto --detach`,
+# 按松散对象的抽样估计决定打不打包;打包(`repack -d`)删掉松散对象和空了的扇出目录。命令早已返回、后台还在删,
+# 紧接着复制这个仓库(存场景快照、复制模板)就会撞上 `.git/objects/xx` 中途消失。测试仓库只活几秒,不需要维护。
+NO_AUTO_MAINTENANCE = (("config", "maintenance.auto", "false"),
+                       ("config", "gc.auto", "0"))           # 老版本 git 直接跑 gc --auto
+
+
 def init_repo(target: Path, config=None):
     """装协议、`git init`、首个提交 —— 每条用例的起点(W106 之前每条都从头做一遍)。"""
     install_protocol(target, config)
@@ -207,6 +214,7 @@ def init_repo(target: Path, config=None):
                  ("config", "user.email", "conformance@test"),
                  ("config", "user.name", "conformance"),
                  ("config", "commit.gpgsign", "false"),
+                 *NO_AUTO_MAINTENANCE,
                  ("add", "-A"),
                  ("commit", "-q", "-m", "chore: 装上结对协议")):
         subprocess.run(("git",) + args, cwd=target, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -368,6 +376,29 @@ def _report_stats(pid, path):
             f.write("%d %d %d\n" % (_snapshots["hits"], _snapshots["misses"], _snapshots["unsafe"]))
 
 
+def _copy_dir(src, dst):
+    """整目录(连 `.git`)复制到不存在的 dst;中途失败(任何原因)删掉复制了一半的 dst,返回 False(W112)。"""
+    try:
+        shutil.copytree(str(src), str(dst), symlinks=True)
+        return True
+    except OSError:                                 # shutil.Error 是它的子类
+        shutil.rmtree(str(dst), ignore_errors=True)
+        return False
+
+
+def _restore_snapshot(snap, repo_dir):
+    """先把快照复制到本用例仓库旁边,成了再换进去;复制失败本用例的仓库原样不动,返回 False(W112)。"""
+    incoming = repo_dir.with_name(repo_dir.name + ".in")
+    shutil.rmtree(str(incoming), ignore_errors=True)
+    if not _copy_dir(snap, incoming):
+        return False
+    old = repo_dir.with_name(repo_dir.name + ".old")
+    os.rename(str(repo_dir), str(old))
+    os.rename(str(incoming), str(repo_dir))
+    shutil.rmtree(str(old), ignore_errors=True)
+    return True
+
+
 def with_snapshot(repo, name, params, replay):
     """以快照代替重放:同一进程同一键已存过就整目录复制到 repo.dir,否则 replay() 之后存下来。"""
     if os.environ.get(NO_SNAPSHOT_ENV) == "1":
@@ -383,11 +414,11 @@ def with_snapshot(repo, name, params, replay):
     by_key = _snapshots["by_key"]
     snap = by_key.pop(key, None)
     if snap is not None and snap.is_dir():
-        by_key[key] = snap                          # 放到末尾 = 最近用过
-        shutil.rmtree(str(repo.dir))
-        shutil.copytree(str(snap), str(repo.dir), symlinks=True)
-        _snapshots["hits"] += 1
-        return None
+        if _restore_snapshot(snap, repo.dir):
+            by_key[key] = snap                      # 放到末尾 = 最近用过
+            _snapshots["hits"] += 1
+            return None
+        shutil.rmtree(str(snap), ignore_errors=True)    # 复制不出来:这份快照不再用,退回重放
     _snapshots["misses"] += 1
     out = replay()
     names = {repo.dir.name, os.path.realpath(str(repo.dir)), str(repo.dir)}
@@ -396,7 +427,11 @@ def with_snapshot(repo, name, params, replay):
         return out
     snap = _snapshots["root"] / key[:16]
     shutil.rmtree(str(snap), ignore_errors=True)
-    shutil.copytree(str(repo.dir), str(snap), symlinks=True)
+    # 先复制成 .part,整份成了才改名:存不下(任何原因)就不存,本用例照常用自己的仓库往下跑(W112)
+    part = snap.with_name(snap.name + ".part")
+    if not _copy_dir(repo.dir, part):
+        return out
+    os.rename(str(part), str(snap))
     while len(by_key) >= SNAPSHOT_LIMIT:
         old = next(iter(by_key))
         shutil.rmtree(str(by_key.pop(old)), ignore_errors=True)
@@ -611,6 +646,8 @@ class BareRepo:
         self.git("init", "-q")
         self.git("config", "user.email", "conformance@test")
         self.git("config", "user.name", "conformance")
+        for args in NO_AUTO_MAINTENANCE:            # W112:同 init_repo
+            self.git(*args)
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "initial")
 

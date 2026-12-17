@@ -45,6 +45,7 @@ IMPORTED_BY = {
     "test_v1_memory": ["test_v1_effective", "test_v1_report", "test_v1_report_since", "test_v1_validity"],
     "test_v1_report": ["test_v1_effective", "test_v1_report_answer_basis", "test_v1_scene_snapshot"],
     "test_v1_report_since": ["test_v1_report_anchored"],
+    "test_v1_scene_snapshot": ["test_v1_snapshot_copy_fail"],
     "test_v1_scratch": ["test_v1_os_files"],
     "test_v1_setup": ["test_v1_multi_stack", "test_v1_os_files", "test_v1_scratch", "test_v1_shipped"],
     "test_v1_shipped": ["test_v1_os_files_list", "test_v1_scratch"],

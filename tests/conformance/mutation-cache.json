@@ -1,5 +1,5 @@
 {
-  "baseline": "634645cea5c80ec5",
+  "baseline": "c2a79d15b6c05db5",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -266,7 +266,7 @@
       "test_v1_gate_from_full.TestDoneUsesFull.test_只有变异存活_门禁单独跑一次且绿_完成_记下全量失败"
     ],
     "全量门禁_不比内容指纹": [
-      "test_v1_gate_from_full.TestDoneUsesFull.test_W61_照常_变成跳过的用例拦下完成"
+      "test_v1_fingerprint_same_second.TestGateFromFullW107.test_verify_setup_全量同秒等长改写了产物_门禁单独跑"
     ],
     "全量门禁_不比报告哈希": [
       "test_v1_gate_from_full.TestVerifySetupUsesFull.test_报告被改_哈希对不上_status_单独跑门禁"
@@ -1250,7 +1250,7 @@
       "test_v1_effective.TestUnjudgedHistory.test_旧提交单独计数_新的不算未判定"
     ],
     "测试结果不比指纹恒复用": [
-      "test_boundaries.TestDeletionGuard.test_删除已有测试被拒绝"
+      "test_v1_affected_last_green.TestClaimClears.test_新认领的工作项从_item_base_算"
     ],
     "测试结果恒重跑": [
       "test_v1_test_reuse.TestExcludedPaths.test_决策记录"
