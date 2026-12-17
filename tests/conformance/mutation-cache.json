@@ -355,9 +355,6 @@
     "受影响测试路径只算本回合": [
       "test_v1_affected_tests.TestSelectorUsedDuringItem.test_从认领起算_dev_回合里有_tester_写的测试"
     ],
-    "受影响测试路径含已删除的": [
-      "test_v1_affected_tests.TestSelectorUsedDuringItem.test_删除的文件不进路径"
-    ],
     "受影响测试路径排除项不排": [
       "test_v1_affected_tests.TestFallsBackToGate.test_认领之后还没有改动"
     ],

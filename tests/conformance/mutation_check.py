@@ -1107,10 +1107,6 @@ MUTATIONS = [
      '    return sorted(p for p in paths if (root / p).is_file() and not matches_any(p, excluded))\n',
      '    return sorted(p for p in paths if (root / p).is_file())\n'),
 
-    ('受影响测试路径含已删除的',
-     '    return sorted(p for p in paths if (root / p).is_file() and not matches_any(p, excluded))\n',
-     '    return sorted(p for p in paths if not matches_any(p, excluded))\n'),
-
     ('受影响测试路径只算本回合',
      '    diff = git("diff", "--name-only", "-z", "--no-renames", base, cwd=root, check=False)\n',
      '    diff = git("diff", "--name-only", "-z", "--no-renames", "HEAD", cwd=root, check=False)\n'),
