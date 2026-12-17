@@ -121,7 +121,7 @@
   "contract_sha": null,
   "setup_verified_contract": {
     "tester": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2",
-    "dev": "37fc161a9e55d985f6c19b65ef98f67a5a59b8f2"
+    "dev": "69fa677658780c006e6ccef8d5abff70ee30a9a3"
   },
   "after_rebound": false,
   "rebound_from": null,
@@ -129,6 +129,7 @@
   "last_full_failed": true,
   "full_failures": [],
   "item_base": "4dfa27d34b172ff5dcb80e855998cc40ac64c301",
+  "green_tree": null,
   "requests": [],
   "discuss": null,
   "discussed": [],
