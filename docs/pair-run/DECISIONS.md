@@ -1431,3 +1431,9 @@
 - 理由: 五项都来自第一次在别人的项目上运行(`docs/dogfood-run-65.md`),本仓库自己跑了六十多轮都没发现,正是机制冻结之后该优先做的。人类过目草案后批准。单会话对照实验等这轮修完再决定,免得把这些毛病算进协议的成绩。
 - 已否决: `init` 自动挑选源码目录(猜错比不猜更难发现,只列候选由人选);问题没答就拦完成(与"问题没答不挡交接"相反);给评审通过之后的小毛病加一个回合(只见过一次,是新机制,过不了准入);改首次 review-test 的文件编号(可能覆盖旧文件)。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W114 — 完成提交的类型在清空状态之前取一次,拼正文只用它
+
+- 理由: 完成交接先清空 `item_type` 再拼正文,`type=` 从没记对过(112 次完成,92 次 `feature`、20 次 `?`)。取值提前到翻转回合之前,清空、写盘、提交的顺序都不动。W114 自己的完成由旧副本执行,仍记成 `feature`。
+- 已否决: 把清空挪到拼正文之后(状态在拼正文之前就要写盘,会把旧类型留进状态);改写历史提交(sha 全变,交接与评审引用的都是 sha)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `tests/conformance/test_v1_done_type.py`, `tests/conformance/mutation_check.py`
