@@ -2845,6 +2845,13 @@ def check_one(job):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def default_jobs():
+    """不带 `-j` 时的进程数(W120):核数的一半,至少 1;拿不到核数时 2。
+    用例都在起真的子进程,占满全部核时这台机器上的人没法同时用。与 `run.py` 里的那份同义。"""
+    cores = os.cpu_count()
+    return max(1, cores // 2) if cores else 2
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="mutation_check.py",
                                  description="逐个拆掉防护,确认测试抓得到")
@@ -2852,8 +2859,8 @@ def main(argv=None):
                     help="忽略缓存,每个变异都跑全量")
     ap.add_argument("--only", metavar="子串",
                     help="只跑名字包含该子串的变异点")
-    ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4,
-                    help="并行进程数(默认=核数)")
+    ap.add_argument("-j", "--jobs", type=int, default=default_jobs(),
+                    help="并行进程数(默认=核数的一半,至少 1)")
     ap.add_argument("--slice", metavar="k/n",
                     help="只跑第 k 片(共 n 片),用于 CI 分片或分次建缓存")
     ap.add_argument("--no-baseline", action="store_true",

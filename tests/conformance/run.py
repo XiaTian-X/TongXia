@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """一致性测试的并行运行器 —— 以及"改了什么测什么"。
 
-    python3 tests/conformance/run.py              # 全量,按核数并行
+    python3 tests/conformance/run.py              # 全量,默认用一半的核
     python3 tests/conformance/run.py --changed    # 只跑与本次改动相关的
     python3 tests/conformance/run.py --paths docs/x.md tests/conformance/test_a.py   # 按给定路径选(W109)
     python3 tests/conformance/run.py memory flows # 模糊匹配模块名
@@ -74,7 +74,8 @@ CHANGED_RULES = [
     # 改了那边最可能弄坏的就是它 —— 漏掉它,--changed 会全绿而防护已经坏了。其余几个导入或按路径加载它(W109 核对补上)。
     (r"^tests/conformance/mutation_check\.py$",
      lambda m: ["test_docs_consistency", "test_mutation_tooling", "test_mutation_exit_codes",
-                "test_mutation_precheck", "test_v1_baseline_reuse", "test_v1_child_env", "test_v1_mutation_fallback"]),
+                "test_mutation_precheck", "test_v1_baseline_reuse", "test_v1_child_env", "test_v1_default_jobs",
+                "test_v1_mutation_fallback"]),
     (r"^tests/conformance/mutation-cache\.json$",        lambda m: ["test_mutation_tooling"]),
     (r"^cli/",                                           lambda m: ["test_v1_cli", "test_docs_consistency"]),
     (r"^examples/",                                      lambda m: list(EXAMPLE_READERS)),
@@ -333,12 +334,19 @@ def check_env(python="python3"):
     return problems
 
 
+def default_jobs():
+    """不带 `-j` 时的进程数(W120):核数的一半,至少 1;拿不到核数时 2。
+    用例都在起真的子进程,占满全部核时这台机器上的人没法同时用。与 `mutation_check.py` 里的那份同义。"""
+    cores = os.cpu_count()
+    return max(1, cores // 2) if cores else 2
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="run.py", description="一致性测试的并行运行器")
     ap.add_argument("patterns", nargs="*", help="模块名的模糊匹配,如 memory flows")
-    ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4,
-                    help="并行进程数(默认=核数)")
+    ap.add_argument("-j", "--jobs", type=int, default=default_jobs(),
+                    help="并行进程数(默认=核数的一半,至少 1)")
     ap.add_argument("--changed", action="store_true",
                     help="只跑与工作区改动相关的测试")
     ap.add_argument("--list", action="store_true", help="只列出会跑哪些,不执行")
