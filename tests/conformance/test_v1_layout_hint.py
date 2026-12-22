@@ -55,6 +55,16 @@ class TestInit(unittest.TestCase):
                 self.assertIn("pkg", self.region(out))
                 self.assertEqual(self.roles(repo), {"tester": [tests], "dev": ["src"]})
 
+    def test_填的目录只是包着测试目录_也算没找到(self):
+        """`src/test` 没有 `src/main`:填的 `src` 虽然存在,里面只有测试。"""
+        repo, out = self.init({"app/A.java": ""}, tests="src/test")
+        self.assertNotIn("目录切分", out)
+        text = self.region(out)
+        self.assertIn("源码目录", text)
+        self.assertIn("核对", text)
+        self.assertIn("app", text)
+        self.assertEqual(self.roles(repo), {"tester": ["src/test"], "dev": ["src"]})
+
     def test_候选_只列有已跟踪文件的顶层目录_不含测试_点目录_docs(self):
         def untracked(repo):
             (repo.dir / "mnode").mkdir()
@@ -78,8 +88,10 @@ class TestInit(unittest.TestCase):
         self.assertIn("核对", text)
         self.assertNotIn("docs", text)
         self.assertNotIn("tomlkit", text)
-        for line in text.splitlines():
-            self.assertNotRegex(line, r"[:：]\s*[\[\]()（）]*\s*$", "候选是空的就别列")
+        # 不看措辞:有一个候选时的说明抠掉候选名,若与没有候选时一样,就是把引导语留下来空着了。
+        _, one = self.init({"docs/guide.md": "x", "tomlkit.py": "", "qqq/a.py": ""})
+        self.assertIn("qqq", self.region(one))
+        self.assertNotEqual("".join(self.region(one).replace("qqq", "").split()), "".join(text.split()), "候选是空的就别列")
 
     # --- 不变的 ------------------------------------------------------------
     def test_源码目录存在_一字不变(self):
@@ -89,6 +101,11 @@ class TestInit(unittest.TestCase):
                 self.assertEqual(self.region(out), "  角色路径: tester=['%s']  dev=['%s']   (目录切分:%s / %s)\n"
                                  % (tests, src, tests, src))
                 self.assertEqual(self.roles(repo), {"tester": [tests], "dev": [src]})
+
+    def test_配对的目录没有_但填的_src_存在_照旧算找到(self):
+        repo, out = self.init({"src/a.py": "", "tomlkit/b.py": ""}, tests="spec")
+        self.assertEqual(self.region(out), "  角色路径: tester=['spec']  dev=['src']   (目录切分:spec / src)\n")
+        self.assertEqual(self.roles(repo), {"tester": ["spec"], "dev": ["src"]})
 
     def test_已有配置时重跑_不变(self):
         repo, _ = self.init({"tomlkit/__init__.py": ""})

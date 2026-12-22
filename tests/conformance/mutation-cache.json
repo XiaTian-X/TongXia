@@ -1,5 +1,5 @@
 {
-  "baseline": "9969f545f0e7ae8e",
+  "baseline": "9a24a60a470a7002",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -475,6 +475,30 @@
     "孤儿位置的系统文件也放过": [
       "test_v1_os_files.TestRefusalNamesTheExit.test_Windows_的两种也认得出"
     ],
+    "孤儿归并_不排序": [
+      "test_v1_layout_hint.TestOrphanListing.test_外部运行那种仓库_源码目录露面_其余报剩余行数"
+    ],
+    "孤儿归并_不说可以不划归": [
+      "test_v1_layout_hint.TestOrphanListing.test_末尾说明不划归也可以_那就只有人类能改"
+    ],
+    "孤儿归并_丢掉文件数": [
+      "test_v1_layout_hint.TestOrphanListing.test_入口文件不进清单与总数"
+    ],
+    "孤儿归并_入口按文件名认": [
+      "test_v1_layout_hint.TestOrphanListing.test_入口文件不进清单与总数"
+    ],
+    "孤儿归并_入口文件照列": [
+      "test_v1_layout_hint.TestIgnoredListingUnchanged.test_不受保护的清单照旧逐个列"
+    ],
+    "孤儿归并_总数按行算": [
+      "test_v1_layout_hint.TestOrphanListing.test_入口文件不进清单与总数"
+    ],
+    "孤儿归并_根文件不在目录之后": [
+      "test_v1_layout_hint.TestOrphanListing.test_目录在前_根文件其次_点开头的最后"
+    ],
+    "孤儿归并_点开头的不靠后": [
+      "test_v1_layout_hint.TestOrphanListing.test_外部运行那种仓库_源码目录露面_其余报剩余行数"
+    ],
     "完成时不更新全量基线": [
       "test_v1_full_new_failures.TestBaselineRecorded.test_没有基线时与今天相同_并把这一次记成基线"
     ],
@@ -504,6 +528,24 @@
     ],
     "审查结论的组合符走 shared_paths 过滤": [
       "test_v1_combining_setup_report.TestReportOutsideSharedPaths.test_shared_paths_不含评审目录时照样点名"
+    ],
+    "布局提示_候选含docs": [
+      "test_v1_layout_hint.TestInit.test_候选_只列有已跟踪文件的顶层目录_不含测试_点目录_docs"
+    ],
+    "布局提示_候选含测试目录": [
+      "test_v1_layout_hint.TestInit.test_候选_只列有已跟踪文件的顶层目录_不含测试_点目录_docs"
+    ],
+    "布局提示_候选含点目录": [
+      "test_v1_layout_hint.TestInit.test_候选_只列有已跟踪文件的顶层目录_不含测试_点目录_docs"
+    ],
+    "布局提示_包着测试目录的也算找到": [
+      "test_v1_layout_hint.TestInit.test_填的目录只是包着测试目录_也算没找到"
+    ],
+    "布局提示_目录不存在仍写目录切分": [
+      "test_v1_layout_hint.TestInit.test_候选_只列有已跟踪文件的顶层目录_不含测试_点目录_docs"
+    ],
+    "布局提示_配对目录没有就算没找到": [
+      "test_v1_layout_hint.TestInit.test_配对的目录没有_但填的_src_存在_照旧算找到"
     ],
     "开工前校验_不打提交号": [
       "test_v1_answer_many.TestVerifySetupPrintsCommit.test_有提交时打印短_sha_与主题_与_handoff_同格式"

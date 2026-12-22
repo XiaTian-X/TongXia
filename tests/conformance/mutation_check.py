@@ -2527,6 +2527,66 @@ MUTATIONS = [
     ('打回说明_取最早一次',
      'git("log", "-F", "--grep=%s" % probe,',
      'git("log", "--reverse", "-F", "--grep=%s" % probe,'),
+
+    ('布局提示_目录不存在仍写目录切分',
+     '            if not (root / src).is_dir() or tdir.startswith(src + "/"):',
+     '            if False:'),
+
+    ('布局提示_包着测试目录的也算找到',
+     '            if not (root / src).is_dir() or tdir.startswith(src + "/"):',
+     '            if not (root / src).is_dir():'),
+
+    ('布局提示_配对目录没有就算没找到',
+     '            if not (root / src).is_dir() or tdir.startswith(src + "/"):',
+     '            if not (root / sdir).is_dir():'),
+
+    ('布局提示_候选含测试目录',
+     'if not t.startswith(".") and t not in (tdir.split("/", 1)[0], "docs")]',
+     'if not t.startswith(".") and t not in ("docs",)]'),
+
+    ('布局提示_候选含docs',
+     'if not t.startswith(".") and t not in (tdir.split("/", 1)[0], "docs")]',
+     'if not t.startswith(".") and t not in (tdir.split("/", 1)[0],)]'),
+
+    ('布局提示_候选含点目录',
+     'if not t.startswith(".") and t not in (tdir.split("/", 1)[0], "docs")]',
+     'if t not in (tdir.split("/", 1)[0], "docs")]'),
+
+    ('布局提示_没有候选也列',
+     ' % "、".join(tops) if tops else "")',
+     ' % "、".join(tops))'),
+
+    ('孤儿归并_不排序',
+     '    order = sorted(counts, key=lambda n: (n.startswith("."), not n.endswith("/"), n))',
+     '    order = list(counts)'),
+
+    ('孤儿归并_点开头的不靠后',
+     '    order = sorted(counts, key=lambda n: (n.startswith("."), not n.endswith("/"), n))',
+     '    order = sorted(counts, key=lambda n: (not n.endswith("/"), n))'),
+
+    ('孤儿归并_根文件不在目录之后',
+     '    order = sorted(counts, key=lambda n: (n.startswith("."), not n.endswith("/"), n))',
+     '    order = sorted(counts, key=lambda n: (n.startswith("."), n))'),
+
+    ('孤儿归并_丢掉文件数',
+     '    return ["%s (%d 个文件)" % (n, counts[n]) if n.endswith("/") else n for n in order]',
+     '    return order'),
+
+    ('孤儿归并_总数按行算',
+     '            % len(orphans), orphan_rows(orphans))',
+     '            % len(orphan_rows(orphans)), orphan_rows(orphans))'),
+
+    ('孤儿归并_入口文件照列',
+     '    orphans = [f for f in orphans if f not in ENTRY_FILES]',
+     '    pass'),
+
+    ('孤儿归并_入口按文件名认',
+     '    orphans = [f for f in orphans if f not in ENTRY_FILES]',
+     '    orphans = [f for f in orphans if f.rsplit("/", 1)[-1] not in ENTRY_FILES]'),
+
+    ('孤儿归并_不说可以不划归',
+     '             + "\\n      不划归也可以,那它们就只有人类能改。")',
+     '             + "")'),
 ]
 
 # unittest 的失败行有两种形态:
