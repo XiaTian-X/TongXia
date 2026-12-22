@@ -2523,6 +2523,10 @@ MUTATIONS = [
     ('打回说明_找不到提交就崩',
      '    if not found:\n        print("  git 历史里找不到那次提交,理由去评审目录里找。")\n        return\n',
      ''),
+
+    ('打回说明_取最早一次',
+     'git("log", "-F", "--grep=%s" % probe,',
+     'git("log", "--reverse", "-F", "--grep=%s" % probe,'),
 ]
 
 # unittest 的失败行有两种形态:

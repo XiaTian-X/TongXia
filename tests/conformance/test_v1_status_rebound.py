@@ -152,6 +152,21 @@ class TestRebound(ReboundBase):
         self.assertNotIn("用例与契约矛盾", para)
         self.assertNth(para, 2)
 
+    def test_连续两次从同一阶段打回_指向第二次(self):
+        """最常见的情形:只按阶段分不开,要取最近一次 —— 取错了看到的是已经处理过的旧理由。"""
+        self.repo.advance_to("review-impl")
+        first = self.reject_impl("空输入没有处理")
+        self.repo.write("src/W1", "处理了空输入")
+        self.ok("handoff", "处理空输入", role="dev")
+        self.repo.append_decision("W1")             # 第二次打回必须留一条结论
+        sha = self.reject_impl("超长输入会截断", review="docs/reviews/W1-review-impl-2.md")
+        self.assertNotEqual(first, sha)
+        para = self.para("dev")
+        self.assertPoints(para, "review-impl", sha, "超长输入会截断", "docs/reviews/W1-review-impl-2.md")
+        self.assertNotIn("空输入没有处理", para)
+        self.assertNotIn("docs/reviews/W1-review-impl.md", para)
+        self.assertNth(para, 2)
+
 
 class TestCarried(ReboundBase):
 
