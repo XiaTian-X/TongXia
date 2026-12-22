@@ -87,6 +87,7 @@ CHANGED_RULES = [
     (r"^(docs/.*\.md|README\.md|INSTALL\.md)$",          lambda m: ["test_docs_consistency"]),
     (r"pair-protocol/references/contract-templates\.md$", lambda m: ["test_docs_consistency",
                                                                     "test_v1_contract_unclarified"]),
+    (r"pair-protocol/references/rules\.md$",             lambda m: ["test_docs_consistency", "test_v1_done_questions"]),
     (r"pair-protocol/(SKILL\.md|references/)",           lambda m: ["test_docs_consistency"]),
     (r"pair-protocol/scripts/pair\.py$",                 lambda m: ALL),
 ]
