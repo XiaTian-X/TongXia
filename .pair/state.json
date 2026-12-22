@@ -136,9 +136,10 @@
     "proposal": "docs/proposals/演化方向-第六十四轮后.md",
     "why": "人类要求讨论项目后续演化方向(由 dev 转述):第六十四轮后待办基本清空,双方各写独立判断再交叉检查,定下之后几轮做什么、不做什么",
     "opened_by": "tester",
-    "turn": "dev",
+    "turn": "tester",
     "spoke": [
-      "tester"
+      "tester",
+      "dev"
     ],
     "suspended": {
       "phase": "idle",
@@ -147,7 +148,7 @@
       "rebound_from": null
     },
     "mode": "understand",
-    "speeches": 1
+    "speeches": 2
   },
   "discussed": [],
   "renamed_tests": {},
