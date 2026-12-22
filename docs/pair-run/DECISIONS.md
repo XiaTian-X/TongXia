@@ -1456,3 +1456,9 @@
 - 理由: 往已有输出里加新内容,会替旧用例满足断言,用例照样绿却不再守着原来的东西。W115 就这样让一个变异存活;模块测试看不出来,只有整套变异检查看得出。
 - 已否决: 让打回说明不打印异议文件名(那是 W115 要的);把所有查 `status` 的用例都改成切段(绝大多数不受影响,没有证据)。
 - 影响路径: `tests/conformance/test_v1_refactor_dispute.py`
+
+## W120 — 两个测试工具默认用一半的核,各写一份 `default_jobs`;远端显式带 `-j <核数>`
+
+- 理由: 人类在同一台机器上工作,默认等于核数就把它占满;减半只慢约两成。远端机器没人用,workflow 里显式要满核。两份同义不互相导入,与 `child_env` 同样处理,一张表同时测两份。
+- 已否决: 只降低优先级(占用照样是满的);在 `.pair/config.json` 里写死 `-j 4`(换机器就不对);读环境里的 `CI` 自动用满核(多一条看不见的规则)。
+- 影响路径: `tests/conformance/run.py`, `tests/conformance/mutation_check.py`, `tests/conformance/test_v1_default_jobs.py`, `.github/workflows/tests.yml`, `.github/workflows/mutation.yml`
