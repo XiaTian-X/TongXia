@@ -1425,3 +1425,9 @@
   `run.py` 与 `mutation_check.py` 各写一份、不互相导入:用例会把 `run.py` 单独复制走或换成假的。去掉变量后本机跑测试会往真仓库的 `scripts/__pycache__` 写字节码,与整目录复制赛跑(同 W112 的形状),所以 harness 装协议目录时一并略过。
 - 已否决: 抽成公共模块(单独复制 `run.py` 的用例会坏);设成空串(判据写的是读不到);清空全部环境变量(实测只有这一个在遮丑);放宽三条用例的断言(错在夹具)。
 - 影响路径: `tests/conformance/run.py`, `tests/conformance/mutation_check.py`, `tests/conformance/harness.py`, `tests/conformance/test_v1_child_env.py`, `tests/conformance/test_v1_baseline_reuse.py`, `tests/conformance/test_v1_run_skipped.py`
+
+## SETUP — 第六十六轮做 W114–W118:修外部运行暴露的五个毛病
+
+- 理由: 五项都来自第一次在别人的项目上运行(`docs/dogfood-run-65.md`),本仓库自己跑了六十多轮都没发现,正是机制冻结之后该优先做的。人类过目草案后批准。单会话对照实验等这轮修完再决定,免得把这些毛病算进协议的成绩。
+- 已否决: `init` 自动挑选源码目录(猜错比不猜更难发现,只列候选由人选);问题没答就拦完成(与"问题没答不挡交接"相反);给评审通过之后的小毛病加一个回合(只见过一次,是新机制,过不了准入);改首次 review-test 的文件编号(可能覆盖旧文件)。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
