@@ -1311,7 +1311,7 @@ def reverify_how(role, gap):
     """重跑之前该做的那一步,按 `verification_gap` 的结果说。"""
     report = SETUP_REPORT_ROLE_FMT % role
     if gap == "never":
-        return ("通读契约的每一节,写一份 %s(逐节点名,歧义写清楚),再重跑。" % report)
+        return ("通读契约的每一节,写一份 %s(逐节点名,歧义写清楚),再跑。" % report)
     return ("通读契约里变了的那几节,往 %s **末尾追加**一段补记(评审记录只能追加),再重跑。" % report)
 
 
@@ -1615,12 +1615,19 @@ def phase_owner(root, cfg, state):
     return PHASE_OWNER[phase]
 
 
-IDLE_REVERIFY_BRIEF = """  当前没有进行中的工作项,但**你那一份开工前校验不作数了** —— %(why)s。
+IDLE_REVERIFY_BRIEF = """  当前没有进行中的工作项,但**你那一份开工前校验不作数** —— %(why)s。
   tester 认领会被拒,而只有你自己重跑才能解锁:
 
     PAIR_ROLE=dev python3 %(prog)s verify-setup --drafter self|other
 
   先%(how)s"""
+# W118:整个仓库还没通过开工前校验时的空闲说明 —— 认领必然被拒,先说校验,不直接叫人认领。
+IDLE_UNVERIFIED_BRIEF = """  还没有通过开工前校验,现在认领不了工作项。先跑:
+
+    python3 %(prog)s verify-setup --drafter self|other
+
+  先%(how)s
+  两个角色各要跑一次自己的。都通过之后,再从 %(plan)s 挑一个认领:python3 %(prog)s claim <ID>"""
 # W38:`why` 与 `how` 都按 verification_gap 说 —— 曾经只有一句"契约变过、往末尾追加",
 # 项目刚开工、dev 从没校验过时也打这一句,而那时文件还不存在。
 IDLE_REVERIFY_WHY = {
@@ -1998,6 +2005,10 @@ def check_memory(root, cfg, state, phase, verdict, target, args):
 # status
 # --------------------------------------------------------------------------
 
+# W118:handoff 会拦,任务说明就要先说。范围照 `normative_docs`。
+DOC_REASON_BRIEF = """    - 改了规范性文档(.md,笔记、决策记录、评审与提案不算)要带 --doc-reason "理由"
+"""
+
 PHASE_BRIEF = {
     "idle": """  当前没有进行中的工作项。从 %(plan)s 挑一个认领:
 
@@ -2011,7 +2022,7 @@ PHASE_BRIEF = {
     - 只能写:%(paths)s
     - 只断言契约里的可观测行为,禁止断言私有方法名/调用次数
     - 不许删除已有测试。确需删除要显式带 --allow-deletion "理由"
-%(redgreen)s%(notes)s
+%(redgreen)s%(docs)s%(notes)s
   完成后: python3 %(prog)s handoff "一句话说明这个用例在验证什么\"""",
 
     "impl": """  写实现。
@@ -2022,7 +2033,7 @@ PHASE_BRIEF = {
       (三个小节:哪条用例 / 和契约的哪一条矛盾 / 应该改成什么),
       用 handoff changes "理由" 打回,由测试方修
     - 禁止针对测试输入硬编码返回值来蒙混过关
-%(redgreen)s%(notes)s
+%(redgreen)s%(docs)s%(notes)s
   完成后: python3 %(prog)s handoff "一句话说明你怎么实现的\"""",
 
     "review-impl": """  审查对方的实现。跑 inbox 看 diff。
@@ -2096,7 +2107,7 @@ REFACTOR_SPEC_BRIEF = """  dev 对保护测试提了异议 —— 本项是 refa
       理由写进评审目录 —— 不能空手把回合推回去
     - 不许删除已有测试。确需删除(比如跟着改名)要显式带 --allow-deletion "理由"
     - 本回合不判红绿:dev 的改动在异议那一回合已经提交,你不同意时套件就是红的
-%(notes)s
+%(docs)s%(notes)s
   完成后: python3 %(prog)s handoff "一句话说明按异议改了什么,或为什么不改\""""
 
 
@@ -2148,6 +2159,7 @@ def _brief_vars(cfg, state, phase):
                        if state["item_type"] == "cover"
                        else "用例是否真的对应 PLAN 里的工作项"),
         "review_file": review_file_for(cfg, state, phase),
+        "docs": DOC_REASON_BRIEF,
     }
 
 
@@ -2291,14 +2303,16 @@ def cmd_status(root, cfg, args):
     if cfg["require_setup_verification"] and not state["setup_verified"]:
         print()
         print(">>> 尚未通过开工前校验。<<<")
-        print("结对的一方(通常是还没动手的那个)需要先跑:")
+        print("两个角色各要先跑一次自己的:")
         print("  python3 %s verify-setup --drafter self|other" % PROG_HINT)
         print("在此之前不能认领工作项。")
     elif cfg["require_setup_verification"]:
         stale = stale_verification(root, cfg, state, me)
         if stale:
             print()
-            print(">>> 提示:你上次的开工前校验已经不作数了(不阻断本命令)。<<<")
+            never = verification_gap(root, state, me, worktree_sha(root, cfg["contract_file"])) == "never"
+            print(">>> 提示:%s(不阻断本命令)。<<<"
+                  % ("你还没有做过开工前校验" if never else "你上次的开工前校验已经不作数了"))
             for line in stale.split("\n"):
                 print("  " + line if line else "")
         added = None if stale else appended_contract_lines(root, cfg, state, me)    # W98
@@ -2362,6 +2376,8 @@ def cmd_status(root, cfg, args):
                                worktree_sha(root, cfg["contract_file"])) or "changed"
         print(IDLE_REVERIFY_BRIEF % {"prog": PROG_HINT, "why": IDLE_REVERIFY_WHY[gap],
                                      "how": reverify_how("dev", gap)})
+    elif phase == "idle" and cfg["require_setup_verification"] and not state["setup_verified"]:
+        print(IDLE_UNVERIFIED_BRIEF % {"prog": PROG_HINT, "plan": cfg["plan_file"], "how": reverify_how(me, "never")})
     elif phase == DISCUSS:
         d = state.get("discuss") or {}
         brief = UNDERSTAND_BRIEF if d.get("mode") == "understand" else DISCUSS_BRIEF
@@ -6703,7 +6719,8 @@ def main(argv=None):
     p_rf = sub.add_parser("ratify", help="人类批准提案:核对双方签字后应用 diff(PAIR_ROLE=human)")
     p_rf.add_argument("proposal", metavar="提案")
     p_an = sub.add_parser("answer", help="人类答复待答问题(PAIR_ROLE=human;agent 带 --on-behalf 代录)")
-    p_an.add_argument("qid", metavar="Q<n>")
+    p_an.add_argument("qid", metavar="Q<n>",
+                      help="问题编号;按推荐答案答复时可以一次答多条:answer Q4 Q5 Q6 --recommended")
     p_an.add_argument("text", nargs="*", metavar="答复")
     p_an.add_argument("--recommended", action="store_true", help="按问题的推荐答案答复")
     p_an.add_argument("--on-behalf", metavar="人类原话", default=None,
