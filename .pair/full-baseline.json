@@ -1063,6 +1063,7 @@
   "test_v1_refactor_dispute.TestAfterSpec.test_GREEN_交接进_review_impl",
   "test_v1_refactor_dispute.TestAfterSpec.test_review_impl_approve_照旧完成",
   "test_v1_refactor_dispute.TestAfterSpec.test_红着交接照旧被拒",
+  "test_v1_refactor_dispute.TestBrief.test_打回说明与任务说明各自点名异议文件",
   "test_v1_refactor_dispute.TestBrief.test_简报说异议_点名异议文件_不要求_RED",
   "test_v1_refactor_dispute.TestDispute.test_dev_不能借异议改测试",
   "test_v1_refactor_dispute.TestDispute.test_不带代办的异议_计数加一",
