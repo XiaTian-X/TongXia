@@ -2829,6 +2829,24 @@ def last_handoff_sha(root, role):
     return None
 
 
+def print_pending(pending):
+    """待答问题逐条一行:编号、标题、推荐答案。`status` 与完成交接共用。"""
+    for _, n, title, body, _ in pending:
+        rec = parse_question_fields(body).get("推荐答案") or "(没写)"
+        print("  Q%d %s —— 推荐:%s" % (n, title or "(没写问题)", rec))
+
+
+def done_questions(root, cfg):
+    """工作项完成时把还没答的问题再列一次(W117),返回条数。只提醒:问题没答不挡完成。"""
+    rel = cfg.get("questions_file")
+    pending = question_tally(_read(root / rel))[0] if rel and (root / rel).exists() else []
+    if pending:
+        print(">>> 还有 %d 个问题等人类回答(%s),不挡完成:<<<" % (len(pending), rel))
+        print_pending(pending)
+        print()
+    return len(pending)
+
+
 def status_questions(root, cfg, me):
     """`status` 里的两段(W94):待人类回答、你上次交接之后的新答复。两个角色、任何阶段都打。"""
     rel = cfg.get("questions_file")
@@ -2839,9 +2857,7 @@ def status_questions(root, cfg, me):
     if pending:
         print()
         print(">>> 待人类回答(%s):<<<" % rel)
-        for _, n, title, body, _ in pending:
-            rec = parse_question_fields(body).get("推荐答案") or "(没写)"
-            print("  Q%d %s —— 推荐:%s" % (n, title or "(没写问题)", rec))
+        print_pending(pending)
         print("  人类答复:PAIR_ROLE=human python3 %s answer Q<n> \"<答复>\";照推荐答复就用 answer Q<n> --recommended。" % PROG_HINT)
         print("  agent 只在人类于会话中明确答复时带 --on-behalf \"<人类原话>\" 代录;不要用宿主消息催人类,问题就在这里等着。")
     sha = last_handoff_sha(root, me)
@@ -3872,6 +3888,7 @@ def cmd_handoff(root, cfg, args):
         print("!" * 60)
         print()
 
+    asked = done_questions(root, cfg) if finished_item else 0        # W117
     all_done = plan_all_done(root, cfg)
     if all_done and full_failed:
         # W43:与上面的横幅互斥 —— 同屏不能既说"不要告诉人类完成"又说"请向人类报告完成"。
@@ -3879,7 +3896,10 @@ def cmd_handoff(root, cfg, args):
         print("项目算不算结束由人类决定:把全量套件红这件事报告给人类,不要宣布完成,不要继续轮转。")
     elif all_done:
         print(">>> %s 里的工作项已全部完成。项目结束。<<<" % cfg["plan_file"])
-        print("请向人类报告完成,不要继续轮转。")
+        if asked:
+            print("请向人类报告完成,并请人类连同完成报告一起答复上面 %d 个问题;不要继续轮转。" % asked)
+        else:
+            print("请向人类报告完成,不要继续轮转。")
     else:
         print("现在请告诉人类:轮到 %s 了。然后停止工作。" % PHASE_OWNER[next_phase])
     print()

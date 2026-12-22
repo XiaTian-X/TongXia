@@ -1469,3 +1469,10 @@
   `init` 写的入口文件本来就归人类,不进清单;按完整路径认,`lib/AGENTS.md` 照算。交接时的写权限边界不动。
 - 已否决: 自动挑候选里的目录(猜错比不猜更难发现);按文件数排序(文件最多的常是 `docs/`);改 `is_orphan`(那会连写权限边界一起改)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `INSTALL.md`, `tests/conformance/test_v1_layout_hint.py`, `tests/conformance/test_v1_paths.py`, `tests/conformance/test_v1_proposal_paths_complete.py`, `tests/conformance/harness.py`
+
+## W117 — 待答问题在三条完成路径分叉之前列一次,只提醒不拦;推荐答案与契约冲突时按契约做
+
+- 理由: 完成与宣布结束时,人类多半只看这一段输出;那时不提,没答的问题就没人再看。打在分叉之前,全量红与项目结束都不会漏,最后一句仍是该做什么。列的是交接之后的问题文件,完成这一回合才提的也在内。
+  "照推荐答案先做"只管契约没写的事:契约明写了不做的,推荐答案不能越过它。
+- 已否决: 有待答问题就拦完成或换退出码(与"问题没答不挡交接"相反);中途的交接也列(`status` 本来就列着);推送失败时也列(那时只该说推送失败)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `tests/conformance/test_v1_done_questions.py`
