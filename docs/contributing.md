@@ -46,6 +46,13 @@ python3 tests/conformance/mutation_check.py
 CI(`.github/workflows/tests.yml`)在 ubuntu/macos × 3.9/3.12/3.14 上跑同一条命令,只是旁观者:
 协议的裁判仍是本地 `.pair/enforcer.py` 跑的 `test_cmd`,CI 红了不挡任何提交。
 
+**但 CI 红了要有人看见。** 2026-12 它连红八天没人发现(W113)。所以开新一轮时,PLAN 那一节的开头固定写一行
+"上一次推送的 CI:<运行链接>,<绿 / 红 / 没有推送>";红的话写上红的用例名,修它排在这一轮第一项。
+
+**测试结果不该取决于会话环境**(W113):agent 会话常带着 `PYTHONDONTWRITEBYTECODE=1`,使用者与 CI 没有。`run.py` 和 `mutation_check.py`
+起测试子进程时都用各自的 `child_env()` 去掉它;新加一处起测试的地方照样用它。用例自己建的仓库要在 `.gitignore` 里写上 `__pycache__/`,
+整目录复制协议目录时略过字节码(`harness.NO_BYTECODE`)。直接 `python3 -m unittest <文件>` 不经过这两个入口,环境照旧继承。
+
 **改动强制逻辑后两个都要跑。** 只跑第一个是不够的 ——
 一个恒真的测试集比没有测试更危险,它会让人以为强制力还在,
 而执行层可能已经什么都不拦了。
@@ -200,6 +207,10 @@ committer 探测 rc=128,只探一条就会一字不写、随后 commit 照样失
 `git config user.email 你的邮箱`。
 
 ## 新增一条防护时
+
+**先过准入:新机制要指得出一次真实的失败**(第六十四轮后的讨论定稿,`docs/proposals/演化方向-第六十四轮后.md`)。
+算数的是远端 CI、使用者报告、独立运行或外部项目上的运行;本仓库自己日常开发的摩擦、"想到可能会"都不算。
+修缺陷、文档、`cover`、`refactor` 不受限。立项时在 PLAN 的「来源」里点名那一次失败。
 
 五步,缺一不可 —— **但没有任何一个角色能独立走完这五步。**
 按 `.pair/config.json` 的 `roles`,它横跨两个独占路径:
