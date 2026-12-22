@@ -681,6 +681,19 @@ def is_orphan(path, cfg):
     return True
 
 
+def orphan_rows(orphans):
+    """孤儿清单的各行(W116):同一个顶层目录归成一行并写文件数;目录在前,根目录的文件其次,点开头的最后。
+
+    逐个文件列、只列前 10 个时,清单会被点文件占满,真正要划归的源码目录露不了面。
+    """
+    counts = {}
+    for path in orphans:
+        top, slash, _ = path.partition("/")
+        counts[top + slash] = counts.get(top + slash, 0) + 1
+    order = sorted(counts, key=lambda n: (n.startswith("."), not n.endswith("/"), n))
+    return ["%s (%d 个文件)" % (n, counts[n]) if n.endswith("/") else n for n in order]
+
+
 def render_path_listing(head, paths, limit=PATH_LISTING_LIMIT):
     """`<首行>` + 逐行路径,超过 limit 只列前 limit 行再补**剩余**数。
 
@@ -5423,6 +5436,14 @@ def _stack_hits(root):
     return [(probe, cmd) for probe, cmd in STACK_PROBES if (root / probe).exists()]
 
 
+def _missing_src_note(files, tdir, src):
+    """`init` 找不到源码目录时的说明(W116)。候选 = 含已跟踪文件的顶层目录,去掉测试目录、点开头的与 `docs`。"""
+    tops = sorted({f.split("/", 1)[0] for f in files if "/" in f})
+    tops = [t for t in tops if not t.startswith(".") and t not in (tdir.split("/", 1)[0], "docs")]
+    note = "注意:没找到源码目录,dev 暂填 %s,请人类核对 %s 的 roles.dev" % (src, CONFIG_REL)
+    return note + (";源码可能在 %s" % "、".join(tops) if tops else "")
+
+
 def _detect_roles(root):
     """返回 (roles, 说明)。优先目录切分,其次同目录 glob(用负模式避免重叠)。"""
     files = tracked_files(root)
@@ -5431,8 +5452,12 @@ def _detect_roles(root):
                        ("spec", "lib"), ("src/test", "src/main")):
         if (root / tdir).is_dir():
             src = sdir if (root / sdir).is_dir() else "src"
-            return ({"tester": [tdir], "dev": [src]},
-                    "目录切分:%s / %s" % (tdir, src))
+            roles = {"tester": [tdir], "dev": [src]}
+            # W116:填的目录不存在,或者只是包着测试目录(src/test 没有 src/main)= 没找到源码目录。
+            # 照旧填默认值,但不能说成"目录切分";候选只列出来,不替人类选。
+            if not (root / src).is_dir() or tdir.startswith(src + "/"):
+                return roles, _missing_src_note(files, tdir, src)
+            return roles, "目录切分:%s / %s" % (tdir, src)
 
     if any(f.endswith("_test.go") for f in files):
         return ({"tester": ["**/*_test.go"],
@@ -6098,12 +6123,14 @@ def cmd_verify_setup(root, cfg, args):
     # 前者要人类划归,后者本来就是副产物该有的待遇 —— 但都必须是人类
     # **看得见的决定**,不能藏在配置里。所以是 warn,不是 bad。
     orphans = [f for f in files if is_orphan(f, cfg)]
+    orphans = [f for f in orphans if f not in ENTRY_FILES]      # W116:init 写的入口文件本来就归人类
     if orphans:
         warn(render_path_listing(
             "%d 个孤儿:不属于任何角色,也不在共享/冻结/ignore_paths/记忆层里。\n"
             "      两个 agent 都写不了它们,而这件事在开工时没有任何地方说过 ——\n"
             "      前两轮三次卡顿全出自这里。请人类划归到某个角色或冻结:"
-            % len(orphans), orphans))
+            % len(orphans), orphan_rows(orphans))
+             + "\n      不划归也可以,那它们就只有人类能改。")
 
     ignored = [f for f in files if matches_any(f, cfg["ignore_paths"])]
     if ignored:

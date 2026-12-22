@@ -78,6 +78,9 @@ Goose、OpenCode、Amp、Factory、Junie、Kiro 等都从这里扫描)。**Claud
 
 也识别 `test/` `spec/` 和 Java 的 `src/test` / `src/main`。
 
+源码不在上面这些目录里时(比如 Python 项目的包直接放在仓库根),`init` 会说没找到源码目录、列出可能的目录,`roles.dev` 暂填 `src`。
+它不替你选:照实际改 `.pair/config.json` 的 `roles.dev`,再让结对的一方跑 `verify-setup`。
+
 ### 同目录布局:Go、JS/TS
 
 Go 的 `foo_test.go` 和 `foo.go` 在同一个目录,只能靠 glob + **负模式**切分:
