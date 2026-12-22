@@ -2623,6 +2623,42 @@ MUTATIONS = [
     ('收尾问题_只列第一个',
      '    for _, n, title, body, _ in pending:\n        rec = parse_question_fields',
      '    for _, n, title, body, _ in pending[:1]:\n        rec = parse_question_fields'),
+
+    ('提示语_从没校验过也说上次的',
+     'never = verification_gap(root, state, me, worktree_sha(root, cfg["contract_file"])) == "never"',
+     'never = False'),
+
+    ('提示语_校验过期也说没做过',
+     'never = verification_gap(root, state, me, worktree_sha(root, cfg["contract_file"])) == "never"',
+     'never = True'),
+
+    ('提示语_不能认领照旧叫人认领',
+     '    elif phase == "idle" and cfg["require_setup_verification"] and not state["setup_verified"]:',
+     '    elif False:'),
+
+    ('提示语_校验过了也叫先校验',
+     '    elif phase == "idle" and cfg["require_setup_verification"] and not state["setup_verified"]:',
+     '    elif phase == "idle" and cfg["require_setup_verification"]:'),
+
+    ('提示语_没开校验闸也叫先校验',
+     '    elif phase == "idle" and cfg["require_setup_verification"] and not state["setup_verified"]:',
+     '    elif phase == "idle" and not state["setup_verified"]:'),
+
+    ('提示语_spec不提doc_reason',
+     '%(redgreen)s%(docs)s%(notes)s\n  完成后: python3 %(prog)s handoff "一句话说明这个',
+     '%(redgreen)s%(notes)s\n  完成后: python3 %(prog)s handoff "一句话说明这个'),
+
+    ('提示语_impl不提doc_reason',
+     '%(redgreen)s%(docs)s%(notes)s\n  完成后: python3 %(prog)s handoff "一句话说明你',
+     '%(redgreen)s%(notes)s\n  完成后: python3 %(prog)s handoff "一句话说明你'),
+
+    ('提示语_refactor的spec不提doc_reason',
+     '%(docs)s%(notes)s\n  完成后: python3 %(prog)s handoff "一句话说明按异议',
+     '%(notes)s\n  完成后: python3 %(prog)s handoff "一句话说明按异议'),
+
+    ('提示语_answer帮助不说能一次答多条',
+     'help="问题编号;按推荐答案答复时可以一次答多条:answer Q4 Q5 Q6 --recommended")',
+     'help="问题编号")'),
 ]
 
 # unittest 的失败行有两种形态:

@@ -1,5 +1,5 @@
 {
-  "baseline": "100faabae7e29335",
+  "baseline": "efcaf44e01a5e22b",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1179,6 +1179,33 @@
     ],
     "提案目录_孤儿判定不排除": [
       "test_v1_proposal_paths_complete.TestProposalsAreNotOrphans.test_提案目录下的已跟踪文件不算孤儿_真正的孤儿照报"
+    ],
+    "提示语_answer帮助不说能一次答多条": [
+      "test_v1_prompts_match.TestDocs.test_answer_help_写明按推荐答案可以一次答多条"
+    ],
+    "提示语_impl不提doc_reason": [
+      "test_v1_prompts_match.TestBriefReminder.test_feature_的_impl"
+    ],
+    "提示语_refactor的spec不提doc_reason": [
+      "test_v1_prompts_match.TestBriefReminder.test_refactor_的_impl_与异议之后的_spec"
+    ],
+    "提示语_spec不提doc_reason": [
+      "test_v1_prompts_match.TestBriefReminder.test_cover_的_spec"
+    ],
+    "提示语_不能认领照旧叫人认领": [
+      "test_v1_prompts_match.TestIdleBrief.test_整个仓库还没校验过_先说跑_verify_setup"
+    ],
+    "提示语_从没校验过也说上次的": [
+      "test_v1_prompts_match.TestNeverVersusExpired.test_dev_从没校验过_tester_校验过了"
+    ],
+    "提示语_校验过了也叫先校验": [
+      "test_v1_prompts_match.TestIdleBrief.test_两方都校验过_照旧叫人认领"
+    ],
+    "提示语_校验过期也说没做过": [
+      "test_v1_prompts_match.TestNeverVersusExpired.test_校验过_之后契约变了_照旧说上次的不作数"
+    ],
+    "提示语_没开校验闸也叫先校验": [
+      "test_v1_prompts_match.TestIdleBriefWithoutGate.test_照旧"
     ],
     "收尾问题_不看配置里的路径": [
       "test_v1_done_questions.TestCustomPath.test_按配置里的路径读"
