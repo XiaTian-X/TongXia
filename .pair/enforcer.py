@@ -2340,6 +2340,7 @@ def cmd_status(root, cfg, args):
         print()
         return 0
 
+    status_rebound(root, cfg, state, phase)              # W115:这一回合是被打回来的
     print()
     print(">>> 轮到你了。本阶段任务:")
     print()
@@ -2839,6 +2840,52 @@ def status_questions(root, cfg, me):
         print(">>> 你上次交接之后的新答复(%s):<<<" % rel)
         for _, n, title, _, _ in fresh:
             print("  A%d %s" % (n, title))
+
+
+def rebound_commit(root, state):
+    """打回来的那次交接(W115):(短 sha, 完整提交说明, 其中协议行的匹配)。找不到返回 None(比如历史被截断)。
+
+    中间可能隔着人类答复、代办、讨论的提交,它们的正文里也有 `role=` / `item=`,所以按完整的协议行认。
+    """
+    probe = "phase=%s -> " % state["rebound_from"]
+    out = git("log", "-F", "--grep=%s" % probe, "--format=%h%x1f%B%x1e", cwd=root, check=False) or ""
+    for rec in out.split("\x1e"):
+        sha, _, message = rec.strip("\n").partition("\x1f")
+        for m in PROTOCOL_LINE_RE.finditer(message):
+            if (m.group(1), m.group(3)) == (state["rebound_from"], state["item"]):
+                return sha, message, m
+    return None
+
+
+def status_rebound(root, cfg, state, phase):
+    """上一次交接是打回、轮到的又是自己时,在任务说明之前说清楚(W115)。
+
+    讨论期间不打:`rebound_from` 还留在状态里,但上一次交接已经是讨论的发言;恢复之后照打。
+    """
+    if not state.get("rebound_from") or phase == DISCUSS:
+        return
+    found = rebound_commit(root, state)
+    sha, message, line = found or ("", "", None)
+    # 带着代办的异议当时没计数。代办办完就不再开着,所以认的是那次提交里记下的编号;被谢绝过才补计了。
+    m = re.search(r"^代办\(不计打回\): (.+)$", message[line.end():], re.M) if line else None
+    carried = m.group(1).split("、") if m else []
+    counted = not carried or any(r["id"] in carried and r.get("status") == "declined"
+                                 for r in state.get("requests") or [])
+    print()
+    print(">>> 这一回合是被打回来的:对方在 %s 阶段打回,%s。先处理它指出的问题。<<<"
+          % (state["rebound_from"],
+             "本工作项第 %d 次" % state["changes_count"] if counted else "带着代办,不计入打回次数"))
+    if not found:
+        print("  git 历史里找不到那次提交,理由去评审目录里找。")
+        return
+    print("  提交: %s" % sha)
+    print("  理由:")
+    for text in message[:line.start()].partition(": ")[2].strip().split("\n"):
+        print(("      " + text).rstrip())
+    changed = (git("show", "--name-only", "--diff-filter=d", "-z", "--format=", sha, cwd=root, check=False) or "")
+    files = [p for p in changed.strip("\n").split("\0") if p and matches_any(p, cfg["shared_paths"])]
+    if files:
+        print("  评审文件: %s" % " ".join(files))
 
 
 # W96:审查结论里这些字眼多半意味着"有件事要人类定"。启发式,所以只警告、只看新增行。

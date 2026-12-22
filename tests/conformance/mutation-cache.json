@@ -1,5 +1,5 @@
 {
-  "baseline": "ea4e70e4dc6a3123",
+  "baseline": "bbc70fb8b6363d86",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -699,6 +699,9 @@
     ],
     "打回说明_办完代办就当计入了": [
       "test_v1_status_rebound.TestCarried.test_办完代办之后_照旧不计入"
+    ],
+    "打回说明_取最早一次": [
+      "test_v1_status_rebound.TestRebound.test_连续两次从同一阶段打回_指向第二次"
     ],
     "打回说明_找不到提交就崩": [
       "test_v1_status_rebound.TestLaterCommits.test_历史被截断_照样说是打回_不报错"

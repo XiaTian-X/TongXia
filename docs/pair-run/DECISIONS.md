@@ -1437,3 +1437,10 @@
 - 理由: 完成交接先清空 `item_type` 再拼正文,`type=` 从没记对过(112 次完成,92 次 `feature`、20 次 `?`)。取值提前到翻转回合之前,清空、写盘、提交的顺序都不动。W114 自己的完成由旧副本执行,仍记成 `feature`。
 - 已否决: 把清空挪到拼正文之后(状态在拼正文之前就要写盘,会把旧类型留进状态);改写历史提交(sha 全变,交接与评审引用的都是 sha)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `tests/conformance/test_v1_done_type.py`, `tests/conformance/mutation_check.py`
+
+## W115 — 打回说明从 git 里按完整协议行找最近一次打回,不新增状态字段;计没计入看那次提交记下的代办编号
+
+- 理由: 提交历史里本来就有阶段、理由与评审文件,再存一份状态会有两处真源。中间隔着的代办、讨论、人类答复提交也带 `role=`、`item=`,所以按完整协议行、阶段与工作项都对上才认,并且取最近一次。
+  代办办完后不再开着、更早一次异议带过的代办也留着 `carried` 标记,两者都不能用来判这一次计没计入,只能看那次提交里的编号,再看有没有被谢绝。
+- 已否决: 直接取最后一次提交(人类答复之后就错了);新增状态字段(契约写明不做);把评审全文贴进 `status`(太长,给路径就够)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `tests/conformance/test_v1_status_rebound.py`, `tests/conformance/mutation_check.py`

@@ -1374,7 +1374,7 @@
   - **来源**:`docs/dogfood-run-65.md` J8,开放条目 84
   - 验收标准:四种类型的工作项走到完成,提交正文的 `type=` 都与认领时一致
   - 对应契约:`docs/pair-run/CONTRACT.md` → 完成提交记下真实的类型
-- [ ] **W115** [bug] — 被打回之后 `status` 说清楚这是打回
+- [x] **W115** [bug] — 被打回之后 `status` 说清楚这是打回
   - **来源**:`docs/dogfood-run-65.md` J4,开放条目 85
   - 验收标准:打回后轮到的一方在 `status` 里看到来自哪个阶段、提交号、理由、评审文件;不是打回时输出不变
   - 对应契约:`docs/pair-run/CONTRACT.md` → 打回之后 `status` 说清楚
