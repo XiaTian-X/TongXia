@@ -17,7 +17,7 @@ agent 照做就会撤销掉不是它写的。
 import re
 import unittest
 
-from harness import PairTestCase, setup_report
+from harness import PairTestCase, orphan_block, setup_report
 
 
 class TestOrphanListing(PairTestCase):
@@ -35,11 +35,10 @@ class TestOrphanListing(PairTestCase):
         self.repo.git("commit", "-q", "-m", msg)
 
     def test_开工前把孤儿列出来(self):
-        """默认装出来的仓库就有孤儿 —— `init` 铺的入口文件不属于任何角色。
-        这不是构造出来的边角场景,是**每个新项目开箱即有**的状态。"""
+        """默认装出来的仓库就有孤儿 —— 不是构造出来的边角场景,是**每个新项目开箱即有**的状态。
+        `init` 铺的入口文件从 W116 起不列(本来就归人类,列出来只会把真正要划归的挤掉)。"""
         r = self._verify()
         self.assertIn("孤儿", r.text)
-        self.assertIn("AGENTS.md", r.text)
         self.assertIn(".gitignore", r.text)
 
     def test_孤儿只是警告不阻断(self):
@@ -77,8 +76,7 @@ class TestOrphanListing(PairTestCase):
         r = self._verify()
         self.assertIn("孤儿", r.text,
                       "前提:得先有孤儿清单,否则下面两条恒真")
-        self.assertNotIn("docs/notes/W1.md", r.text)
-        self.assertNotIn("docs/DECISIONS.md", r.text)
+        self.assertNotIn("docs", "\n".join(orphan_block(r.text)[1:]), "清单按顶层目录归并,看目录在不在")
 
 class TestOrphanTruncation(PairTestCase):
     """截断:超过十个只列前十,并说明**还剩多少**。
@@ -186,6 +184,8 @@ class TestIgnorePathsListing(PairTestCase):
             "命中 ignore_paths 的文件只该出现在「不受边界保护」那一段。"
             "出现两次说明 is_orphan 没把它排除掉,而孤儿表头自己写着"
             "「也不在 ignore_paths 里」。输出:\n%s" % r.text)
+        # W116:孤儿清单按顶层目录归并,误列时出现的是 `build/`,不是完整路径 —— 只数完整路径就恒真了。
+        self.assertNotIn("build", "\n".join(orphan_block(r.text)[1:]))
 
     def test_首行含不受保护的文件总数(self):
         """和孤儿那一侧对称:只列文件不给总数,超过十个被截断时

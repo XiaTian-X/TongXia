@@ -9,6 +9,7 @@ import atexit
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -130,6 +131,24 @@ def reworded_contract(text, extra="**补充** 人类改了一句。"):
     else:
         raise AssertionError("契约里找不到可以改措辞的正文行")
     return "\n".join(lines) + "\n%s\n" % extra
+
+
+def orphan_block(text):
+    """`verify-setup` 输出里孤儿那条警告的各行:首行在前,到下一条警告或空行为止;没有这条警告是空表。
+
+    W116 起清单按顶层目录归并,完整路径不再出现 —— "某个文件不算孤儿"要断言它的**顶层目录**不在
+    `orphan_block(...)[1:]` 里;断言完整路径不在整份输出里,是恒真的。
+    """
+    lines = text.split("\n")
+    head = next((i for i, l in enumerate(lines) if re.search(r"\d+ 个孤儿", l)), None)
+    if head is None:
+        return []
+    out = [lines[head]]
+    for l in lines[head + 1:]:
+        if not l.strip() or "[警告]" in l or "[失败]" in l:
+            break
+        out.append(l)
+    return out
 
 
 def setup_report(*sections):

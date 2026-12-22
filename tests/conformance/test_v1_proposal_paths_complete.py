@@ -10,7 +10,7 @@
 
 import json
 
-from harness import REPO, BareRepo, PairTestCase, setup_report
+from harness import REPO, BareRepo, PairTestCase, orphan_block, setup_report
 
 DEMO_CONFIG = REPO / "examples" / "demo-project" / ".pair" / "config.json"
 PY_PROJECT = {
@@ -62,8 +62,9 @@ class OrphanBase(PairTestCase):
         self.repo.write("docs/reviews/setup-verification.md", self.REPORT)
         r = self.repo.run("verify-setup", "--drafter", "other", role="dev")
         self.assertEqual(r.code, 0, r)
-        self.assertIn("孤儿", r.text, "前提:这一轮真的检出了孤儿")
-        return r
+        rows = orphan_block(r.text)[1:]
+        self.assertTrue(rows, "前提:这一轮真的检出了孤儿")
+        return "\n".join(rows)              # W116:按顶层目录归并,所以下面看 `docs`、`lib` 在不在,不看完整路径
 
 
 class TestProposalsAreNotOrphans(OrphanBase):
@@ -71,13 +72,13 @@ class TestProposalsAreNotOrphans(OrphanBase):
     config = {"require_setup_verification": True, "proposal_paths": ["docs/proposals"]}
 
     def test_提案目录下的已跟踪文件不算孤儿_真正的孤儿照报(self):
-        r = self.verify()
-        self.assertIn(ORPHAN, r.text)
-        self.assertNotIn(PROPOSAL, r.text)
+        rows = self.verify()
+        self.assertIn("lib", rows)
+        self.assertNotIn("docs", rows)
 
     def test_提案目录的子目录里的也不算(self):
-        r = self.verify()
-        self.assertNotIn(NESTED_PROPOSAL, r.text)
+        """只认直接放在提案目录下的话,归档那份会让 `docs` 重新出现。"""
+        self.assertNotIn("docs", self.verify())
 
 
 class TestControlWithoutProposalPaths(OrphanBase):
@@ -86,6 +87,6 @@ class TestControlWithoutProposalPaths(OrphanBase):
     config = {"require_setup_verification": True}
 
     def test_没配提案目录时它被报成孤儿(self):
-        r = self.verify()
-        self.assertIn(PROPOSAL, r.text)
-        self.assertIn(ORPHAN, r.text)
+        rows = self.verify()
+        self.assertIn("docs", rows)
+        self.assertIn("lib", rows)
