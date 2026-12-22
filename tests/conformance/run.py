@@ -85,10 +85,11 @@ CHANGED_RULES = [
     (r"^docs/command-reference\.md$",                    lambda m: ["test_docs_consistency", "test_v1_unclaimable_stop"]),
     (r"^docs/protocol-spec\.md$",                        lambda m: ["test_docs_consistency", "test_v1_shipped"]),
     (r"^(docs/.*\.md|README\.md|INSTALL\.md)$",          lambda m: ["test_docs_consistency"]),
-    (r"pair-protocol/references/contract-templates\.md$", lambda m: ["test_docs_consistency",
+    (r"pair-protocol/references/contract-templates\.md$", lambda m: ["test_docs_consistency", "test_v1_prompts_match",
                                                                     "test_v1_contract_unclarified"]),
-    (r"pair-protocol/references/rules\.md$",             lambda m: ["test_docs_consistency", "test_v1_done_questions"]),
-    (r"pair-protocol/(SKILL\.md|references/)",           lambda m: ["test_docs_consistency"]),
+    (r"pair-protocol/references/rules\.md$",             lambda m: ["test_docs_consistency", "test_v1_done_questions",
+                                                                    "test_v1_prompts_match"]),
+    (r"pair-protocol/(SKILL\.md|references/)",           lambda m: ["test_docs_consistency", "test_v1_prompts_match"]),
     (r"pair-protocol/scripts/pair\.py$",                 lambda m: ALL),
 ]
 
