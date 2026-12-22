@@ -1444,3 +1444,9 @@
   代办办完后不再开着、更早一次异议带过的代办也留着 `carried` 标记,两者都不能用来判这一次计没计入,只能看那次提交里的编号,再看有没有被谢绝。
 - 已否决: 直接取最后一次提交(人类答复之后就错了);新增状态字段(契约写明不做);把评审全文贴进 `status`(太长,给路径就够)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `docs/command-reference.md`, `tests/conformance/test_v1_status_rebound.py`, `tests/conformance/mutation_check.py`
+
+## SETUP — 第六十六轮加 W119、W120,排在 W116 之前
+
+- 理由: W115 完成时变异检查存活 1 个,是一条旧用例被新输出"顺带满足"了;不先修,后面每一项完成都报红,新问题混在里面看不出来。人类同时报告测试占满 CPU,默认进程数等于核数,减半只慢约两成。
+- 已否决: 先接受红、留到轮末再修(后面每次完成都看不清);改打回说明不打印异议文件(那正是 W115 要的);只降低进程优先级(占用照样是满的,风扇与发热不变);在 `.pair/config.json` 的命令里写死 `-j 4`(换机器就不对)。
+- 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
