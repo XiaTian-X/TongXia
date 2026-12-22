@@ -20,4 +20,5 @@ jobs:
         with:
           python-version: "3.14"
       - run: python3 -m pip install pytest
-      - run: python3 tests/conformance/mutation_check.py
+      # 工具默认只用一半的核(W120,给本机的人让位);这台机器没人在用,用满。
+      - run: python3 tests/conformance/mutation_check.py -j "$(python3 -c 'import os; print(os.cpu_count() or 2)')"

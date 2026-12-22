@@ -43,4 +43,5 @@ jobs:
           python3 --version
           python3 -c "import sys; assert sys.version.startswith('${{ matrix.python }}'), sys.version"
       - run: python3 -m pip install pytest
-      - run: python3 tests/conformance/run.py
+      # 工具默认只用一半的核(W120,给本机的人让位);这台机器没人在用,用满。
+      - run: python3 tests/conformance/run.py -j "$(python3 -c 'import os; print(os.cpu_count() or 2)')"
