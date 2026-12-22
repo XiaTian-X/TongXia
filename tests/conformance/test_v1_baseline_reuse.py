@@ -60,7 +60,7 @@ class FakeRepo(unittest.TestCase):
         self.write("docs/reviews/r.md", "评审\n")
         self.write("src/x.py", "X = 1\n")
         self.write(".pair/config.json", json.dumps(CONFIG))
-        self.write(".gitignore", "tests/conformance/.baseline-record\nbig/\n*.log\n")
+        self.write(".gitignore", "tests/conformance/.baseline-record\nbig/\n*.log\n__pycache__/\n")
         self.git("init", "-q")
         self.git("config", "user.email", "w104@test")
         self.git("config", "user.name", "w104")

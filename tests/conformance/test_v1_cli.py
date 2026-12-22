@@ -134,7 +134,8 @@ class TestPackagedLayout(unittest.TestCase):
 
         pkg = stage / "pair_bootstrap"
         shutil.copytree(CLI_DIR / "pair_bootstrap", pkg)
-        shutil.copytree(REPO / ".agents" / "skills" / "pair-protocol", pkg / "skill")
+        shutil.copytree(REPO / ".agents" / "skills" / "pair-protocol", pkg / "skill",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
         proc = subprocess.run(
             [sys.executable, "-c",

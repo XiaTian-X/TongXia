@@ -74,7 +74,7 @@ CHANGED_RULES = [
     # 改了那边最可能弄坏的就是它 —— 漏掉它,--changed 会全绿而防护已经坏了。其余几个导入或按路径加载它(W109 核对补上)。
     (r"^tests/conformance/mutation_check\.py$",
      lambda m: ["test_docs_consistency", "test_mutation_tooling", "test_mutation_exit_codes",
-                "test_mutation_precheck", "test_v1_baseline_reuse", "test_v1_mutation_fallback"]),
+                "test_mutation_precheck", "test_v1_baseline_reuse", "test_v1_child_env", "test_v1_mutation_fallback"]),
     (r"^tests/conformance/mutation-cache\.json$",        lambda m: ["test_mutation_tooling"]),
     (r"^cli/",                                           lambda m: ["test_v1_cli", "test_docs_consistency"]),
     (r"^examples/",                                      lambda m: list(EXAMPLE_READERS)),
@@ -225,6 +225,14 @@ def shard(ids, n):
     return [ids[i::n] for i in range(n) if ids[i::n]]
 
 
+def child_env():
+    """分片进程的环境(W113):去掉 `PYTHONDONTWRITEBYTECODE`,其余照旧。agent 会话带着它,使用者与 CI 没有;带着跑就从不产生
+    `__pycache__`,本地全绿证明不了别处也绿。对已经启动的解释器删环境变量无效,所以清在起子进程这里;不动调用方的 `os.environ`。"""
+    env = dict(os.environ)
+    env.pop("PYTHONDONTWRITEBYTECODE", None)
+    return env
+
+
 def run(ids, jobs, junit=None, failfast=False):
     if not ids:
         print("没有要跑的测试。")
@@ -237,7 +245,7 @@ def run(ids, jobs, junit=None, failfast=False):
     skipfiles = [skipdir / ("%d.txt" % k) for k in range(len(shards))]
     procs = [subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--shard", str(f)] + (["-f"] if failfast else []) + s,
-        cwd=str(HERE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for s, f in zip(shards, skipfiles)]
+        cwd=str(HERE), env=child_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for s, f in zip(shards, skipfiles)]
     if failfast:
         outs, codes = _first_failure(procs)
     else:

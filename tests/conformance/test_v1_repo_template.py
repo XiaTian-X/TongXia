@@ -84,7 +84,7 @@ class TestKey(FreshTemplates):
         src = Path(tempfile.mkdtemp(prefix="w106-skill-"))
         self.addCleanup(shutil.rmtree, src, True)
         skill = src / "pair-protocol"
-        shutil.copytree(harness.SKILL_SRC, skill)
+        shutil.copytree(harness.SKILL_SRC, skill, ignore=harness.NO_BYTECODE)
         with mock.patch.object(harness, "SKILL_SRC", skill):
             before = harness.template_key(None)
             ref = skill / "references" / "rules.md"

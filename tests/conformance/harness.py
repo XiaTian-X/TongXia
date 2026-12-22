@@ -165,11 +165,16 @@ CONFIG = {
 }
 
 
+# W113:测试跑着的时候别的进程会往真仓库的 scripts/__pycache__ 写字节码(先写临时名再改名)。整目录复制时撞上会报文件消失,
+# 复制进去的字节码还会让夹具仓库的内容取决于谁先跑。协议本身不含它们,复制时略过。
+NO_BYTECODE = shutil.ignore_patterns("__pycache__", "*.pyc")
+
+
 def install_protocol(target: Path, config=None):
     """把协议装进 target 目录。真实接入项目时做的也是这件事。"""
     dest = target / ".agents" / "skills" / "pair-protocol"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(SKILL_SRC, dest, dirs_exist_ok=True)
+    shutil.copytree(SKILL_SRC, dest, dirs_exist_ok=True, ignore=NO_BYTECODE)
 
     pair = target / ".pair"
     pair.mkdir(exist_ok=True)
@@ -642,7 +647,7 @@ class BareRepo:
         if install_skill:
             dest = self.dir / ".agents" / "skills" / "pair-protocol"
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(SKILL_SRC, dest, dirs_exist_ok=True)
+            shutil.copytree(SKILL_SRC, dest, dirs_exist_ok=True, ignore=NO_BYTECODE)
         self.git("init", "-q")
         self.git("config", "user.email", "conformance@test")
         self.git("config", "user.name", "conformance")

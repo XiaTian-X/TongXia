@@ -2538,6 +2538,13 @@ def fingerprint(files=None):
     return h.hexdigest()[:16]
 
 
+def child_env(**extra):
+    """起测试子进程的环境(W113):去掉 `PYTHONDONTWRITEBYTECODE`(理由见 `run.py` 的同名函数),其余照旧,再加上 extra。"""
+    env = dict(os.environ, **extra)
+    env.pop("PYTHONDONTWRITEBYTECODE", None)
+    return env
+
+
 def run_suite(root, ids=None, failfast=False):
     """跑一遍测试。ids 为 None 时跑全量,否则只跑这些测试 id。
 
@@ -2548,7 +2555,7 @@ def run_suite(root, ids=None, failfast=False):
     告诉一致性测试:现在跑的是被故意改坏的 pair.py。变异点匹配检查在这种
     情况下必然失败,会让每个变异都显得"被抓到",掩盖真正存活的变异。
     """
-    env = dict(os.environ, PAIR_MUTATION_RUN="1")
+    env = child_env(PAIR_MUTATION_RUN="1")
     if ids:
         cmd = [sys.executable, "-m", "unittest", "-q"] + list(ids)
         cwd = Path(root) / "tests" / "conformance"
@@ -2743,7 +2750,7 @@ def fallback(dst, first, jobs):
     第一段只跑本工作项改过的测试模块(单进程、`-f`):新登记的变异,抓手几乎总在这里。
     第二段用 `run.py` 的并行运行器跑**其余**模块(`--exclude` 掉第一段跑过的;`--failfast`:一个分片红了就停掉其余的)。
     两段都与 `run_suite` 同一个环境(`PAIR_MUTATION_RUN=1`,同一个隔离副本);判定照旧是 rc≠0 即抓到。"""
-    env = dict(os.environ, PAIR_MUTATION_RUN="1")
+    env = child_env(PAIR_MUTATION_RUN="1")
     first = list(first or [])
     if first:
         proc = subprocess.run([sys.executable, "-m", "unittest", "-q", "-f"] + first,
@@ -2873,7 +2880,7 @@ def run_baseline(jobs, content_fp=None):
     # 这里**不设** PAIR_MUTATION_RUN:基线跑的是未变异的代码,
     # "变异点仍能匹配到源码"那条检查正该在这里一次性拦住陈旧的 MUTATIONS。
     # 设了它,一个挪了位的变异点会变成后面 57 次"没匹配到"的噪音。
-    env = dict(os.environ)
+    env = child_env()
     env.pop("PAIR_MUTATION_RUN", None)
     # W33:基线跑在**未变异的隔离副本**里,与变异同一个 `isolated_copy`(排除 `.git`)。
     # 曾经跑在本仓库里:一个只在无 `.git` 时失败的用例让基线照绿,而在副本里它对每个变异都失败 ——
@@ -2928,7 +2935,7 @@ def precheck_no_baseline(jobs):
     tmp = Path(tempfile.mkdtemp(prefix="mutate-precheck-"))
     try:
         dst = isolated_copy(tmp)
-        env = dict(os.environ, PAIR_MUTATION_RUN="1")
+        env = child_env(PAIR_MUTATION_RUN="1")
         proc = subprocess.run(
             [sys.executable, str(dst / "tests/conformance/run.py"),
              "-j", str(jobs)], cwd=str(dst), env=env,
