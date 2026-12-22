@@ -72,4 +72,4 @@ verify-setup --drafter other 通过(7ffd44f)。同意 Q1、Q3;Q2 答复前照契
 - S8 核实:SKILL.md、rules.md、documents.md 里 `doc-reason` 出现 0 次
 - S19 核实:cmd_handoff 在 DONE 时先把 item_type 清成 None 再拼提交正文;本仓库 W108([bug])记成 feature,W109、W112([cover])记成 ?
 - S7 核实:documents.md 有指向 ../../../docs/design-decisions.md 的链接,装到别的项目里是死链
-- Q5 直到结束没有答复
+- Q5 直到运行结束没有答复;之后人类在主会话答「同意」(按推荐:可以接受,不用改)。实验仓库已停,没有再录进它的问题文件
