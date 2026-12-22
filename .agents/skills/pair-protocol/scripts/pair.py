@@ -3642,6 +3642,7 @@ def cmd_handoff(root, cfg, args):
 
     # --- 翻转回合 ---------------------------------------------------------
     finished_item = None
+    body_type = state["item_type"] or (flow is FEATURE_FLOW and "feature" or "?")   # W114:趁完成时清空之前取
     if target == "DONE":
         finished_item = item
         state["round"] += 1
@@ -3699,8 +3700,7 @@ def cmd_handoff(root, cfg, args):
     prefix = ("dispute" if is_dispute
               else COMMIT_PREFIX[phase] + ("/" + verdict if verdict else ""))
     body = "role=%s phase=%s -> %s item=%s type=%s" % (
-        me, phase, next_phase, item or "none", state["item_type"] or
-        (flow is FEATURE_FLOW and "feature" or "?"))
+        me, phase, next_phase, item or "none", body_type)
     # 声明只在**生效**时写进正文(W14):"生效"= 这一回合真有检查读到了它,
     # 不是"处在它该出现的阶段"。不生效时不写、不进统计,但也**不拒绝** ——
     # 要治的是统计被污染,不是用法不整洁。判据一律用 handoff 开头抓的那批
