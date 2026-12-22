@@ -1418,3 +1418,10 @@
 - 理由: 本地验的恰好是使用者不会有的环境,全绿证明不了远端也绿。去掉这个变量让本地与使用者一致;清在起子进程的地方,因为对已经启动的解释器改环境变量无效,而且有 13 个用例文件不引用 `harness`,只在 `harness` 里清会漏。
 - 已否决: 每次两种环境各跑一遍(全量耗时翻倍);清空全部环境变量(实测只有这一个在遮丑);在 CI 里设上同一个变量(让远端也看不见,方向反了);放宽三条用例的断言(错在夹具)。
 - 影响路径: `docs/pair-run/PLAN.md`, `docs/pair-run/CONTRACT.md`, `docs/pair-run/DECISIONS.md`
+
+## W113 — 起测试子进程时去掉 `PYTHONDONTWRITEBYTECODE`,两个文件各写一份 `child_env`;夹具仓库忽略字节码
+
+- 理由: 本地验的要是使用者会有的环境。清在起子进程处,不动调用方的 `os.environ`:对已经启动的解释器删变量无效,而用例会在同一进程里直接调这些函数,在入口处删会漏给后面的用例。
+  `run.py` 与 `mutation_check.py` 各写一份、不互相导入:用例会把 `run.py` 单独复制走或换成假的。去掉变量后本机跑测试会往真仓库的 `scripts/__pycache__` 写字节码,与整目录复制赛跑(同 W112 的形状),所以 harness 装协议目录时一并略过。
+- 已否决: 抽成公共模块(单独复制 `run.py` 的用例会坏);设成空串(判据写的是读不到);清空全部环境变量(实测只有这一个在遮丑);放宽三条用例的断言(错在夹具)。
+- 影响路径: `tests/conformance/run.py`, `tests/conformance/mutation_check.py`, `tests/conformance/harness.py`, `tests/conformance/test_v1_child_env.py`, `tests/conformance/test_v1_baseline_reuse.py`, `tests/conformance/test_v1_run_skipped.py`
