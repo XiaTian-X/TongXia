@@ -1,6 +1,6 @@
 {
   "round": 110,
-  "phase": "discuss",
+  "phase": "idle",
   "item": null,
   "item_type": null,
   "last_actor": "dev",
@@ -132,24 +132,7 @@
   "item_base": "8066b9ef3e952d81cd13f378aad7e262d38c14d2",
   "green_tree": null,
   "requests": [],
-  "discuss": {
-    "proposal": "docs/proposals/演化方向-第六十四轮后.md",
-    "why": "人类要求讨论项目后续演化方向(由 dev 转述):第六十四轮后待办基本清空,双方各写独立判断再交叉检查,定下之后几轮做什么、不做什么",
-    "opened_by": "tester",
-    "turn": "tester",
-    "spoke": [
-      "tester",
-      "dev"
-    ],
-    "suspended": {
-      "phase": "idle",
-      "last_actor": "dev",
-      "after_rebound": false,
-      "rebound_from": null
-    },
-    "mode": "understand",
-    "speeches": 2
-  },
+  "discuss": null,
   "discussed": [],
   "renamed_tests": {},
   "item_turns": 0,
