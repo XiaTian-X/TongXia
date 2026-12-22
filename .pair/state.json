@@ -1,9 +1,9 @@
 {
   "round": 116,
-  "phase": "review-impl",
+  "phase": "review-test",
   "item": "W117",
   "item_type": "bug",
-  "last_actor": "dev",
+  "last_actor": "tester",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -136,11 +136,11 @@
   "last_full_failed": false,
   "full_failures": [],
   "item_base": "c8005662662ba085b128a08304540e944dabc699",
-  "green_tree": "5109340b52e1d7000f09e9264c3131cb9894aef8",
+  "green_tree": "12fa6e5b68ced6523d66ae087ede2c7d816fad6f",
   "requests": [],
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 2,
+  "item_turns": 3,
   "item_turn_budget_hits": []
 }

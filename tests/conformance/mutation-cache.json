@@ -1,5 +1,5 @@
 {
-  "baseline": "60b37e074c89cd2a",
+  "baseline": "100faabae7e29335",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -1179,6 +1179,33 @@
     ],
     "提案目录_孤儿判定不排除": [
       "test_v1_proposal_paths_complete.TestProposalsAreNotOrphans.test_提案目录下的已跟踪文件不算孤儿_真正的孤儿照报"
+    ],
+    "收尾问题_不看配置里的路径": [
+      "test_v1_done_questions.TestCustomPath.test_按配置里的路径读"
+    ],
+    "收尾问题_不说不挡完成": [
+      "test_v1_done_questions.TestCustomPath.test_按配置里的路径读"
+    ],
+    "收尾问题_中途的交接也列": [
+      "test_v1_done_questions.TestListed.test_中途的交接不列"
+    ],
+    "收尾问题_全量红时不列": [
+      "test_v1_done_questions.TestFullRed.test_全量红_还有下一项_同样列_退出码照旧_2"
+    ],
+    "收尾问题_只列第一个": [
+      "test_v1_done_questions.TestCustomPath.test_按配置里的路径读"
+    ],
+    "收尾问题_只在项目结束时列": [
+      "test_v1_done_questions.TestCustomPath.test_按配置里的路径读"
+    ],
+    "收尾问题_已答的也列": [
+      "test_v1_done_questions.TestCustomPath.test_按配置里的路径读"
+    ],
+    "收尾问题_没有待答也打标题": [
+      "test_v1_done_questions.TestNotConfigured.test_没有问题文件"
+    ],
+    "收尾问题_项目结束时不请人答复": [
+      "test_v1_done_questions.TestProjectEnd.test_项目结束时列出_请人类连同完成报告一起答复"
     ],
     "改名_review_impl_不要求_test_gap": [
       "test_v1_test_rename.TestWhoAndWhere.test_review_impl_不带_test_gap_带被拒_对照组不带声明照常通过"

@@ -2587,6 +2587,42 @@ MUTATIONS = [
     ('孤儿归并_不说可以不划归',
      '             + "\\n      不划归也可以,那它们就只有人类能改。")',
      '             + "")'),
+
+    ('收尾问题_只在项目结束时列',
+     '    asked = done_questions(root, cfg) if finished_item else 0        # W117',
+     '    asked = done_questions(root, cfg) if finished_item and plan_all_done(root, cfg) else 0'),
+
+    ('收尾问题_全量红时不列',
+     '    asked = done_questions(root, cfg) if finished_item else 0        # W117',
+     '    asked = done_questions(root, cfg) if finished_item and not full_failed else 0'),
+
+    ('收尾问题_中途的交接也列',
+     '    asked = done_questions(root, cfg) if finished_item else 0        # W117',
+     '    asked = done_questions(root, cfg)'),
+
+    ('收尾问题_已答的也列',
+     '    pending = question_tally(_read(root / rel))[0] if rel and (root / rel).exists() else []\n    if pending:\n        print(">>> 还有',
+     '    pending = [e for e in parse_questions(_read(root / rel)) if e[0] == "Q"] if rel and (root / rel).exists() else []\n    if pending:\n        print(">>> 还有'),
+
+    ('收尾问题_没有待答也打标题',
+     '    pending = question_tally(_read(root / rel))[0] if rel and (root / rel).exists() else []\n    if pending:\n        print(">>> 还有',
+     '    pending = question_tally(_read(root / rel))[0] if rel and (root / rel).exists() else []\n    if True:\n        print(">>> 还有'),
+
+    ('收尾问题_不看配置里的路径',
+     '    pending = question_tally(_read(root / rel))[0] if rel and (root / rel).exists() else []\n    if pending:\n        print(">>> 还有',
+     '    pending = question_tally(_read(root / DEFAULT_QUESTIONS_FILE))[0] if (root / DEFAULT_QUESTIONS_FILE).exists() else []\n    if pending:\n        print(">>> 还有'),
+
+    ('收尾问题_不说不挡完成',
+     '个问题等人类回答(%s),不挡完成:<<<"',
+     '个问题等人类回答(%s):<<<"'),
+
+    ('收尾问题_项目结束时不请人答复',
+     '        if asked:\n            print("请向人类报告完成,并请',
+     '        if False:\n            print("请向人类报告完成,并请'),
+
+    ('收尾问题_只列第一个',
+     '    for _, n, title, body, _ in pending:\n        rec = parse_question_fields',
+     '    for _, n, title, body, _ in pending[:1]:\n        rec = parse_question_fields'),
 ]
 
 # unittest 的失败行有两种形态:
