@@ -1,9 +1,9 @@
 {
   "round": 113,
-  "phase": "spec",
+  "phase": "review-test",
   "item": "W119",
   "item_type": "cover",
-  "last_actor": "dev",
+  "last_actor": "tester",
   "changes_count": 0,
   "completed_items": [
     "W2",
@@ -133,11 +133,11 @@
   "last_full_failed": true,
   "full_failures": [],
   "item_base": "c5da80a81693eeb5ea871ea5e178644c5b74a3aa",
-  "green_tree": null,
+  "green_tree": "f66ff2d39656ca9ec968b0757b125b651c6e2c7b",
   "requests": [],
   "discuss": null,
   "discussed": [],
   "renamed_tests": {},
-  "item_turns": 0,
+  "item_turns": 1,
   "item_turn_budget_hits": []
 }

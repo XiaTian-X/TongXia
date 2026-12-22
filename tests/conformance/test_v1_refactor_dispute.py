@@ -205,14 +205,29 @@ class TestAfterSpec(RefactorBase):
 class TestBrief(RefactorBase):
     """④ `status` 在 refactor 的 spec 回合给专门的简报。"""
 
-    def test_简报说异议_点名异议文件_不要求_RED(self):
+    def halves(self):
+        """(任务说明之前的, 任务说明)。W115 的打回说明在前一半,也打印异议文件名 —— 断言任务说明只能看后一半(W119)。"""
         self.to_spec()
         r = self.repo.run("status", role="tester")
         self.assertEqual(r.code, 0, r)
-        self.assertIn("异议", r.out)
-        self.assertIn("R1-dispute.md", r.out)
-        self.assertNotIn("必须是 RED", r.out)
-        self.assertNotIn("接口签名", r.out)
+        head, mark, rest = r.out.partition(">>> 轮到你了。本阶段任务:")
+        self.assertTrue(mark, r.out)
+        return head, rest.partition("=" * 52)[0]
+
+    def test_简报说异议_点名异议文件_不要求_RED(self):
+        _, brief = self.halves()
+        self.assertIn("异议", brief)
+        self.assertIn("R1-dispute.md", brief)
+        self.assertNotIn("必须是 RED", brief)
+        self.assertNotIn("接口签名", brief)
+
+    def test_打回说明与任务说明各自点名异议文件(self):
+        """两处都要有,谁也不能替谁:打回说明的内容不混进任务说明那一段。"""
+        head, brief = self.halves()
+        self.assertIn("R1-dispute.md", head)
+        self.assertIn("保护测试引用了要删的旧名", head)
+        self.assertIn("R1-dispute.md", brief)
+        self.assertNotIn("保护测试引用了要删的旧名", brief)
 
 
 class TestFeatureUnchanged(PairTestCase):
