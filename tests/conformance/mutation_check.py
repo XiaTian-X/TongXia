@@ -2487,6 +2487,42 @@ MUTATIONS = [
     ('完成类型_不看状态只看流程',
      '    body_type = state["item_type"] or (flow is FEATURE_FLOW and "feature" or "?")',
      '    body_type = (flow is FEATURE_FLOW and "feature" or "?")'),
+
+    ('打回说明_直接取最后一次提交',
+     '    out = git("log", "-F", "--grep=%s" % probe, "--format=%h%x1f%B%x1e", cwd=root, check=False) or ""\n    for rec',
+     '    return (git("log", "-1", "--format=%h", cwd=root, check=False), git("log", "-1", "--format=%B", cwd=root, check=False) + "\\n", re.search("$", git("log", "-1", "--format=%B", cwd=root, check=False)))\n    out = ""\n    for rec'),
+
+    ('打回说明_不是打回也打印',
+     '    if not state.get("rebound_from") or phase == DISCUSS:\n        return\n    found',
+     '    if phase == DISCUSS:\n        return\n    state = dict(state, rebound_from=state.get("rebound_from") or "impl")\n    found'),
+
+    ('打回说明_讨论期间也打印',
+     '    if not state.get("rebound_from") or phase == DISCUSS:\n        return\n    found',
+     '    if not state.get("rebound_from"):\n        return\n    found'),
+
+    ('打回说明_办完代办就当计入了',
+     '    counted = not carried or any(r["id"] in carried and r.get("status") == "declined"',
+     '    counted = not carried or any(r["id"] in carried and r.get("status") != "open"'),
+
+    ('打回说明_谢绝之后仍说不计',
+     '    counted = not carried or any(r["id"] in carried and r.get("status") == "declined"',
+     '    counted = not carried or any(False'),
+
+    ('打回说明_按标记判计没计入',
+     '    carried = m.group(1).split("、") if m else []\n    counted',
+     '    carried = [r["id"] for r in state.get("requests") or [] if r.get("carried")]\n    counted'),
+
+    ('打回说明_理由只给第一行',
+     '    for text in message[:line.start()].partition(": ")[2].strip().split("\\n"):',
+     '    for text in message[:line.start()].partition(": ")[2].strip().split("\\n")[:1]:'),
+
+    ('打回说明_不筛评审目录',
+     'if p and matches_any(p, cfg["shared_paths"])]\n    if files:\n        print("  评审文件',
+     'if p]\n    if files:\n        print("  评审文件'),
+
+    ('打回说明_找不到提交就崩',
+     '    if not found:\n        print("  git 历史里找不到那次提交,理由去评审目录里找。")\n        return\n',
+     ''),
 ]
 
 # unittest 的失败行有两种形态:

@@ -189,6 +189,22 @@ class TestCarried(ReboundBase):
         self.assertNth(para, 1)
 
 
+    def test_早先的异议没计入_不影响后来这次计入(self):
+        """同一项里先有一次带代办的异议(不计),办完之后又被评审打回:后一次是计入的,是第 1 次。"""
+        self.repo.advance_to("impl")
+        self.request()
+        self.dispute()
+        self.repo.write("tests/W1", "断言改成契约写的值")
+        self.ok("fulfill", self.repo.state()["requests"][0]["id"], "已改", role="tester")
+        self.ok("handoff", "按代办改", role="tester")
+        self.repo.write("src/W1")
+        self.ok("handoff", "实现", role="dev")
+        sha = self.reject_impl()
+        para = self.para("dev")
+        self.assertPoints(para, "review-impl", sha)
+        self.assertNth(para, 1)
+
+
 class TestLaterCommits(ReboundBase):
 
     config = {"proposal_paths": ["docs/proposals"]}
@@ -216,6 +232,28 @@ class TestLaterCommits(ReboundBase):
         para = self.para("dev")
         self.assertPoints(para, "review-impl", sha, "空输入没有处理")
         self.assertNth(para, 1)
+
+    def test_讨论还没结束_不打这一段(self):
+        """讨论期间上一次交接是讨论的发言,不是打回。"""
+        self.repo.advance_to("review-impl")
+        self.reject_impl()
+        path = "docs/proposals/空输入.md"
+        self.repo.write(path, "# 空输入\n\n## dev\n\n先对齐怎么处理。\n")
+        self.ok("discuss", "--proposal", path, "怎么处理要先对齐", role="dev")
+        out = self.ok("status", role="tester").out
+        self.assertIn("讨论中", out)
+        self.assertNotIn("打回", out.split("轮到你了")[0])
+
+    def test_历史被截断_照样说是打回_不报错(self):
+        """浅克隆之类找不到那次提交时,阶段与次数在状态里,照说;不能拿别的提交顶替。"""
+        self.repo.advance_to("review-impl")
+        self.reject_impl()
+        self.assertEqual(self.repo.git("checkout", "-q", "--orphan", "cut").returncode, 0)
+        self.assertEqual(self.repo.git("commit", "-q", "-m", "只剩一个提交").returncode, 0)
+        para = self.para("dev")
+        self.assertIn("review-impl", para)
+        self.assertNth(para, 1)
+        self.assertEqual(re.findall(r"\b[0-9a-f]{7,40}\b", para), [])
 
 
 class TestSilent(ReboundBase):

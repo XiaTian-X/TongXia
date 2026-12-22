@@ -1,5 +1,5 @@
 {
-  "baseline": "e3b3fcb8b34b3710",
+  "baseline": "ea4e70e4dc6a3123",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -690,6 +690,33 @@
     ],
     "待澄清_骨架标记不写成代码": [
       "test_v1_contract_unclarified.TestSkeleton.test_骨架整份当契约_认领指向骨架小节的_feature_项放行"
+    ],
+    "打回说明_不是打回也打印": [
+      "test_v1_status_rebound.TestSilent.test_上一项被打回过_下一项开头没有"
+    ],
+    "打回说明_不筛评审目录": [
+      "test_v1_status_rebound.TestRebound.test_只列评审目录里的_中文文件名原样"
+    ],
+    "打回说明_办完代办就当计入了": [
+      "test_v1_status_rebound.TestCarried.test_办完代办之后_照旧不计入"
+    ],
+    "打回说明_找不到提交就崩": [
+      "test_v1_status_rebound.TestLaterCommits.test_历史被截断_照样说是打回_不报错"
+    ],
+    "打回说明_按标记判计没计入": [
+      "test_v1_status_rebound.TestCarried.test_早先的异议没计入_不影响后来这次计入"
+    ],
+    "打回说明_理由只给第一行": [
+      "test_v1_status_rebound.TestRebound.test_理由有几段_每段都在"
+    ],
+    "打回说明_直接取最后一次提交": [
+      "test_v1_status_rebound.TestCarried.test_办完代办之后_照旧不计入"
+    ],
+    "打回说明_讨论期间也打印": [
+      "test_v1_status_rebound.TestLaterCommits.test_讨论还没结束_不打这一段"
+    ],
+    "打回说明_谢绝之后仍说不计": [
+      "test_v1_status_rebound.TestCarried.test_谢绝代办之后补计了_就报第几次"
     ],
     "执行前不删旧报告": [
       "test_v1_junit_report.TestDegrades.test_上一次的报告还在而这一次没写_不读上一次的"
