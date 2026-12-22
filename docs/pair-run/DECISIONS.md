@@ -1462,3 +1462,10 @@
 - 理由: 人类在同一台机器上工作,默认等于核数就把它占满;减半只慢约两成。远端机器没人用,workflow 里显式要满核。两份同义不互相导入,与 `child_env` 同样处理,一张表同时测两份。
 - 已否决: 只降低优先级(占用照样是满的);在 `.pair/config.json` 里写死 `-j 4`(换机器就不对);读环境里的 `CI` 自动用满核(多一条看不见的规则)。
 - 影响路径: `tests/conformance/run.py`, `tests/conformance/mutation_check.py`, `tests/conformance/test_v1_default_jobs.py`, `.github/workflows/tests.yml`, `.github/workflows/mutation.yml`
+
+## W116 — `init` 找不到源码目录时照旧填默认值并列候选,不替人类选;孤儿清单在打印前按顶层目录归并,判定口径不动
+
+- 理由: 猜错又不提醒,要到第一次交接才发作。填的目录不存在、或只是包着测试目录(`src/test` 没有 `src/main`),都算没找到。清单逐个文件列前 10 个会被点文件占满,归并后一屏看得到要划归的目录。
+  `init` 写的入口文件本来就归人类,不进清单;按完整路径认,`lib/AGENTS.md` 照算。交接时的写权限边界不动。
+- 已否决: 自动挑候选里的目录(猜错比不猜更难发现);按文件数排序(文件最多的常是 `docs/`);改 `is_orphan`(那会连写权限边界一起改)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `INSTALL.md`, `tests/conformance/test_v1_layout_hint.py`, `tests/conformance/test_v1_paths.py`, `tests/conformance/test_v1_proposal_paths_complete.py`, `tests/conformance/harness.py`

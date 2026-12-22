@@ -1387,7 +1387,7 @@
   - 验收标准:`run.py` 与 `mutation_check.py` 不带 `-j` 时默认进程数是核数的一半(至少 1);带 `-j` 时照旧听它的;4 进程跑一遍全量,结果与之前逐条一致
   - 对应契约:`docs/pair-run/CONTRACT.md` → 测试默认只用一半的核
   - 完成之后由 dev 补:`.github/workflows/` 两处显式带上 `-j <核数>`(远端机器没人在用,不必让核),`docs/contributing.md` 的说明与耗时
-- [ ] **W116** [bug] — `init` 找不到源码目录时提醒,孤儿清单按目录归并
+- [x] **W116** [bug] — `init` 找不到源码目录时提醒,孤儿清单按目录归并
   - **来源**:`docs/dogfood-run-65.md` J1、J2,开放条目 87
   - 验收标准:有测试目录、没有源码目录时当场警告并列候选;孤儿清单里源码目录排在前面
   - 对应契约:`docs/pair-run/CONTRACT.md` → `init` 猜不准就说

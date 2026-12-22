@@ -1,5 +1,5 @@
 {
-  "baseline": "9a24a60a470a7002",
+  "baseline": "60b37e074c89cd2a",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -540,6 +540,9 @@
     ],
     "布局提示_包着测试目录的也算找到": [
       "test_v1_layout_hint.TestInit.test_填的目录只是包着测试目录_也算没找到"
+    ],
+    "布局提示_没有候选也列": [
+      "test_v1_layout_hint.TestInit.test_没有候选就不列"
     ],
     "布局提示_目录不存在仍写目录切分": [
       "test_v1_layout_hint.TestInit.test_候选_只列有已跟踪文件的顶层目录_不含测试_点目录_docs"
