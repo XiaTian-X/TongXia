@@ -1348,3 +1348,17 @@
   - 验收标准:①根因查清并写进笔记,有一条确定复现的用例(不靠并行碰运气;修之前红);②修后开快照连跑 3 遍全量无此失败,变异检查的基线照常绿;
     ③开、关快照逐条一致照旧;存快照这一步无论什么原因失败,都不让用例变红、不留残缺的快照
   - 对应契约:`docs/pair-run/CONTRACT.md` → 快照复制不偶发失败
+
+### 第六十五轮:测试结果不取决于会话环境
+
+> 上一次推送的 CI:`ff37abc`(2026-12-16)[tests 49812748016](https://github.com/XiaTian-X/TongXia/actions/runs/49812748016) **红**,六个平台都没过;[mutation 50776595216](https://github.com/XiaTian-X/TongXia/actions/runs/50776595216)(2026-12-21)**红**。
+> 每个平台都红的三条是 `test_v1_run_skipped` 的 `test_B_变成跳过_完成被拒_点名_B`、`test_对照组_都还在跑_完成放行` 与 `test_v1_baseline_reuse` 的 `test_提交不改内容_照样复用`,在 `5bb1e50` 上照样红,本轮修;
+> 其余是复制时 `.git/objects/maintenance.lock` 消失,W112 已修、尚未推送。
+>
+> 来源:演化方向的讨论定稿 `docs/proposals/演化方向-第六十四轮后.md`(人类要求,2026-12-22 原话「和tester讨论项目后续演化方向,确定后实施」)。改动在 tester 路径,用 `[cover]`(同 W33、W112),文档由 dev 在完成后补。
+
+- [ ] **W113** [cover] — 测试结果不取决于会话里有没有 `PYTHONDONTWRITEBYTECODE`
+  - **来源**:`docs/proposals/演化方向-第六十四轮后.md`
+  - 验收标准:①`run.py` 与 `mutation_check.py` 起的子进程环境里都没有这个变量,各有常驻用例守着;②上面三条在没有这个变量时变绿,修的是夹具,断言不放宽;
+    ③一次性验收:会话带与不带这个变量各跑一遍全量,逐条一致(含跳过),变异检查全绿
+  - 对应契约:`docs/pair-run/CONTRACT.md` → 测试结果不取决于会话环境
