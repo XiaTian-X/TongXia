@@ -1,8 +1,8 @@
 {
   "round": 115,
-  "phase": "idle",
-  "item": null,
-  "item_type": null,
+  "phase": "spec",
+  "item": "W116",
+  "item_type": "bug",
   "last_actor": "dev",
   "changes_count": 0,
   "completed_items": [
@@ -124,7 +124,7 @@
   ],
   "setup_verified": true,
   "deadlock_hits": [],
-  "contract_sha": null,
+  "contract_sha": "da8f7e81482e9436bdd895d338037c35838920a5",
   "setup_verified_contract": {
     "tester": "da8f7e81482e9436bdd895d338037c35838920a5",
     "dev": "da8f7e81482e9436bdd895d338037c35838920a5"
@@ -134,7 +134,7 @@
   "reviewed_contract": "482c4f4aa51bc2f3c297ba1b8ea5e89f48bb923c",
   "last_full_failed": false,
   "full_failures": [],
-  "item_base": "8844a5641201a23cefbd19db9b61d6643363f773",
+  "item_base": "62331df7d55b16f471b0a83fe753d9647d992384",
   "green_tree": null,
   "requests": [],
   "discuss": null,
