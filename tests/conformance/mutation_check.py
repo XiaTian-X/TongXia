@@ -2479,6 +2479,14 @@ MUTATIONS = [
     ('相对上次绿_交接成功也不记',
      'state["green_tree"] = green_tree',
      'pass'),
+
+    ('完成类型_拼正文时用清空之后的值',
+     'me, phase, next_phase, item or "none", body_type)',
+     'me, phase, next_phase, item or "none", state["item_type"] or (flow is FEATURE_FLOW and "feature" or "?"))'),
+
+    ('完成类型_不看状态只看流程',
+     '    body_type = state["item_type"] or (flow is FEATURE_FLOW and "feature" or "?")',
+     '    body_type = (flow is FEATURE_FLOW and "feature" or "?")'),
 ]
 
 # unittest 的失败行有两种形态:

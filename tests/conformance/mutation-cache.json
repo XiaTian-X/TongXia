@@ -1,5 +1,5 @@
 {
-  "baseline": "3ac51566c9a20eb1",
+  "baseline": "e3b3fcb8b34b3710",
   "catchers": {
     "ACTIVATOR 改了而样板没跟上": [
       "test_v1_shipped.TestAllEntryFilesMatchInit.test_每个入口文件都与_merge_entry_写出的逐字节一致"
@@ -480,6 +480,12 @@
     ],
     "完成时不记录全量结果": [
       "test_v1_full_red_remembered.TestRememberedRed.test_status_不说报告完成_说算不算结束"
+    ],
+    "完成类型_不看状态只看流程": [
+      "test_v1_done_type.TestDoneType.test_bug"
+    ],
+    "完成类型_拼正文时用清空之后的值": [
+      "test_v1_done_type.TestDoneType.test_bug"
     ],
     "审查提问_不查关键词": [
       "test_v1_setup_question_hint.TestHint.test_新增行含不断言_问题文件没有新增_Q_警告点名那一行与问题文件"
