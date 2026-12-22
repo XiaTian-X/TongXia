@@ -1476,3 +1476,10 @@
   "照推荐答案先做"只管契约没写的事:契约明写了不做的,推荐答案不能越过它。
 - 已否决: 有待答问题就拦完成或换退出码(与"问题没答不挡交接"相反);中途的交接也列(`status` 本来就列着);推送失败时也列(那时只该说推送失败)。
 - 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/references/rules.md`, `docs/command-reference.md`, `tests/conformance/test_v1_done_questions.py`
+
+## W118 — handoff 会拦的事任务说明先说;从没校验过、校验过期、整个仓库没校验过各说各的
+
+- 理由: 外部运行里两方各因 `--doc-reason` 被拒一次,而必读文档与任务说明都没提。提醒只写一份,三处任务说明共用,范围照 `normative_docs`。
+  还不能认领时同屏叫人认领,第一次来的人会照着做然后被拒,所以先说校验。随 skill 分发的文档只能引用 skill 里有的东西,装到别的项目才成立。
+- 已否决: 放松 `--doc-reason` 的要求(契约写明不做);把 `docs/design-decisions.md` 一起分发(只为一条链接);在任务说明里列全规范性文档的例子(范围是闭合定义,列举会漏)。
+- 影响路径: `.agents/skills/pair-protocol/scripts/pair.py`, `.agents/skills/pair-protocol/SKILL.md`, `.agents/skills/pair-protocol/references/rules.md`, `.agents/skills/pair-protocol/references/documents.md`, `tests/conformance/test_v1_prompts_match.py`
