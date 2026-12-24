@@ -33,7 +33,7 @@ def alive(pid):
 def wait(what, seconds=15):
     end = time.time() + seconds
     while time.time() < end:
-        with suppress(FileNotFoundError):               # 正看着的文件可能正被换掉
+        with suppress(OSError):                         # 正看着的文件、目录可能正被换掉
             got = what()
             if got:
                 return got
