@@ -492,9 +492,9 @@ class 不留痕迹(Repo):
         """Codex 在 Linux 上的沙箱会这样。清单没被忽略,也不能跟着收走。"""
         self.messy()
         self.commit({"tests/t.py": HEAD + "if not hasattr(app, 'up'):\n    open(os.environ['MARK'], 'w').write(str(os.getpid()))\n"
-                                          "    time.sleep(600)\nassert app.up(1) == 2\n", "页/[id].txt": "新增\n", ".gitignore": ".env\n"})
-        self.write({"breaks.json": json.dumps([WRONG]), ".env": "这次才忽略的,旧代码那一遍它又冒出来了\n"})
-        listed = ("--breaks", str(self.root / "breaks.json"))
+                                          "    time.sleep(600)\nassert app.up(1) == 2\n", "页/[id].txt": "新增\n", "页/.gitignore": ".env\n"})
+        self.write({"清 单.json": json.dumps([WRONG]), "页/.env": "这次才忽略的,旧代码那一遍它又冒出来了\n"})
+        listed = ("--breaks", str(self.root / "清 单.json"))
         p = subprocess.Popen(self.args(None, listed, RUN, "main"), cwd=str(self.root), env=self.env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         mark = self.out / "记号"
@@ -504,8 +504,8 @@ class 不留痕迹(Repo):
         os.kill(test_pid, signal.SIGKILL)
         self.assertIn(b"folder/x.txt", self.git("status", "--porcelain", "-uall"), "旧代码没留在原地,这条测试没测到东西")
         self.do_as_told(None, *listed)
-        self.assertEqual(self.git("status", "--porcelain", "-uall"), b"?? breaks.json\n")
-        self.assertTrue((self.root / ".env").exists(), "人的 .env 被一起收走了")
+        self.assertEqual(self.git("status", "--porcelain", "-uall", "-z").decode(), "?? 清 单.json\0")
+        self.assertTrue((self.root / "页/.env").exists(), "人的 .env 被一起收走了")
         self.assertEqual(self.gate(None, *listed, test="true")[0], 1)
         self.assertNotIn("没提交", self.gate(None, *listed, test="true")[1])
 
