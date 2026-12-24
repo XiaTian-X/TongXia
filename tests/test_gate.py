@@ -109,7 +109,7 @@ class 查什么(Repo):
         self.add_up("open(os.environ['MARK'], 'a').write('跑')\nassert app.up(1) == 3\n")
         code, out = self.gate([WRONG])
         self.assertEqual(code, 1)
-        self.assertIn("现在的代码上,测试是红的", out)
+        self.assertRegex(out, r"现在的代码上,测试是红的.*    ← AssertionError")
         self.assertIn("先别合", out.splitlines()[-1])
         self.assertEqual((self.out / "记号").read_text(), "跑", "红了还往下跑")
 
@@ -156,8 +156,9 @@ class 查什么(Repo):
             self.assertIn("还没人拆过", out.splitlines()[-1])
 
     def test_红的都不在这次改过的文件里_还没人拆过(self):
-        self.commit({"new.py": "def two():\n    return 2\n",
-                     "tests/t.py": HEAD + "import new\nassert app.low(-1) == 0\nassert new.two()\n"})
+        self.write({"new.py": "def two():\n    return 2\n"})
+        os.chmod(str(self.root / "new.py"), 0o755)          # 可执行的脚本也是新代码
+        self.commit({"tests/t.py": HEAD + "import new\nassert app.low(-1) == 0\nassert new.two()\n"})
         missed = {"why": "弄坏新代码", "file": "new.py", "old": "return 2", "new": "return 3"}
         for breaks in ([WRONG_OLD], [WRONG_OLD, dict(missed, accept="懒得补")]):
             code, out = self.gate(breaks)
@@ -280,9 +281,11 @@ class 拒跑(Repo):
 
     def test_有没提交的改动(self):
         self.write({"app.py": NEW + "# 改了一半\n"})
+        self.git("mv", "tests/t.py", "tests/改名.py")
         code, out = self.gate([WRONG])
         self.assertEqual(code, 1)
-        self.assertIn("app.py", out)
+        for name in ("app.py", "tests/t.py", "tests/改名.py"):
+            self.assertIn(name, out)
         self.refused(out)
         self.assertTrue((self.root / "app.py").read_text(encoding="utf-8").endswith("# 改了一半\n"))
 
@@ -507,6 +510,7 @@ class 不留痕迹(Repo):
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "旧的.txt": "要删\n"})
         (self.root / "旧的.txt").unlink()
         self.write({"app.py": NEW + "# 改了一半\n", "新 目录/[草稿].txt": "还没提交\n"})
+        self.write({"很多/%d.txt" % i: "" for i in range(30)})
         before = self.tree()
         self.do_as_told()
         self.assertEqual(self.git("status", "--porcelain"), b"")
@@ -571,6 +575,7 @@ class 不留痕迹(Repo):
         code, out = self.gate([WRONG], test="echo x >> 记录.txt; " + RUN)
         self.assertEqual(code, 1)
         self.assertIn("跑完后这个文件变了", out)
+        self.assertNotIn("git checkout", out)
         self.assertIn("记录.txt", out)
 
 
@@ -581,22 +586,23 @@ class 看得懂(Repo):
         code, out = self.gate([slip])
         self.assertEqual(code, 1, out)
         self.assertIn("还没人拆过", out.splitlines()[-1])
-        code, out = self.gate([WRONG, slip])
+        code, out = self.gate([WRONG, dict(slip, accept="写了理由也一样")])
         self.assertEqual(code, 0, out)                      # 有的语言里,解析数据出错也叫 SyntaxError,所以不拦
         self.assertRegex(out, r"请人看 .*不算.*:写坏了\(app\.py\)    ← SyntaxError")
         self.assertIn("可以合。2 处改坏,1 处红,0 处决定不补", out)
 
     def test_哪些算清单写坏了(self):
         """各种语言的都要认得;长得像的不能认错;绿的时候也会打印的那一行,和改坏无关。"""
-        slips = ["SyntaxError: Unexpected token '='", "IndentationError: unexpected indent", "a.sh: line 2: syntax error near unexpected token `fi'",
+        slips = ["SyntaxError: Unexpected token '='", "IndentationError: unexpected indent", "TabError: inconsistent use of tabs", "a.sh: line 2: syntax error near unexpected token `fi'",
                  "a.sh: 2: Syntax error: \"fi\" unexpected", "a.rb:2: syntax error, unexpected '='", "./a.go:3:5: syntax error: unexpected newline",
                  "PHP Parse error:  syntax error, unexpected '}' in a.php on line 3",
                  "E       SyntaxError: invalid syntax\n=== short test summary info ===\nFAILED t.py::test_b -   File \"/a/app.py\", line 2"]
         real = ["AssertionError: 'SyntaxError: x' not found in ''", "--- FAIL: TestSyntaxError (0.00s)", "FAILED t.py::test_syntax_error - assert 1 == 2",
                 "sqlite3.OperationalError: near \"x\": syntax error", "jinja2.exceptions.TemplateSyntaxError: unexpected '}'",
-                "a.c:3:14: error: expected ';' after return"]
+                "a.c:3:14: error: expected ';' after return", "崩了"]
         self.commit({"app.py": "kind = 0\n", "tests/t.py": HEAD + (
-            "print('SyntaxError: Unexpected token o in JSON')\ntext = %r[app.kind]\nprint(text)\nsys.exit(bool(text))\n" % ([""] + slips + real))})
+            "print('  SyntaxError: Unexpected token o in JSON')\ntext = %r[app.kind]\nprint(text)\n"
+            "if text == '崩了':\n    os.kill(os.getpid(), 9)\nsys.exit(bool(text))\n" % ([""] + slips + real))})
         code, out = self.gate([{"why": "第 %d 种" % i, "file": "app.py", "old": "kind = 0", "new": "kind = %d" % i}
                                for i in range(1, len(slips + real) + 1)])
         self.assertEqual([x.split()[0] for x in out.splitlines() if " 种(app.py)" in x], ["请人看"] * len(slips) + ["通过"] * len(real), out)
@@ -639,6 +645,14 @@ class 看得懂(Repo):
         self.assertEqual(seen[1], seen[0])
         self.assertTrue((self.root / ".claude/skills/pair-protocol/scripts/gate.py").is_file())
 
+    def test_说明里的路径都在_查找旧版入口文件的命令找得到(self):
+        readme, skill = ((HERE.parent / x).read_text(encoding="utf-8") for x in ("README.md", ".agents/skills/pair-protocol/SKILL.md"))
+        for path in re.findall(r"\.agents/[\w./-]+", readme + skill):
+            self.assertTrue((HERE.parent / path).exists(), path)
+        self.commit({"GEMINI.md": "<!-- pair-protocol:begin -->\n旧版写的\n<!-- pair-protocol:end -->\n"})
+        find = re.search(r"git grep .*", readme).group()
+        self.assertEqual(subprocess.run(find, shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout, b"GEMINI.md\n")
+
     def test_检查自己出错_退出码不是零_文件照样还原(self):
         """旧代码里 thing 是文件,现在是目录,目录里又有被忽略的东西拿不走:旧代码换不上去。"""
         self.git("checkout", "-q", "main")
@@ -650,6 +664,7 @@ class 看得懂(Repo):
         before = self.tree()
         code, out = self.gate([WRONG])
         self.assertEqual(code, 1, out)
+        self.assertIn("检查没跑完。再跑一遍", out)
         self.assertEqual(self.tree(), before)
 
     def test_前一次的内容不会混进后一次(self):
