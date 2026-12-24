@@ -209,6 +209,45 @@ class 查什么(Repo):
         code, out = self.gate([WRONG], "--tests", "*_test.py", "tests", test=test)
         self.assertEqual(code, 0, out)
 
+    def test_旧代码卡死_算红_不会一直等(self):
+        """修死循环的改动:新测试放到旧代码上,本来就跑不完。"""
+        self.commit({"app.py": "def down(n):\n    while n > 0:\n        n -= 0\n    return n\n", "tests/t.py": HEAD})
+        self.git("branch", "-f", "main")
+        self.commit({"app.py": "def down(n):\n    while n > 0:\n        n -= 1\n    return n\n",
+                     "tests/t.py": HEAD + "assert app.down(2) == 0\n"})
+        code, out = self.gate([{"why": "多一", "file": "app.py", "old": "return n", "new": "return n + 1"}])
+        self.assertEqual(code, 0, out)
+        self.assertIn("新测试放到旧代码上,是红的    ← 卡住了", out)
+
+    def test_第一遍吃了缓存_改坏后要重新编译_慢不等于卡死(self):
+        """go test、cargo 都这样:没变就秒回,变了要编译。慢却跑得完、又是绿的,就得说还绿。"""
+        self.commit({".gitignore": "缓存/\n", "app.py": NEW, "tests/t.py": HEAD + (
+            "import hashlib\nmade = '缓存/' + hashlib.md5(open('app.py', 'rb').read()).hexdigest()\n"
+            "if not os.path.exists(made):\n    time.sleep(6)\n    os.makedirs('缓存', exist_ok=True)\n    open(made, 'w').close()\n"
+            "assert app.up(1) == 2\n")})
+        subprocess.run([PY, "-B", "tests/t.py"], cwd=str(self.root), env=self.env, check=True)
+        code, out = self.gate([SAME_THING])
+        self.assertIn("不通过 改坏还绿", out)
+        self.assertEqual(code, 1)
+
+    def test_旧代码留下的东西让后面全红_不算抓到(self):
+        """旧代码那一遍留下了旧的数据库、旧的编译结果,之后每一遍都红,和改坏无关。"""
+        self.commit({".gitignore": "数据/\n", "app.py": NEW, "tests/t.py": HEAD + (
+            "if not hasattr(app, 'up'):\n    os.makedirs('数据', exist_ok=True)\n    open('数据/旧版', 'w').close()\n"
+            "assert not os.path.exists('数据/旧版')\nassert app.up(1) == 2\n")})
+        code, out = self.gate([SAME_THING])
+        self.assertEqual(code, 1, out)
+
+    def test_写了理由却红了_按红算(self):
+        self.add_up()
+        code, out = self.gate([dict(WRONG, accept="以为抓不到")])
+        self.assertEqual(code, 0, out)
+        self.assertIn("可以合。1 处改坏,1 处红,0 处决定不补", out)
+
+    def test_旧测试只加不删_不列(self):
+        self.add_up()
+        self.assertNotIn("请人看", self.gate([WRONG])[1])
+
 
 class 拒跑(Repo):
     def setUp(self):
@@ -261,6 +300,21 @@ class 拒跑(Repo):
         self.assertIn("git merge-base 失败", out)
         self.refused(out)
 
+    def test_别处同名的清单_照样算没提交(self):
+        self.write({"sub/breaks.json": "[]"})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 1)
+        self.assertIn("sub/breaks.json", out)
+        self.refused(out)
+
+    def test_清单读不了_说一句话_不甩一屏堆栈(self):
+        self.write({"breaks.json": '[{"why": "多一个逗号",}]'})
+        for name in ("breaks.json", "没有这个文件.json"):
+            code, out = self.gate(None, "--breaks", name)
+            self.assertEqual(code, 1)
+            self.refused(out)
+            self.assertNotIn("Traceback", out)
+
 
 class 不留痕迹(Repo):
     def messy(self):
@@ -303,6 +357,35 @@ class 不留痕迹(Repo):
         self.assertEqual({k: v for k, v in seen.items() if not k.startswith("tests")},
                          {k: v for k, v in want.items() if not k.startswith("tests")})
         self.assertIn("thing", want)
+
+    def test_新增的文件_权限也还原(self):
+        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "added.txt": "新增\n"})
+        os.chmod(str(self.root / "added.txt"), 0o600)
+        before = self.tree()
+        self.assertEqual(self.gate([WRONG])[0], 0)
+        self.assertEqual(self.tree(), before)
+
+    def test_只改大小写的改名_文件名也还原(self):
+        """macOS 默认不分大小写,git status 看不出文件名变了,可是 import 认。拒跑也行,不能弄坏,也不能都算抓到。"""
+        self.git("checkout", "-q", "main")
+        self.commit({"Helper.py": "x = 1\n"})
+        self.git("checkout", "-q", "-B", "work")
+        self.git("mv", "Helper.py", "helper.py")
+        self.commit({"app.py": "import helper\n" + NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+        code, out = self.gate([SAME_THING])
+        self.assertIn("helper.py", os.listdir(str(self.root)))
+        self.assertNotIn("改坏就红", out)
+
+    def test_换行符由_git_转换的仓库_旧代码也转换(self):
+        self.git("config", "core.autocrlf", "true")
+        self.add_up("open(os.environ['MARK'], 'a').write(str(open('app.py', 'rb').read().count(b'\\r\\n') > 0) + ' ')\nassert app.up(1) == 2\n")
+        for name in ("app.py", "tests/t.py"):
+            (self.root / name).unlink()
+        self.git("checkout", "-q", "--", ".")
+        before = self.tree()
+        self.assertEqual(self.gate([WRONG])[0], 0)
+        self.assertEqual((self.out / "记号").read_text(), "True True True ")
+        self.assertEqual(self.tree(), before)
 
     def add_probe(self):
         (self.out / "probe.py").write_text(
@@ -362,6 +445,17 @@ class 不留痕迹(Repo):
                 self.doCleanups()
                 self.setUp()
                 self.killed(lambda pid: os.killpg(pid, s))
+
+    def test_第一遍就被停下_测试也停(self):
+        self.add_up("open(os.environ['MARK'], 'w').write(str(os.getpid()))\ntime.sleep(600)\n")
+        p = subprocess.Popen(self.args([WRONG], (), RUN, "main"), cwd=str(self.root), env=self.env, start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        mark = self.out / "记号"
+        test_pid = int(wait(lambda: mark.exists() and mark.read_text()))
+        self.addCleanup(lambda: alive(test_pid) and os.kill(test_pid, signal.SIGKILL))
+        os.killpg(p.pid, signal.SIGKILL)
+        p.wait(10)
+        wait(lambda: not alive(test_pid))
 
     def test_按名字停止(self):
         self.killed(lambda pid: subprocess.run(["pkill", "-TERM", "-f", "gate.py.*%s" % self.out.name], check=True))
@@ -424,6 +518,29 @@ class 看得懂(Repo):
                 ("handled ErrorHandler\nsomething odd\n\n", "something odd"),
                 ("\n \n", "没有任何输出")):
             self.assertEqual(gate.reason(text), want)
+
+    def test_为什么红_编译器的报错也认得出(self):
+        spec = importlib.util.spec_from_file_location("gate", str(GATE))
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        for text, want in (
+                ("cc -c up.c\nup.c:3:14: error: expected ';' after return\n1 error generated.\nmake: *** [up.o] Error 1", "up.c:3:14: error: expected ';' after return"),
+                ("Up.java:3: error: ';' expected\n  return n + 1\n1 error", "Up.java:3: error: ';' expected"),
+                ("/a/Up.swift:3:5: error: expected expression\nerror: emit-module command failed", "/a/Up.swift:3:5: error: expected expression")):
+            self.assertEqual(gate.reason(text), want)
+
+    def test_检查自己出错_退出码不是零_文件照样还原(self):
+        """旧代码里 thing 是文件,现在是目录,目录里又有被忽略的东西拿不走:旧代码换不上去。"""
+        self.git("checkout", "-q", "main")
+        self.commit({"thing": "本来是文件\n", ".gitignore": "*.tmp\n"})
+        self.git("checkout", "-q", "-B", "work")
+        self.git("rm", "-q", "thing")
+        self.commit({"thing/y.txt": "变成目录\n", "app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+        self.write({"thing/缓存.tmp": ""})
+        before = self.tree()
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.tree(), before)
 
     def test_前一次的内容不会混进后一次(self):
         """两处改坏一样长、在同一秒里换上。.pyc 只认"整秒的时间 + 长度",-E 让 PYTHONDONTWRITEBYTECODE 不起作用。"""
