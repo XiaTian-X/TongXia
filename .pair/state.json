@@ -1,6 +1,6 @@
 {
   "round": 118,
-  "phase": "idle",
+  "phase": "discuss",
   "item": null,
   "item_type": null,
   "last_actor": "dev",
@@ -140,7 +140,23 @@
   "item_base": "ab605feaed52864dbfd0099cd592c3429bc9c0c4",
   "green_tree": null,
   "requests": [],
-  "discuss": null,
+  "discuss": {
+    "proposal": "docs/proposals/演化方向-编排工具时代.md",
+    "why": "人类要求讨论:各家自带会话交流、又有 Orca 与 T3 Code 这类编排工具之后,本项目如何演化。双方各写独立判断,再交叉检查",
+    "opened_by": "tester",
+    "turn": "dev",
+    "spoke": [
+      "tester"
+    ],
+    "suspended": {
+      "phase": "idle",
+      "last_actor": "dev",
+      "after_rebound": false,
+      "rebound_from": null
+    },
+    "mode": "understand",
+    "speeches": 1
+  },
   "discussed": [],
   "renamed_tests": {},
   "item_turns": 0,
