@@ -1,6 +1,6 @@
 {
   "round": 118,
-  "phase": "discuss",
+  "phase": "idle",
   "item": null,
   "item_type": null,
   "last_actor": "dev",
@@ -140,24 +140,7 @@
   "item_base": "ab605feaed52864dbfd0099cd592c3429bc9c0c4",
   "green_tree": null,
   "requests": [],
-  "discuss": {
-    "proposal": "docs/proposals/简化方案.md",
-    "why": "人类要求尽量简化本项目:开发太笨重、一个回合耗时过高;模型和宿主工具变强后不需要这么重的架构。双方各写独立的减法方案,再交叉检查",
-    "opened_by": "tester",
-    "turn": "tester",
-    "spoke": [
-      "tester",
-      "dev"
-    ],
-    "suspended": {
-      "phase": "idle",
-      "last_actor": "dev",
-      "after_rebound": false,
-      "rebound_from": null
-    },
-    "mode": "understand",
-    "speeches": 2
-  },
+  "discuss": null,
   "discussed": [],
   "renamed_tests": {},
   "item_turns": 0,
