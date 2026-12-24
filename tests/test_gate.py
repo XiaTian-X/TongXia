@@ -3,7 +3,7 @@
     python3 tests/test_gate.py                          全部,四条一起跑
     python3 -m unittest tests.test_gate.拒跑            只跑一组
 """
-import importlib.util, json, os, signal, subprocess, sys, tempfile, time, unittest
+import hashlib, importlib.util, json, os, signal, subprocess, sys, tempfile, time, unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
@@ -157,24 +157,25 @@ class 查什么(Repo):
             self.assertIn("还没人拆过", out.splitlines()[-1])
 
     def test_改坏后卡死_算红_不会一直等(self):
-        self.commit({"app.py": "def up(n):\n    i = 0\n    while i < n:\n        i += 1\n    return i\n",
+        self.commit({"app.py": "import time\n\ndef up(n):\n    i = 0\n    while i < n:\n        time.sleep(0.01)\n        i += 1\n    return i\n",
                      "tests/t.py": HEAD + "assert app.up(3) == 3\n"})
         start = time.time()
-        code, out = self.gate([{"why": "不往前走", "file": "app.py", "old": "i += 1", "new": "i += 0"}])
+        code, out = self.gate([{"why": "不往前走", "file": "app.py", "old": "i += 1", "new": "i += 0"}], "--limit", "3")
         self.assertEqual(code, 0, out)
-        self.assertIn("改坏就红:不往前走    ← 卡住了", out)
+        self.assertIn("改坏就红:不往前走    ← 卡住了:超过 3 秒没跑完", out)
         self.assertLess(time.time() - start, 25)
 
     def test_旧测试删改了几行_列给人看(self):
         self.git("checkout", "-q", "main")
-        self.commit({"tests/more.py": "a = 1\nb = 2\nc = 3\n", "tests/same.py": "a = 1\n"})
+        self.commit({"tests/more.py": "a = 1\nb = 2\nc = 3\n", "tests/same.py": "a = 1\n", "tests/样本.bin": b"\0\1"})
         self.git("checkout", "-q", "-B", "work")
-        self.git("rm", "-q", "tests/more.py")
+        self.git("rm", "-q", "tests/more.py", "tests/样本.bin")
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
         code, out = self.gate([WRONG])
         self.assertEqual(code, 0, out)
         self.assertIn("请人看 旧测试删改了 3 行:tests/more.py", out)
         self.assertIn("请人看 旧测试删改了 1 行:tests/t.py", out)
+        self.assertIn("请人看 旧测试删改了 ? 行:tests/样本.bin", out)       # 二进制的,git 数不出行
         self.assertNotIn("same.py", out)
 
     def test_只重构_加_same(self):
@@ -211,21 +212,20 @@ class 查什么(Repo):
 
     def test_旧代码卡死_算红_不会一直等(self):
         """修死循环的改动:新测试放到旧代码上,本来就跑不完。"""
-        self.commit({"app.py": "def down(n):\n    while n > 0:\n        n -= 0\n    return n\n", "tests/t.py": HEAD})
+        self.commit({"app.py": "import time\n\ndef down(n):\n    while n > 0:\n        time.sleep(0.01)\n        n -= 0\n    return n\n", "tests/t.py": HEAD})
         self.git("branch", "-f", "main")
-        self.commit({"app.py": "def down(n):\n    while n > 0:\n        n -= 1\n    return n\n",
+        self.commit({"app.py": "import time\n\ndef down(n):\n    while n > 0:\n        time.sleep(0.01)\n        n -= 1\n    return n\n",
                      "tests/t.py": HEAD + "assert app.down(2) == 0\n"})
-        code, out = self.gate([{"why": "多一", "file": "app.py", "old": "return n", "new": "return n + 1"}])
+        code, out = self.gate([{"why": "多一", "file": "app.py", "old": "return n", "new": "return n + 1"}], "--limit", "3")
         self.assertEqual(code, 0, out)
         self.assertIn("新测试放到旧代码上,是红的    ← 卡住了", out)
 
     def test_第一遍吃了缓存_改坏后要重新编译_慢不等于卡死(self):
         """go test、cargo 都这样:没变就秒回,变了要编译。慢却跑得完、又是绿的,就得说还绿。"""
         self.commit({".gitignore": "缓存/\n", "app.py": NEW, "tests/t.py": HEAD + (
-            "import hashlib\nmade = '缓存/' + hashlib.md5(open('app.py', 'rb').read()).hexdigest()\n"
-            "if not os.path.exists(made):\n    time.sleep(6)\n    os.makedirs('缓存', exist_ok=True)\n    open(made, 'w').close()\n"
-            "assert app.up(1) == 2\n")})
-        subprocess.run([PY, "-B", "tests/t.py"], cwd=str(self.root), env=self.env, check=True)
+            "import hashlib\nassert app.up(1) == 2\n"
+            "if not os.path.exists('缓存/' + hashlib.md5(open('app.py', 'rb').read()).hexdigest()):\n    time.sleep(6)\n")})
+        self.write({"缓存/" + hashlib.md5(NEW.encode()).hexdigest(): ""})
         code, out = self.gate([SAME_THING])
         self.assertIn("不通过 改坏还绿", out)
         self.assertEqual(code, 1)
@@ -300,6 +300,21 @@ class 拒跑(Repo):
         self.assertIn("git merge-base 失败", out)
         self.refused(out)
 
+    def test_没有共同的祖先_说清楚(self):
+        """CI 默认只拉一层历史,就会这样;git 自己一个字都不说。"""
+        self.git("checkout", "-q", "--orphan", "另起")
+        self.commit({"app.py": NEW})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 1)
+        self.assertIn("没有共同的祖先", out)
+        self.refused(out)
+
+    def test_说是不改行为_却什么都没改(self):
+        code, out = self.gate([WRONG], "--same", base="work")
+        self.assertEqual(code, 1)
+        self.assertIn("没有任何改动", out)
+        self.refused(out)
+
     def test_别处同名的清单_照样算没提交(self):
         self.write({"sub/breaks.json": "[]"})
         code, out = self.gate([WRONG])
@@ -365,6 +380,14 @@ class 不留痕迹(Repo):
         self.assertEqual(self.gate([WRONG])[0], 0)
         self.assertEqual(self.tree(), before)
 
+    def test_只读的文件_照样换_照样还原(self):
+        self.add_up()
+        os.chmod(str(self.root / "app.py"), 0o444)
+        before = self.tree()
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.tree(), before)
+
     def test_只改大小写的改名_文件名也还原(self):
         """macOS 默认不分大小写,git status 看不出文件名变了,可是 import 认。拒跑也行,不能弄坏,也不能都算抓到。"""
         self.git("checkout", "-q", "main")
@@ -384,7 +407,7 @@ class 不留痕迹(Repo):
         self.git("checkout", "-q", "--", ".")
         before = self.tree()
         self.assertEqual(self.gate([WRONG])[0], 0)
-        self.assertEqual((self.out / "记号").read_text(), "True True True ")
+        self.assertEqual((self.out / "记号").read_text(), "True " * 4)
         self.assertEqual(self.tree(), before)
 
     def add_probe(self):
@@ -480,7 +503,7 @@ class 不留痕迹(Repo):
         self.assertEqual(code, 0, out)
         self.assertLess(time.time() - start, 20)
         pids = (self.out / "记号").read_text().split()
-        self.assertEqual(len(pids), 3)
+        self.assertEqual(len(pids), 4)                  # 现在的、旧的、改坏的,最后再跑一遍现在的
         wait(lambda: not any(alive(int(x)) for x in pids))
 
     def test_测试自己改了仓库里的文件_说出来(self):
@@ -528,6 +551,9 @@ class 看得懂(Repo):
                 ("Up.java:3: error: ';' expected\n  return n + 1\n1 error", "Up.java:3: error: ';' expected"),
                 ("/a/Up.swift:3:5: error: expected expression\nerror: emit-module command failed", "/a/Up.swift:3:5: error: expected expression")):
             self.assertEqual(gate.reason(text), want)
+        start = time.time()
+        gate.reason("0:" * 20000)
+        self.assertLess(time.time() - start, 3, "超长的一行拖住了它")
 
     def test_检查自己出错_退出码不是零_文件照样还原(self):
         """旧代码里 thing 是文件,现在是目录,目录里又有被忽略的东西拿不走:旧代码换不上去。"""
@@ -566,6 +592,7 @@ if __name__ == "__main__":
     done = unittest.TestResult()
     done.failfast = True                                # 有一条不过,就不再开新的
     cases = [case for group in unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]) for case in group]
+    cases.reverse()                                     # 慢的几条排在后面,先跑它们,省得最后干等
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda case: done.shouldStop or case.run(done), cases))
     for case, text in done.failures + done.errors:
