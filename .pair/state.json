@@ -144,9 +144,10 @@
     "proposal": "docs/proposals/演化方向-编排工具时代.md",
     "why": "人类要求讨论:各家自带会话交流、又有 Orca 与 T3 Code 这类编排工具之后,本项目如何演化。双方各写独立判断,再交叉检查",
     "opened_by": "tester",
-    "turn": "dev",
+    "turn": "tester",
     "spoke": [
-      "tester"
+      "tester",
+      "dev"
     ],
     "suspended": {
       "phase": "idle",
@@ -155,7 +156,7 @@
       "rebound_from": null
     },
     "mode": "understand",
-    "speeches": 1
+    "speeches": 2
   },
   "discussed": [],
   "renamed_tests": {},
