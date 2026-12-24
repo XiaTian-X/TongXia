@@ -636,6 +636,7 @@ class 看得懂(Repo):
                 ("running 1 test\nthread 't' panicked at src/lib.rs:9\nfailures:", "thread 't' panicked at src/lib.rs:9"),
                 ("handled ErrorHandler\nsomething odd\n\n", "something odd"),
                 ("\n \n", "没有新的输出"),
+                ("AssertionError: " + "很长的说明" * 40, "AssertionError: " + ("很长的说明" * 40)[:134]),     # 从头截,不从行尾倒着切
                 ("cc -c up.c\nup.c:3:14: error: expected ';' after return\n1 error generated.\nmake: *** [up.o] Error 1", "up.c:3:14: error: expected ';' after return"),
                 ("Up.java:3: error: ';' expected\n  return n + 1\n1 error", "Up.java:3: error: ';' expected"),
                 ("/a/Up.swift:3:5: error: expected expression\nerror: emit-module command failed", "/a/Up.swift:3:5: error: expected expression")):
