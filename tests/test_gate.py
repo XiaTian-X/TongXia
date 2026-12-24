@@ -503,7 +503,7 @@ class 不留痕迹(Repo):
         p.wait(10)
         os.kill(test_pid, signal.SIGKILL)
         self.assertIn(b"folder/x.txt", self.git("status", "--porcelain", "-uall"), "旧代码没留在原地,这条测试没测到东西")
-        self.do_as_told(*listed)
+        self.do_as_told(None, *listed)
         self.assertEqual(self.git("status", "--porcelain", "-uall"), b"?? breaks.json\n")
         self.assertTrue((self.root / ".env").exists(), "人的 .env 被一起收走了")
         self.assertEqual(self.gate(None, *listed, test="true")[0], 1)
@@ -516,14 +516,14 @@ class 不留痕迹(Repo):
         self.write({"app.py": NEW + "# 改了一半\n", "新 目录/[草稿].txt": "还没提交\n"})
         self.write({"很多/%d.txt" % i: "" for i in range(30)})
         before = self.tree()
-        self.do_as_told()
+        self.do_as_told([WRONG])                            # 清单在仓库外面,命令里就不能提它
         self.assertEqual(self.git("status", "--porcelain"), b"")
         self.git("stash", "pop", "-q")
         self.assertEqual(self.tree(), before)
 
-    def do_as_told(self, *extra):
+    def do_as_told(self, breaks, *extra):
         """它拒跑,再把它给的那行恢复命令原样执行一遍。"""
-        code, out = self.gate(None, *extra)
+        code, out = self.gate(breaks, *extra)
         self.assertEqual(code, 1)
         self.assertNotIn("git checkout", out)               # 那会丢掉人没提交的改动
         told = re.search(r"git stash -.*", out).group()
@@ -608,14 +608,16 @@ class 看得懂(Repo):
                  "/很深的目录" * 40 + "/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了"]
         real = ["AssertionError: 'SyntaxError: x' not found in ''", "--- FAIL: TestSyntaxError (0.00s)", "FAILED t.py::test_syntax_error - assert 1 == 2",
                 "sqlite3.OperationalError: near \"x\": syntax error", "jinja2.exceptions.TemplateSyntaxError: unexpected '}'",
+                "x_test.go:42: parse error: unexpected EOF",            # Go 的测试自己报的,是真抓到了
                 "a.c:3:14: error: expected ';' after return", "崩了", " "]     # 最后一种:只有退出码变了,打印的和绿的时候一样
         self.commit({"app.py": "kind = 0\n", "tests/t.py": HEAD + (
             "print('  SyntaxError: Unexpected token o in JSON')\ntext = %r[app.kind]\nprint(text)\n"
             "if text == '崩了':\n    os.kill(os.getpid(), 9)\nsys.exit(bool(text))\n" % ([""] + slips + real))})
         code, out = self.gate([{"why": "第 %d 种" % i, "file": "app.py", "old": "kind = 0", "new": "kind = %d" % i}
                                for i in range(1, len(slips + real) + 1)])
-        self.assertEqual([x.split()[0] for x in out.splitlines() if " 种(app.py)" in x], ["请人看"] * len(slips) + ["通过"] * len(real), out)
-        self.assertNotIn("in JSON", out)
+        # 不把 out 印出来:里面的语法错会让检查自己这个仓库时,把真抓到的当成清单写坏了
+        self.assertEqual([x.split()[0] for x in out.splitlines() if " 种(app.py)" in x], ["请人看"] * len(slips) + ["通过"] * len(real))
+        self.assertFalse("in JSON" in out, "绿的时候也打印的那一行,被当成了原因")
 
     def test_为什么红_挑得出最有用的一行(self):
         spec = importlib.util.spec_from_file_location("gate", str(GATE))
@@ -633,11 +635,12 @@ class 看得懂(Repo):
                 ("ok 1 - a\nnot ok 2 - b\n", "not ok 2 - b"),
                 ("running 1 test\nthread 't' panicked at src/lib.rs:9\nfailures:", "thread 't' panicked at src/lib.rs:9"),
                 ("handled ErrorHandler\nsomething odd\n\n", "something odd"),
-                ("\n \n", "没有任何输出"),
+                ("\n \n", "没有新的输出"),
                 ("cc -c up.c\nup.c:3:14: error: expected ';' after return\n1 error generated.\nmake: *** [up.o] Error 1", "up.c:3:14: error: expected ';' after return"),
                 ("Up.java:3: error: ';' expected\n  return n + 1\n1 error", "Up.java:3: error: ';' expected"),
                 ("/a/Up.swift:3:5: error: expected expression\nerror: emit-module command failed", "/a/Up.swift:3:5: error: expected expression")):
             self.assertEqual(gate.reason(text), want)
+        self.assertIn("error: expected ';'", gate.reason("/很深的目录" * 40 + "/up.c:3:14: error: expected ';' after return"))
         start = time.time()
         gate.reason("0:" * 20000)
         self.assertLess(time.time() - start, 3, "超长的一行拖住了它")

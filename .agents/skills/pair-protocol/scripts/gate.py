@@ -21,8 +21,8 @@ from pathlib import Path
 
 OK, BAD, SEE = "通过  ", "不通过", "请人看"
 KINDS = (r"(?i)(E +)?[^\w'\"]*(Syntax|Indentation|Tab)Error:"     # 语法错
-         r"|((PHP )?parse error|[^\s:]+(: ?(line )?\d+)+): +syntax error",
-         r"(FAILED|ERROR) .+ - ",                                   # pytest 的小结
+         r"|(.*\d: *|(PHP )?Parse error: *)?(syntax error|parse error near)\b",
+         r"(FAILED|ERROR) .+? - ",                                  # pytest 的小结
          r".+?[:(]\d+[\d:,)]* *(fatal )?error\b",                   # 编译器报错
          r"(E +)?[\w.]*(Error|Exception)\b",                        # 异常
          r"(?i)[^\w=]*(fail|error|not ok|thread .* panicked)")      # 失败的用例
@@ -98,10 +98,10 @@ def detached(work):
 
 def reason(text, usual=""):
     """从输出里挑一行说明为什么红:照 KINDS 的次序找,都没有就用最后一行。绿的那一遍(usual)也有的行不会是原因,先不看。"""
-    seen = {x.strip()[:500] for x in usual.splitlines()}
-    lines = [x.strip()[:500] for x in text.splitlines() if x.strip()]
-    lines = [x for x in lines if x not in seen] or lines or ["没有任何输出"]
-    return next((x for kind in KINDS for x in lines if re.match(kind, x)), lines[-1])[:150]
+    seen = {x.strip()[:500] for x in usual.splitlines()}                        # 切短:超长的一行会拖住正则
+    lines = [y for x in text.splitlines() if (y := x.strip()[:500]) and y not in seen] or ["没有新的输出"]
+    m = next((m for kind in KINDS for x in lines if (m := re.match(kind, x))), None)
+    return m.string[max(0, m.end() - 100):][:150] if m else lines[-1][:150]     # 路径再长,也要看得到报的错
 
 
 def trial(cmd, files, limit=float("inf")):
@@ -130,7 +130,8 @@ def trial(cmd, files, limit=float("inf")):
 
 def check(a, base, changed, breaks):
     tally = Counter()
-    fresh = {f for f, how in changed.items() if how[1][:3] == "100" and not hit(f, a.tests)}    # 改过、还在的实现
+    mine = [f for f in changed if not hit(f, a.tests) and Path(f).name != ".gitignore"]  # 换了它,.env 会冒出来
+    fresh = {f for f in mine if changed[f][1][:3] == "100"}                              # 改过、还在的实现
 
     def say(mark, what, detail="", why=""):
         tally.update((mark, what))
@@ -144,22 +145,21 @@ def check(a, base, changed, breaks):
 
     def run(files):
         red, _, text = trial(a.test, files, limit)
-        return red, red and reason(text, usual)
+        return red, reason(text, usual) if red else ""
 
     red, took, usual = trial(a.test, {})
     say(BAD if red else OK, "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if red else "绿", took), why=red and reason(usual))
     if not red:
         limit = a.limit or max(60, took * 10)
-        red, why = run({Path(f): before(f) for f in changed if not hit(f, a.tests)})
-        say(BAD if red == a.same else OK,
-            "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿"),
-            why=why or not a.same and "它没在测这次的改动;只重构或只补测试就加 --same")
+        red, why = run({Path(f): before(f) for f in mine})
+        told = "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿")
+        say(BAD if red == a.same else OK, told, why=why or not a.same and "没在测这次的改动;不改行为的就加 --same")
         for b in breaks:
             p, ours = Path(b["file"]), a.same or not fresh or b["file"] in fresh
             now, mode = look(p)
             red, why = run({p: (now.replace(b["old"].encode(), b["new"].encode()), mode)})
             what = "%s(%s%s)" % (b["why"], b["file"], "" if ours else ",这次没改过")
-            if red and re.match(KINDS[0], why):
+            if re.match(KINDS[0], why):
                 say(SEE, "红了但不算,多半是清单自己写坏了", what, why)
             elif red:
                 say(OK, "改坏就红", what, why)
@@ -178,8 +178,7 @@ def check(a, base, changed, breaks):
     for f in dirty("no"):
         say(BAD, "跑完后这个文件变了,多半是测试改的", f)
     bad, red, ours = tally[BAD], tally["改坏就红"], tally["算数的红"]
-    end = ("先别合:%d 条不通过" % bad if bad else
-           "可以合" if ours else
+    end = ("先别合:%d 条不通过" % bad if bad else "可以合" if ours else
            "红绿没问题,但红的都不在这次改过的文件里:新写的代码还没人拆过" if red else
            "红绿没问题,但还没人拆过:换一个没写过它的会话,列出 breaks.json 再跑")
     print("\n%s。%d 处改坏,%d 处红,%d 处决定不补" % (end, len(breaks), red, tally["改坏还绿,决定不补"]), flush=True)
@@ -203,9 +202,10 @@ def main():
     os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel")).rstrip("\n"))
     left = dirty("all", listed)
     if left:
-        return ("有还没提交的改动。先提交再跑,不该进仓库的写进 .gitignore。\n要是谁都没动过,多半是上次检查被强杀了:"
-                "在仓库根目录跑下面这行就能还原(收错了用 git stash pop 拿回来):\n  git stash -u -- "
-                + " ".join(map(shlex.quote, left)))
+        own = os.path.relpath(str(listed or ".."))              # 清单在仓库里又没提交,不能一起收走
+        keep = "" if own.startswith("..") else " -- . " + shlex.quote(":!" + own)
+        return ("有还没提交的改动。先提交再跑,不该进仓库的写进 .gitignore:\n  %s\n要是谁都没动过,多半是上次检查被强杀了。"
+                "在仓库根目录跑这一行就能还原,收错了用 git stash pop 拿回来:\n  git stash -u%s" % ("\n  ".join(left), keep))
     base = git("merge-base", a.base, "HEAD").decode().strip()
     rows = git("diff-tree", "-r", "-z", "--no-renames", base, "HEAD")
     changed = {f: meta[1:].split() for meta, f in zip(rows[::2], rows[1::2])}   # 旧模式 新模式 旧sha 新sha 状态

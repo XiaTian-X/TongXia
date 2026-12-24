@@ -51,7 +51,7 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 
 ### 2. 让一个会话做
 
-> 用 pair-protocol 技能做这个需求：（写下你的需求）
+> 用 pair-protocol 技能做这个需求：（写下你的需求）。做完派一个全新的子任务去拆。
 
 工具不认得这个技能时，把开头换成「照 `.agents/skills/pair-protocol/SKILL.md` 做这个需求」。
 
@@ -59,7 +59,7 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 
 ### 3. 让另一个全新的会话拆
 
-能派子任务的工具，会自己派一个没看过这段代码的去拆，你不用传话。
+能派子任务的工具，会照上面那句话派一个没看过这段代码的去拆，你不用传话。
 不能派，或者你想换一家的工具来拆（先跟它说一声），就在同一个目录里新开一个会话，把它填好的这句话贴过去。
 
 > 用 pair-protocol 技能（`.agents/skills/pair-protocol/SKILL.md`）拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
