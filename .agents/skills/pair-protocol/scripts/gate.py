@@ -11,19 +11,28 @@
 breaks.json 是一个数组,一项一处:
     {"why": "错成这样会怎样", "file": "src/a.py", "old": "原文", "new": "换成"}
 old 在文件里要恰好出现一次。明知测试抓不到、决定不补的,加一项 "accept": "理由"。
-没有清单,或一处真变红的都没有,就算还没人拆过。退出码 0 只表示可以合。
+至少一处红要落在这次改过的文件里(加了 --same 不要求),不然算还没人拆过。语法错引起的红不算。退出码 0 只表示可以合。
 直接在工作区里换内容,跑完逐字节还原,所以要先提交再跑;跑的时候别的会话不要动这个目录。
 """
-import argparse, fnmatch, json, os, re, select, signal, subprocess, sys, tempfile, time, traceback
+import argparse, fnmatch, json, os, re, select, shlex, signal, subprocess, sys, tempfile, time, traceback
 from collections import Counter
 from contextlib import suppress
 from pathlib import Path
 
+OK, BAD, SEE = "通过  ", "不通过", "请人看"
+KINDS = (r"(?i)(E +)?[^\w'\"]*(Syntax|Indentation|Tab)Error:"     # 语法错
+         r"|((PHP )?parse error|[^\s:]+(: ?(line )?\d+)+): +syntax error",
+         r"(FAILED|ERROR) .+ - ",                                   # pytest 的小结
+         r".+?[:(]\d+[\d:,)]* *(fatal )?error\b",                   # 编译器报错
+         r"(E +)?[\w.]*(Error|Exception)\b",                        # 异常
+         r"(?i)[^\w=]*(fail|error|not ok|thread .* panicked)")      # 失败的用例
+
 
 def git(*args):
     p = subprocess.run(("git", "--no-optional-locks") + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if p.returncode:                                # merge-base 找不到时一个字都不说
-        sys.exit("git %s 失败:%s" % (args[0], p.stderr.decode("utf-8", "replace").strip() or "没有共同的祖先,浅克隆要先拉全历史"))
+    if p.returncode:
+        told = p.stderr.decode("utf-8", "replace").strip()          # merge-base 找不到时一个字都不说
+        sys.exit("git %s 失败:%s" % (args[0], told or "没有共同的祖先,浅克隆要先拉全历史"))
     return [os.fsdecode(x) for x in p.stdout.split(b"\0") if x] if "-z" in args else p.stdout
 
 
@@ -84,19 +93,19 @@ def detached(work):
             os._exit(0)
     os.waitpid(child, 0)
     os.close(tell)
-    return (os.read(back, 1) or ["检查没跑完。看一眼 git status,有没还原的文件就 git checkout -- <文件>"])[0]
+    return (os.read(back, 1) or ["检查没跑完。再跑一遍:要是有没还原的文件,它会说怎么还原"])[0]
 
 
-def reason(text):
-    """从输出里挑一行说明为什么红:依次找 pytest 的小结、编译器报错、异常、失败的用例,都没有就用最后一行。"""
-    lines = [x.strip()[:500] for x in text.splitlines() if x.strip()] or ["没有任何输出"]
-    kinds = (r"(FAILED|ERROR) .+ - ", r".+?[:(]\d+[\d:,)]* *(fatal )?error\b", r"(E +)?[\w.]*(Error|Exception)\b",
-             r"(?i)[^\w=]*(fail|error|not ok|thread .* panicked)")
-    return next((x for kind in kinds for x in lines if re.match(kind, x)), lines[-1])[:150]
+def reason(text, usual=""):
+    """从输出里挑一行说明为什么红:照 KINDS 的次序找,都没有就用最后一行。绿的那一遍(usual)也有的行不会是原因,先不看。"""
+    seen = {x.strip()[:500] for x in usual.splitlines()}
+    lines = [x.strip()[:500] for x in text.splitlines() if x.strip()]
+    lines = [x for x in lines if x not in seen] or lines or ["没有任何输出"]
+    return next((x for kind in KINDS for x in lines if re.match(kind, x)), lines[-1])[:150]
 
 
 def trial(cmd, files, limit=float("inf")):
-    """把这些文件换成给定的样子,跑一遍测试,再还原。返回 (红没红, 用了几秒, 为什么红)。"""
+    """把这些文件换成给定的样子,跑一遍测试,再还原。返回 (红没红, 用了几秒, 输出)。"""
     kept, proc, start, took = {}, None, time.time(), 0
     with tempfile.TemporaryFile() as out:               # 不用管道接输出:测试留在后台的进程会一直占着它
         try:
@@ -113,13 +122,15 @@ def trial(cmd, files, limit=float("inf")):
                     os.killpg(proc.pid, signal.SIGKILL)  # 整组停掉,包括测试留在后台的
                 proc.wait()
             put(kept, {})
+        if took > limit:
+            return True, took, "卡住了:超过 %d 秒没跑完。只是慢的话,用 --limit 放宽" % limit
         out.seek(0)
-        why = "卡住了:超过 %d 秒没跑完。只是慢的话,用 --limit 放宽" % limit if took > limit else reason(out.read().decode("utf-8", "replace"))
-        return (True, took, why) if took > limit or proc.returncode else (False, took, "")
+        return proc.returncode != 0, took, out.read().decode("utf-8", "replace")
 
 
 def check(a, base, changed, breaks):
     tally = Counter()
+    fresh = {f for f, how in changed.items() if how[1][:3] == "100" and not hit(f, a.tests)}    # 改过、还在的实现
 
     def say(mark, what, detail="", why=""):
         tally.update((mark, what))
@@ -131,31 +142,48 @@ def check(a, base, changed, breaks):
         data = git("cat-file", "--filters", "%s:%s" % (base, f))
         return (os.fsdecode(data), None) if changed[f][0] == "120000" else (data, int(changed[f][0][-3:], 8))
 
-    red, took, why = trial(a.test, {})
-    say("不通过" if red else "通过  ", "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if red else "绿", took), why=why)
+    def run(files):
+        red, _, text = trial(a.test, files, limit)
+        return red, red and reason(text, usual)
+
+    red, took, usual = trial(a.test, {})
+    say(BAD if red else OK, "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if red else "绿", took), why=red and reason(usual))
     if not red:
         limit = a.limit or max(60, took * 10)
-        red, _, why = trial(a.test, {Path(f): before(f) for f in changed if not hit(f, a.tests)}, limit)
-        say("不通过" if red == a.same else "通过  ", "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿"),
+        red, why = run({Path(f): before(f) for f in changed if not hit(f, a.tests)})
+        say(BAD if red == a.same else OK,
+            "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿"),
             why=why or not a.same and "它没在测这次的改动;只重构或只补测试就加 --same")
         for b in breaks:
-            now, mode = look(Path(b["file"]))
-            red, _, why = trial(a.test, {Path(b["file"]): (now.replace(b["old"].encode(), b["new"].encode()), mode)}, limit)
-            say(*(("通过  ", "改坏就红") if red else ("请人看", "改坏还绿,决定不补") if b.get("accept") else
-                  ("不通过", "改坏还绿,测试漏掉了这种错")), b["why"], why or b.get("accept"))
+            p, ours = Path(b["file"]), a.same or not fresh or b["file"] in fresh
+            now, mode = look(p)
+            red, why = run({p: (now.replace(b["old"].encode(), b["new"].encode()), mode)})
+            what = "%s(%s%s)" % (b["why"], b["file"], "" if ours else ",这次没改过")
+            if red and re.match(KINDS[0], why):
+                say(SEE, "红了但不算,多半是清单自己写坏了", what, why)
+            elif red:
+                say(OK, "改坏就红", what, why)
+                tally["算数的红"] += ours
+            elif b.get("accept"):
+                say(SEE, "改坏还绿,决定不补", what, b["accept"])
+            else:
+                say(BAD, "改坏还绿,测试漏掉了这种错", what)
         if tally["改坏就红"]:                       # 哪一遍留下了旧数据库、旧编译结果,后面就会全红,那不是抓到了
-            red, _, why = trial(a.test, {}, limit)
-            say("不通过" if red else "通过  ", "最后再跑一遍现在的代码,%s" % ("变红了:前面的红不算数" if red else "还是绿的"), why=why)
+            red, why = run({})
+            say(BAD if red else OK, "最后再跑一遍现在的代码,%s" % ("变红了:前面的红不算数" if red else "还是绿的"), why=why)
     for row in git("diff-tree", "-r", "-z", "--no-renames", "--numstat", base, "HEAD"):
         gone, f = row.split("\t", 2)[1:]
         if hit(f, a.tests) and gone != "0" and changed[f][4] != "A":
-            say("请人看", "旧测试删改了 %s 行" % gone.replace("-", "?"), f)
+            say(SEE, "旧测试删改了 %s 行" % gone.replace("-", "?"), f)
     for f in dirty("no"):
-        say("不通过", "跑完后这个文件变了,是测试改的?还原用 git checkout --", f)
-    bad, caught = tally["不通过"], tally["改坏就红"]
-    print("\n%s。%d 处改坏,%d 处红,%d 处决定不补" % ("先别合:%d 条不通过" % bad if bad else "可以合" if caught else
-          "红绿没问题,但还没人拆过:换一个没写过它的会话,列出 breaks.json 再跑", len(breaks), caught, tally["改坏还绿,决定不补"]), flush=True)
-    return 1 if bad or not caught else 0
+        say(BAD, "跑完后这个文件变了,多半是测试改的", f)
+    bad, red, ours = tally[BAD], tally["改坏就红"], tally["算数的红"]
+    end = ("先别合:%d 条不通过" % bad if bad else
+           "可以合" if ours else
+           "红绿没问题,但红的都不在这次改过的文件里:新写的代码还没人拆过" if red else
+           "红绿没问题,但还没人拆过:换一个没写过它的会话,列出 breaks.json 再跑")
+    print("\n%s。%d 处改坏,%d 处红,%d 处决定不补" % (end, len(breaks), red, tally["改坏还绿,决定不补"]), flush=True)
+    return 1 if bad or not ours else 0
 
 
 def main():
@@ -175,13 +203,15 @@ def main():
     os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel")).rstrip("\n"))
     left = dirty("all", listed)
     if left:
-        return ("有还没提交的改动。先提交再跑,不该进仓库的写进 .gitignore。要是谁都没动过,多半是上次检查被强杀了,"
-                "git checkout -- <文件> 就能还原:\n  " + "\n  ".join(left))
+        return ("有还没提交的改动。先提交再跑,不该进仓库的写进 .gitignore。\n要是谁都没动过,多半是上次检查被强杀了:"
+                "在仓库根目录跑下面这行就能还原(收错了用 git stash pop 拿回来):\n  git stash -u -- "
+                + " ".join(map(shlex.quote, left)))
     base = git("merge-base", a.base, "HEAD").decode().strip()
     rows = git("diff-tree", "-r", "-z", "--no-renames", base, "HEAD")
     changed = {f: meta[1:].split() for meta, f in zip(rows[::2], rows[1::2])}   # 旧模式 新模式 旧sha 新sha 状态
     if not any(a.same or hit(f, a.tests) and how[4] != "D" for f, how in changed.items()):
-        return "和 %s 比,没有%s" % (a.base, "任何改动" if a.same else "新增或改过的测试(按 --tests %s 找的)。只重构就加 --same" % " ".join(a.tests))
+        none = "新增或改过的测试(按 --tests %s 找的)。只重构就加 --same" % " ".join(a.tests)
+        return "和 %s 比,没有%s" % (a.base, "任何改动" if a.same else none)
     tracked, wrong = set(git("ls-files", "-z")), []
     for i, b in enumerate(breaks, 1):
         if not isinstance(b, dict) or not all(isinstance(b.get(k), str) for k in ("why", "file", "old", "new")):

@@ -40,38 +40,43 @@ cp -R .tongxia-tmp/.agents/skills/pair-protocol .agents/skills/
 rm -rf .tongxia-tmp
 ```
 
-使用 Claude Code 时，再加一条链接，让它在自己的目录里找到这个 Skill。
+使用 Claude Code 时，再加一条链接，让它在自己的目录里找到这个 Skill。已有的同名链接会被换掉。
 
 ```bash
 mkdir -p .claude/skills
-ln -s ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
+ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 ```
+
+最后把这些新文件提交一次。检查只在没有未提交的改动时才跑。
 
 ### 2. 让一个会话做
 
 > 用 pair-protocol 技能做这个需求：（写下你的需求）
 
-它会先问清楚没写明的地方，再写测试和实现，提交到一个分支上，最后给你一句话，用来交给下一个会话。
+工具不认得这个技能时，把开头换成「照 `.agents/skills/pair-protocol/SKILL.md` 做这个需求」。
+
+它会先问清楚没写明的地方，再写测试和实现，提交到一个分支上。
 
 ### 3. 让另一个全新的会话拆
 
-在同一个目录里新开一个会话，最好换一家的工具，把刚才那句话发给它。
+能派子任务的工具，会自己派一个没看过这段代码的去拆，你不用传话。
+不能派，或者你想换一家的工具来拆（先跟它说一声），就在同一个目录里新开一个会话，把它填好的这句话贴过去。
 
-> 用 pair-protocol 技能拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
+> 用 pair-protocol 技能（`.agents/skills/pair-protocol/SKILL.md`）拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
 
-它会列出改坏清单，跑一遍检查，补上漏掉的测试。你会看到这样的结果。
+拆的会话会列出改坏清单，跑一遍检查，补上漏掉的测试。你会看到这样的结果。
 
 ```text
 通过   现在的代码上,测试是绿的(2 秒)
 通过   新测试放到旧代码上,是红的    ← FAILED tests/test_quota.py::test_over - assert not True
-通过   改坏就红:超了也放行    ← FAILED tests/test_quota.py::test_over - assert not True
-不通过 改坏还绿,测试漏掉了这种错:刚好用完额度时也被拦下
+通过   改坏就红:超了也放行(src/quota.py)    ← FAILED tests/test_quota.py::test_over - assert not True
+不通过 改坏还绿,测试漏掉了这种错:刚好用完额度时也被拦下(src/quota.py)
 通过   最后再跑一遍现在的代码,还是绿的
 
 先别合:1 条不通过。2 处改坏,1 处红,0 处决定不补
 ```
 
-把结果交回第一个会话修一轮，直到最后一行是「可以合」。还有分歧时，由你决定。
+结果交回第一个会话修一轮，直到最后一行是「可以合」。还有分歧时，由你决定。
 
 ## 它查什么
 
@@ -83,7 +88,8 @@ ln -s ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 | 最后再跑一遍现在的代码，还是绿的吗 | 前面有一遍留下了东西，那些红不算数 |
 
 重构和补测试时，第二条反过来：同一批测试在旧代码上也要是绿的。
-旧测试被删改了几行、哪些漏洞决定不补，也会列出来给人看。
+只弄坏没改过的旧代码不算拆过，至少一处变红的要落在这次改过的文件里。
+旧测试被删改了几行、哪些漏洞决定不补、哪一处像是清单自己写坏了，也会列出来给人看。
 
 脚本只核对，不会自己发现问题。**清单想得多周全，结果就多可信。**
 完整的做法和命令见 [SKILL.md](.agents/skills/pair-protocol/SKILL.md)。
@@ -94,7 +100,7 @@ ln -s ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 - **测试很慢时**：测试会跑「清单条数 + 3」遍。检查时只跑和改动有关的那几个，全套另外跑。
 - **不适合**：测试和实现写在同一个文件里（如 Rust 的内联测试），以及带子模块的改动。
 - **检查期间不要动这个目录**：脚本在工作区里原地换文件，跑完还原。中途被终止，它也会还原；万一来不及，下次会拒绝运行，并告诉你怎么恢复。
-- **还没有证据的事**：它是否比各家工具自带的评审更能抓到错，我们还没有比出结果。见[踩过的坑](docs/lessons.md)。
+- **还没有证据的事**：它是否比各家工具自带的评审更能抓到错，我们还没有比过。见[踩过的坑](docs/lessons.md)。
 
 ## 从旧版换过来
 
@@ -102,10 +108,16 @@ ln -s ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 
 换用新版前，在你的项目里删掉三样东西，再按[快速开始](#快速开始)安装。
 
-- `.pair/` 目录。
-- `.agents/skills/pair-protocol/` 目录。
-- `AGENTS.md` 等入口文件里，`pair-protocol:begin` 和 `pair-protocol:end` 之间的内容。
+1. `.pair/` 目录。
+2. `.agents/skills/pair-protocol/` 目录。
+3. 各家工具的入口文件里，从 `<!-- pair-protocol:begin -->` 到 `<!-- pair-protocol:end -->` 的内容。
+   旧版最多写了 8 个这样的文件，先删完前两样，再用下面的命令找出来。
 
+```bash
+git grep -l "pair-protocol:begin"
+```
+
+删完没剩下别的内容的，整个文件删掉。`.cursor/rules/pair.mdc` 是旧版建的，直接删掉。
 `docs/` 下的规划、契约和评审记录是你的项目资料，去留由你决定。
 
 ## 开发
@@ -115,7 +127,7 @@ python3 tests/test_gate.py
 ```
 
 只用标准库，约十秒。改动照同夏自己的流程走：一个会话做，另一个拆。
-脚本不超过 200 行，说明不超过 6 KB，想加一样就先删一样。[开发约定](AGENTS.md) · [踩过的坑](docs/lessons.md)
+脚本不超过 230 行，说明不超过 6 KB，想加一样就先删一样。[开发约定](AGENTS.md) · [踩过的坑](docs/lessons.md)
 
 ## 许可与署名
 

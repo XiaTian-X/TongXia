@@ -9,7 +9,7 @@ python3 tests/test_gate.py     # 全套测试,只用标准库,约十秒
 python3 .agents/skills/pair-protocol/scripts/gate.py --base main --test "python3 tests/test_gate.py" --breaks breaks.json
 ```
 
-**上限,超了先删再加:** 一个命令;脚本 200 行;说明一页 6 KB;测试 60 条、一分钟;状态文件和配置文件 0 个。
+**上限,超了先删再加:** 一个命令;脚本 230 行;说明一页 6 KB;测试 60 条、一分钟;状态文件和配置文件 0 个。
 想加东西,先看 `docs/lessons.md`:旧版就是一样一样加重的。
 
 - 许可与权利文件(`LICENSE.md`、`PROJECT-RIGHTS.md`、`THIRD-PARTY.md`、`AI-USAGE.md`)归人类,agent 不改。
