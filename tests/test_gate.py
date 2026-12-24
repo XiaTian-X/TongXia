@@ -1,0 +1,457 @@
+"""gate.py 的测试。每条自己建一个小仓库,放在 tests/.tmp/ 下(已忽略),跑完就删。
+
+    python3 tests/test_gate.py                          全部,四条一起跑
+    python3 -m unittest tests.test_gate.拒跑            只跑一组
+"""
+import importlib.util, json, os, signal, subprocess, sys, tempfile, time, unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+GATE = HERE.parent / ".agents/skills/pair-protocol/scripts/gate.py"
+PY = sys.executable
+RUN = '"%s" tests/t.py' % PY
+HEAD = "import os, sys, time\nsys.path[:0] = ['.']\nimport app\n"
+
+OLD = "def low(n):\n    return max(n, 0)\n"
+NEW = OLD + "\ndef up(n):\n    if n < 0:\n        return 0\n    return n + 1\n"
+WRONG = {"why": "多加了一", "file": "app.py", "old": "n + 1", "new": "n + 2"}
+WRONG_NEGATIVE = {"why": "负数没拦住", "file": "app.py", "old": "if n < 0:", "new": "if n < -99:"}
+SAME_THING = {"why": "换个写法", "file": "app.py", "old": "n + 1", "new": "1 + n"}
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def wait(what, seconds=15):
+    end = time.time() + seconds
+    while time.time() < end:
+        with suppress(FileNotFoundError):               # 正看着的文件可能正被换掉
+            got = what()
+            if got:
+                return got
+        time.sleep(0.02)
+    raise AssertionError("等了 %d 秒也没等到" % seconds)
+
+
+class Repo(unittest.TestCase):
+    """起点:main 上有旧代码;当前分支 work 上有一次提交,加了 up() 和它的测试。"""
+
+    def setUp(self):
+        (HERE / ".tmp").mkdir(exist_ok=True)
+        tmp = tempfile.TemporaryDirectory(dir=str(HERE / ".tmp"))
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name)                       # 仓库外面:记号、日志放这里
+        self.root = self.out / "仓 库"
+        self.root.mkdir()
+        who = {"GIT_%s_%s" % (a, b): "t@t" for a in ("AUTHOR", "COMMITTER") for b in ("NAME", "EMAIL")}
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "PYTHON"))}
+        self.env.update(who, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", MARK=str(self.out / "记号"))
+        self.git("init", "-q", "-b", "main")
+        self.commit({"app.py": OLD, "tests/t.py": HEAD + "assert app.low(-1) == 0\n"})
+        self.git("checkout", "-q", "-b", "work")
+
+    def git(self, *args):
+        return subprocess.run(("git",) + args, cwd=str(self.root), env=self.env, check=True, stdout=subprocess.PIPE).stdout
+
+    def write(self, files):
+        for name, text in files.items():
+            p = self.root / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(text if isinstance(text, bytes) else text.encode())
+
+    def commit(self, files=None):
+        self.write(files or {})
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+
+    def add_up(self, asserts="assert app.up(1) == 2\nassert app.up(-5) == 0\n"):
+        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.low(-1) == 0\n" + asserts})
+
+    def args(self, breaks, extra, test, base):
+        args = [PY, str(GATE), "--base", base, "--test", test] + list(extra)
+        if breaks is not None:
+            (self.out / "breaks.json").write_text(json.dumps(breaks), encoding="utf-8")
+            args += ["--breaks", str(self.out / "breaks.json")]
+        return args
+
+    def gate(self, breaks=None, *extra, test=RUN, base="main", cwd="."):
+        p = subprocess.run(self.args(breaks, extra, test, base), cwd=str(self.root / cwd), env=self.env, timeout=60,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return p.returncode, p.stdout.decode()
+
+    def tree(self, skip=(".git",)):
+        """每个文件的种类、权限、内容。"""
+        got = {}
+        for p in sorted(self.root.rglob("*")):
+            name = p.relative_to(self.root).as_posix()
+            if name.split("/")[0] in skip or "__pycache__" in name:
+                continue
+            got[name] = os.readlink(str(p)) if p.is_symlink() else "目录" if p.is_dir() else (oct(p.stat().st_mode), p.read_bytes())
+        return got
+
+
+class 查什么(Repo):
+    def test_都查过了_可以合_最后一行报数(self):
+        self.add_up()
+        code, out = self.gate([WRONG, WRONG_NEGATIVE])
+        self.assertEqual((code, out.strip().splitlines()[-1]), (0, "可以合。2 处改坏,2 处红,0 处决定不补"), out)
+        self.assertIn("改坏就红:多加了一", out)
+
+    def test_现在的代码是红的_停下(self):
+        self.add_up("open(os.environ['MARK'], 'a').write('跑')\nassert app.up(1) == 3\n")
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 1)
+        self.assertIn("现在的代码上,测试是红的", out)
+        self.assertIn("先别合", out.splitlines()[-1])
+        self.assertEqual((self.out / "记号").read_text(), "跑", "红了还往下跑")
+
+    def test_新测试在旧代码上也绿_不通过(self):
+        self.add_up("assert app.low(3) == 3\n")
+        code, out = self.gate([dict(WRONG, old="max(n, 0)", new="n")])
+        self.assertEqual(code, 1)
+        self.assertIn("不通过 新测试放到旧代码上,是绿的", out)
+        self.assertIn("--same", out)
+
+    def test_没有新测试_不跑(self):
+        self.commit({"app.py": NEW})
+        code, out = self.gate([WRONG], test="echo 跑了")
+        self.assertEqual(code, 1)
+        self.assertIn("没有新增或改过的测试", out)
+        self.assertNotIn("通过", out)
+
+    def test_只删测试_不算有新测试(self):
+        self.git("rm", "-q", "tests/t.py")
+        self.commit({"app.py": NEW})
+        self.assertIn("没有新增或改过的测试", self.gate([WRONG])[1])
+
+    def test_改坏还绿_点名(self):
+        self.add_up("assert app.up(1) == 2\n")
+        code, out = self.gate([WRONG, WRONG_NEGATIVE])
+        self.assertEqual(code, 1)
+        self.assertIn("不通过 改坏还绿,测试漏掉了这种错:负数没拦住", out)
+        self.assertIn("先别合:1 条不通过。2 处改坏,1 处红,0 处决定不补", out)
+
+    def test_决定不补的_列给人看_不拦(self):
+        self.add_up()
+        code, out = self.gate([WRONG, dict(SAME_THING, accept="改了等于没改")])
+        self.assertEqual(code, 0, out)
+        self.assertIn("请人看 改坏还绿,决定不补:换个写法    ← 改了等于没改", out)
+        self.assertIn("可以合。2 处改坏,1 处红,1 处决定不补", out)
+
+    def test_理由是空的_照样拦(self):
+        self.add_up()
+        self.assertEqual(self.gate([WRONG, dict(SAME_THING, accept="")])[0], 1)
+
+    def test_没拆过_不算过(self):
+        self.add_up()
+        for breaks in (None, [], [dict(SAME_THING, accept="改了等于没改")]):
+            code, out = self.gate(breaks)
+            self.assertEqual(code, 1, out)
+            self.assertIn("还没人拆过", out.splitlines()[-1])
+
+    def test_改坏后卡死_算红_不会一直等(self):
+        self.commit({"app.py": "def up(n):\n    i = 0\n    while i < n:\n        i += 1\n    return i\n",
+                     "tests/t.py": HEAD + "assert app.up(3) == 3\n"})
+        start = time.time()
+        code, out = self.gate([{"why": "不往前走", "file": "app.py", "old": "i += 1", "new": "i += 0"}])
+        self.assertEqual(code, 0, out)
+        self.assertIn("改坏就红:不往前走    ← 卡住了", out)
+        self.assertLess(time.time() - start, 25)
+
+    def test_旧测试删改了几行_列给人看(self):
+        self.git("checkout", "-q", "main")
+        self.commit({"tests/more.py": "a = 1\nb = 2\nc = 3\n", "tests/same.py": "a = 1\n"})
+        self.git("checkout", "-q", "-B", "work")
+        self.git("rm", "-q", "tests/more.py")
+        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
+        self.assertIn("请人看 旧测试删改了 3 行:tests/more.py", out)
+        self.assertIn("请人看 旧测试删改了 1 行:tests/t.py", out)
+        self.assertNotIn("same.py", out)
+
+    def test_只重构_加_same(self):
+        self.commit({"app.py": "def low(n):\n    return n if n > 0 else 0\n"})
+        breaks = [{"why": "负数没拦住", "file": "app.py", "old": "n > 0", "new": "True"}]
+        code, out = self.gate(breaks, "--same")
+        self.assertEqual(code, 0, out)
+        self.assertIn("通过   同一批测试放到旧代码上,是绿的", out)
+
+    def test_只补测试_加_same(self):
+        self.commit({"tests/t.py": HEAD + "assert app.low(-1) == 0\nassert app.low(7) == 7\n"})
+        code, out = self.gate([{"why": "一律返回零", "file": "app.py", "old": "max(n, 0)", "new": "0"}], "--same")
+        self.assertEqual(code, 0, out)
+
+    def test_说是不改行为_其实改了(self):
+        self.add_up()
+        code, out = self.gate([WRONG], "--same")
+        self.assertEqual(code, 1)
+        self.assertIn("不通过 同一批测试放到旧代码上,是红的", out)
+
+    def test_main_往前走了_还是和分叉点比(self):
+        self.add_up()
+        self.git("checkout", "-q", "main")
+        self.commit({"app.py": NEW, "later.txt": "main 上后来的\n"})
+        self.git("checkout", "-q", "work")
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
+
+    def test_测试文件和实现放在一起_用通配认(self):
+        self.commit({"app.py": NEW, "pkg/app_test.py": HEAD + "assert app.up(1) == 2\n"})
+        test = '"%s" pkg/app_test.py' % PY
+        code, out = self.gate([WRONG], "--tests", "*_test.py", "tests", test=test)
+        self.assertEqual(code, 0, out)
+
+
+class 拒跑(Repo):
+    def setUp(self):
+        super().setUp()
+        self.add_up()
+
+    def refused(self, out):
+        self.assertNotIn("通过", out, "拒跑之前不该跑测试")
+
+    def test_有没提交的改动(self):
+        self.write({"app.py": NEW + "# 改了一半\n"})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 1)
+        self.assertIn("app.py", out)
+        self.refused(out)
+        self.assertTrue((self.root / "app.py").read_text(encoding="utf-8").endswith("# 改了一半\n"))
+
+    def test_有没跟踪的文件_哪怕在新目录里(self):
+        self.write({"新 目录/忘了提交.py": ""})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 1)
+        self.assertIn("新 目录/忘了提交.py", out)
+        self.refused(out)
+
+    def test_清单放在仓库里不用提交(self):
+        self.write({"breaks.json": json.dumps([WRONG]), "sub/a.txt": ""})
+        self.git("add", "sub")
+        self.git("commit", "-q", "-m", "x")
+        code, out = self.gate(None, "--breaks", "../breaks.json", cwd="sub")
+        self.assertEqual(code, 0, out)
+
+    def test_清单写错_一次说全(self):
+        os.symlink("app.py", str(self.root / "link.py"))
+        self.commit({".gitignore": "装的/\n", "两处.py": "a\na\n"})
+        self.write({"装的/x.py": "n + 1\n"})
+        breaks = [WRONG, {"why": "缺项", "file": "app.py", "old": "n + 1"}, "不是对象", dict(WRONG, old=1),
+                  dict(WRONG, file="tests/t.py", old="import app"), dict(WRONG, old="没有这句"),
+                  dict(WRONG, file="两处.py", old="a"), dict(WRONG, file="没有.py"), dict(WRONG, file="装的/x.py"),
+                  dict(WRONG, file="link.py"), dict(WRONG, file="../breaks.json", old="缺项"), dict(WRONG, old="")]
+        code, out = self.gate(breaks)
+        self.assertEqual(code, 1)
+        self.refused(out)
+        self.assertEqual([x.split(":")[0].strip() for x in out.splitlines()[1:]], ["第 %d 项" % i for i in range(2, 13)], out)
+        self.assertIn("tests/t.py 是测试文件", out)
+        self.assertIn("现在是 2 次", out)
+
+    def test_不是仓库_说清楚(self):
+        code, out = self.gate([WRONG], base="没有这个分支")
+        self.assertEqual(code, 1)
+        self.assertIn("git merge-base 失败", out)
+        self.refused(out)
+
+
+class 不留痕迹(Repo):
+    def messy(self):
+        """各种花样的改动:换行符、权限、软链接、新增、删除、文件和目录互换。"""
+        self.git("checkout", "-q", "main")
+        self.commit({"中 文.txt": b"a\r\nb\r\n\0\xff", "run.sh": "old\n", "plain.sh": "same\n", "gone/deep/x.txt": "删掉\n",
+                     "thing": "本来是文件\n", "folder/x.txt": "本来是目录\n", "to_link": "本来是文件\n"})
+        os.chmod(str(self.root / "run.sh"), 0o755)
+        for name, to in (("old_link", "run.sh"), ("dir_link", "tests"), ("moved_link", "run.sh")):
+            os.symlink(to, str(self.root / name))
+        self.commit()
+        self.git("checkout", "-q", "-B", "work")
+        for name in ("gone", "folder", "thing", "to_link", "old_link", "dir_link", "moved_link"):
+            self.git("rm", "-rq", name)
+        self.write({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "中 文.txt": b"a\r\nc\r\n\0\xfe",
+                    "run.sh": "new\n", "thing/y.txt": "变成目录\n", "folder": "变成文件\n", "added/deep/z.txt": "新增\n"})
+        for name, to in (("to_link", "run.sh"), ("moved_link", "app.py"), ("new_link", "tests")):
+            os.symlink(to, str(self.root / name))
+        self.commit()
+        os.chmod(str(self.root / "run.sh"), 0o744)
+        os.chmod(str(self.root / "plain.sh"), 0o600)
+        os.chmod(str(self.root / "app.py"), 0o640)
+
+    def test_逐字节还原_花样再多也一样(self):
+        self.messy()
+        before = self.tree()
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.tree(), before)
+        self.assertEqual(self.git("status", "--porcelain"), b"")
+
+    def test_旧代码那一遍_和真的检出旧代码一样(self):
+        self.messy()
+        self.add_probe()
+        self.gate([WRONG], test=self.probe + RUN)
+        seen = json.loads((self.out / "记号").read_text(encoding="utf-8").splitlines()[1])
+        subprocess.run(["git", "clone", "-q", "-b", "main", str(self.root), str(self.out / "旧")], env=self.env, check=True)
+        subprocess.run(self.probe + "true", shell=True, cwd=str(self.out / "旧"), env=self.env, check=True)
+        want = json.loads((self.out / "记号").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual({k: v for k, v in seen.items() if not k.startswith("tests")},
+                         {k: v for k, v in want.items() if not k.startswith("tests")})
+        self.assertIn("thing", want)
+
+    def add_probe(self):
+        (self.out / "probe.py").write_text(
+            "import json, os\ngot = {}\n"
+            "for d, ds, fs in os.walk('.'):\n"
+            "    ds[:] = [x for x in ds if x not in ('.git', '__pycache__')]\n"
+            "    for x in fs + ds:\n"
+            "        p = os.path.join(d, x)\n"
+            "        got[p[2:]] = os.readlink(p) if os.path.islink(p) else '目录' if os.path.isdir(p) else "
+            "[os.access(p, os.X_OK), open(p, 'rb').read().hex()]\n"
+            "open(os.environ['MARK'], 'a', encoding='utf-8').write(json.dumps(got) + '\\n')\n", encoding="utf-8")
+        self.probe = '"%s" "%s"; ' % (PY, self.out / "probe.py")
+
+    def test_不写_git_目录(self):
+        self.add_up()
+        look = lambda: {str(p): (p.stat().st_mtime_ns, p.stat().st_size) for p in (self.root / ".git").rglob("*")}
+        before = look()
+        self.assertEqual(self.gate([WRONG])[0], 0)
+        self.assertEqual(look(), before)
+
+    def killed(self, how, old=False):
+        """跑到一半(改坏了,或换上了旧代码)的时候杀掉。文件要还原,测试进程要停。"""
+        self.messy()
+        test = HEAD + ("" if old else "app.up\n") + (
+            "if getattr(app, 'up', int)(1) != 2:\n    open(os.environ['MARK'], 'w').write(str(os.getpid()))\n    time.sleep(600)\n")
+        self.commit({"tests/t.py": test})
+        os.chmod(str(self.root / "app.py"), 0o640)
+        before = self.tree()
+        p = subprocess.Popen(self.args([WRONG], (), RUN, "main"), cwd=str(self.root), env=self.env, start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        mark = self.out / "记号"
+        test_pid = int(wait(lambda: mark.exists() and mark.read_text()))
+        self.assertNotEqual(self.tree(), before, "还没换上就动手了,这条测试没测到东西")
+        how(p.pid)
+        p.wait(10)
+        wait(lambda: not alive(test_pid))
+        wait(lambda: self.tree() == before)
+
+    def test_强杀(self):
+        self.killed(lambda pid: os.kill(pid, signal.SIGKILL))
+
+    def test_强杀整个进程组(self):
+        self.killed(lambda pid: os.killpg(pid, signal.SIGKILL))
+
+    def test_强杀整个进程组_在旧代码那一遍(self):
+        self.killed(lambda pid: os.killpg(pid, signal.SIGKILL), old=True)
+
+    def test_强杀整棵进程树(self):
+        def tree(pid):
+            kids = subprocess.run(["pgrep", "-P", str(pid)], stdout=subprocess.PIPE).stdout.split()
+            return [x for k in kids for x in tree(int(k))] + [pid]
+        self.killed(lambda pid: [os.kill(x, signal.SIGKILL) for x in tree(pid)])
+
+    def test_停止_关终端_中断(self):
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            with self.subTest(s):
+                self.doCleanups()
+                self.setUp()
+                self.killed(lambda pid: os.killpg(pid, s))
+
+    def test_按名字停止(self):
+        self.killed(lambda pid: subprocess.run(["pkill", "-TERM", "-f", "gate.py.*%s" % self.out.name], check=True))
+
+    def test_依赖在被忽略的目录里(self):
+        self.commit({".gitignore": "装的/\n", "app.py": NEW, "tests/t.py": HEAD.replace("'.'", "'.', '装的'") + "import dep\nassert app.up(1) == dep.two\n"})
+        self.write({"装的/dep.py": "two = 2\n"})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
+
+    def test_导入路径指着原来的目录(self):
+        self.add_up()
+        text = (self.root / "tests/t.py").read_text(encoding="utf-8").replace("'.'", repr(str(self.root)))
+        self.commit({"tests/t.py": text})
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
+
+    def test_测试留在后台的进程_不等它_也不留下它(self):
+        self.add_up()
+        start = time.time()
+        code, out = self.gate([WRONG], test='%s; r=$?; sleep 600 & echo $! >> "$MARK"; exit $r' % RUN)
+        self.assertEqual(code, 0, out)
+        self.assertLess(time.time() - start, 20)
+        pids = (self.out / "记号").read_text().split()
+        self.assertEqual(len(pids), 3)
+        wait(lambda: not any(alive(int(x)) for x in pids))
+
+    def test_测试自己改了仓库里的文件_说出来(self):
+        self.add_up()
+        self.commit({"记录.txt": ""})
+        code, out = self.gate([WRONG], test="echo x >> 记录.txt; " + RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("跑完后这个文件变了", out)
+        self.assertIn("记录.txt", out)
+
+
+class 看得懂(Repo):
+    def test_为什么红_语法写错一眼看得出(self):
+        self.add_up()
+        code, out = self.gate([WRONG, {"why": "写坏了", "file": "app.py", "old": "return n + 1", "new": "return n + + = 1"}])
+        self.assertEqual(code, 0, out)
+        self.assertIn("改坏就红:多加了一    ← AssertionError", out)
+        self.assertIn("改坏就红:写坏了    ← SyntaxError", out)
+
+    def test_为什么红_常见的输出都挑得出一行(self):
+        spec = importlib.util.spec_from_file_location("gate", str(GATE))
+        gate = importlib.util.module_from_spec(spec)
+        sys.dont_write_bytecode, was = True, sys.dont_write_bytecode
+        spec.loader.exec_module(gate)
+        sys.dont_write_bytecode = was
+        for text, want in (
+                ("F\n=====\nFAIL: test_a (t.T)\n-----\nTraceback:\n  x\nAssertionError: 1 != 2\nFAILED (failures=1)", "AssertionError: 1 != 2"),
+                ("____ test_a ____\nE     File \"x.py\", line 1\nE   SyntaxError: invalid syntax\nFAILED x.py", "E   SyntaxError: invalid syntax"),
+                ("== FAILURES ==\n> assert not ok(4)\nE assert not True\nt.py:6: AssertionError\n== short test summary info ==\n"
+                 "FAILED t.py::test_over - assert not True\n1 failed", "FAILED t.py::test_over - assert not True"),
+                ("== FAILURES ==\n1 failed", "1 failed"),
+                ("=== RUN TestUp\n--- FAIL: TestUp (0.00s)\n    up_test.go:9: got 1\nFAIL", "--- FAIL: TestUp (0.00s)"),
+                ("ok 1 - a\nnot ok 2 - b\n", "not ok 2 - b"),
+                ("running 1 test\nthread 't' panicked at src/lib.rs:9\nfailures:", "thread 't' panicked at src/lib.rs:9"),
+                ("handled ErrorHandler\nsomething odd\n\n", "something odd"),
+                ("\n \n", "没有任何输出")):
+            self.assertEqual(gate.reason(text), want)
+
+    def test_前一次的内容不会混进后一次(self):
+        """两处改坏一样长、在同一秒里换上。.pyc 只认"整秒的时间 + 长度",-E 让 PYTHONDONTWRITEBYTECODE 不起作用。"""
+        self.add_up()
+        code, out = self.gate([WRONG, SAME_THING, dict(WRONG, why="再来一次")], test=RUN.replace(" tests", " -E tests"))
+        self.assertIn("改坏就红:多加了一", out)
+        self.assertIn("改坏还绿,测试漏掉了这种错:换个写法", out)
+        self.assertIn("改坏就红:再来一次", out)
+
+    def test_按整秒比时间戳的编译_也不会混(self):
+        self.commit({".gitignore": "build/\n", "app.py": NEW, "tests/t.py": (
+            "import os, sys\nsrc, out = 'app.py', 'build/app.py'\nos.makedirs('build', exist_ok=True)\n"
+            "if not os.path.exists(out) or int(os.stat(src).st_mtime) > int(os.stat(out).st_mtime):\n"
+            "    open(out, 'w').write(open(src).read())\n"
+            "ns = {}\nexec(open(out).read(), ns)\nassert ns['up'](1) == 2\n")})
+        os.utime(str(self.root / "app.py"), (1, 1))
+        code, out = self.gate([WRONG, SAME_THING, dict(WRONG, why="再来一次")])
+        self.assertIn("改坏还绿,测试漏掉了这种错:换个写法", out)
+        self.assertIn("改坏就红:再来一次", out)
+
+
+if __name__ == "__main__":
+    done = unittest.TestResult()
+    done.failfast = True                                # 有一条不过,就不再开新的
+    cases = [case for group in unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]) for case in group]
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda case: done.shouldStop or case.run(done), cases))
+    for case, text in done.failures + done.errors:
+        print("FAIL: %s\n%s" % (case, text))
+    print("跑了 %d 条,共 %d 条:%s" % (done.testsRun, len(cases), "全过" if done.wasSuccessful() else "有不过的"))
+    sys.exit(not done.wasSuccessful())

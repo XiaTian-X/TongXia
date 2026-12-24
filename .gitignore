@@ -1,26 +1,16 @@
 __pycache__/
 *.pyc
-.pair/.last-test.log
-.pair/whoami
 .DS_Store
-.pair/.last-full-test.log
-.pair/.last-brief.md
-# W58 的 JUnit 报告:协议执行前删、不提交
-.pair/junit.xml
-.pair/junit-full.xml
-.pair/turns/
-.pair/scratch/
-# W104:变异检查的基线复用记录,本机产物
-tests/conformance/.baseline-record
 Thumbs.db
 desktop.ini
-# Python 打包与测试的产物:pyproject.toml 用 hatchling 构建,`python -m build` / `pip install -e .` 会生成这些
-build/
-dist/
-*.egg-info/
-.pytest_cache/
 .venv/
-.coverage
+.pytest_cache/
+# 本机的草稿和试验材料
+/.pair/
+# 测试临时建的小仓库
+/tests/.tmp/
+# 改坏清单是一次性的
+/breaks.json
 # 许可证工具的本地扫描和授权记录
 /.yunxia/
 # 密钥与凭据:任何时候都不该进仓库
