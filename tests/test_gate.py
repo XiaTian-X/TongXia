@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
 
+signal.signal(signal.SIGINT, signal.default_int_handler)    # 用 & 放后台跑时它是被忽略的,还会传给检查命令,就测不了中断
+
 HERE = Path(__file__).resolve().parent
 GATE = HERE.parent / ".agents/skills/pair-protocol/scripts/gate.py"
 PY = sys.executable
