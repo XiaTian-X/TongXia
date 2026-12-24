@@ -490,8 +490,8 @@ class 不留痕迹(Repo):
         """Codex 在 Linux 上的沙箱会这样。清单没被忽略,也不能跟着收走。"""
         self.messy()
         self.commit({"tests/t.py": HEAD + "if not hasattr(app, 'up'):\n    open(os.environ['MARK'], 'w').write(str(os.getpid()))\n"
-                                          "    time.sleep(600)\nassert app.up(1) == 2\n", "页/[id].txt": "新增\n"})
-        self.write({"breaks.json": json.dumps([WRONG])})
+                                          "    time.sleep(600)\nassert app.up(1) == 2\n", "页/[id].txt": "新增\n", ".gitignore": ".env\n"})
+        self.write({"breaks.json": json.dumps([WRONG]), ".env": "这次才忽略的,旧代码那一遍它又冒出来了\n"})
         listed = ("--breaks", str(self.root / "breaks.json"))
         p = subprocess.Popen(self.args(None, listed, RUN, "main"), cwd=str(self.root), env=self.env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -503,12 +503,14 @@ class 不留痕迹(Repo):
         self.assertIn(b"folder/x.txt", self.git("status", "--porcelain", "-uall"), "旧代码没留在原地,这条测试没测到东西")
         self.do_as_told(*listed)
         self.assertEqual(self.git("status", "--porcelain", "-uall"), b"?? breaks.json\n")
+        self.assertTrue((self.root / ".env").exists(), "人的 .env 被一起收走了")
         self.assertEqual(self.gate(None, *listed, test="true")[0], 1)
         self.assertNotIn("没提交", self.gate(None, *listed, test="true")[1])
 
     def test_人没提交的改动_照它说的做也丢不了(self):
-        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "旧的.txt": "要删\n"})
+        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "旧的.txt": "要删\n", "原名.txt": "要改名\n"})
         (self.root / "旧的.txt").unlink()
+        self.git("mv", "原名.txt", "新名.txt")
         self.write({"app.py": NEW + "# 改了一半\n", "新 目录/[草稿].txt": "还没提交\n"})
         self.write({"很多/%d.txt" % i: "" for i in range(30)})
         before = self.tree()
@@ -593,13 +595,18 @@ class 看得懂(Repo):
 
     def test_哪些算清单写坏了(self):
         """各种语言的都要认得;长得像的不能认错;绿的时候也会打印的那一行,和改坏无关。"""
-        slips = ["SyntaxError: Unexpected token '='", "IndentationError: unexpected indent", "TabError: inconsistent use of tabs", "a.sh: line 2: syntax error near unexpected token `fi'",
-                 "a.sh: 2: Syntax error: \"fi\" unexpected", "a.rb:2: syntax error, unexpected '='", "./a.go:3:5: syntax error: unexpected newline",
+        slips = ["SyntaxError: Unexpected token '='", "IndentationError: unexpected indent", "TabError: inconsistent use of tabs",
+                 "a.sh: line 2: syntax error near unexpected token `fi'", "a.sh: 2: Syntax error: \"fi\" unexpected", "a.rb:2: syntax error, unexpected '='", "./a.go:3:5: syntax error: unexpected newline",
                  "PHP Parse error:  syntax error, unexpected '}' in a.php on line 3",
-                 "E       SyntaxError: invalid syntax\n=== short test summary info ===\nFAILED t.py::test_b -   File \"/a/app.py\", line 2"]
+                 "E       SyntaxError: invalid syntax\n=== short test summary info ===\nFAILED t.py::test_b -   File \"/a/app.py\", line 2",
+                 # 下面几条是测试把实现引进来时真跑出来的样子
+                 "t.rb:2:in `require_relative': /a/app.rb:2: syntax error, unexpected '=' (SyntaxError)\n  return n + + = 1\n\tfrom t.rb:2:in `<main>'",
+                 "syntax error at /a/App.pm line 2, near \"+ =\"\nCompilation failed in require at t.t line 1.\nResult: FAIL",
+                 "./app.sh:1: parse error near `fi'\nup 错了", "/a/我的 项目/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了",
+                 "/很深的目录" * 40 + "/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了"]
         real = ["AssertionError: 'SyntaxError: x' not found in ''", "--- FAIL: TestSyntaxError (0.00s)", "FAILED t.py::test_syntax_error - assert 1 == 2",
                 "sqlite3.OperationalError: near \"x\": syntax error", "jinja2.exceptions.TemplateSyntaxError: unexpected '}'",
-                "a.c:3:14: error: expected ';' after return", "崩了"]
+                "a.c:3:14: error: expected ';' after return", "崩了", " "]     # 最后一种:只有退出码变了,打印的和绿的时候一样
         self.commit({"app.py": "kind = 0\n", "tests/t.py": HEAD + (
             "print('  SyntaxError: Unexpected token o in JSON')\ntext = %r[app.kind]\nprint(text)\n"
             "if text == '崩了':\n    os.kill(os.getpid(), 9)\nsys.exit(bool(text))\n" % ([""] + slips + real))})
