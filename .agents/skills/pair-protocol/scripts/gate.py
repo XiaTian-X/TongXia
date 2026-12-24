@@ -21,7 +21,7 @@ from pathlib import Path
 
 OK, BAD, SEE = "通过  ", "不通过", "请人看"
 KINDS = (r"(?i)(E +)?[^\w'\"]*(Syntax|Indentation|Tab)Error:"     # 语法错
-         r"|(.*\d: *|(PHP )?Parse error: *)?(syntax error|parse error near)\b",
+         r"|(.*\d: *([./].*: *)?|(PHP )?Parse error: *)?(syntax error|parse error near)\b",
          r"(FAILED|ERROR) .+? - ",                                  # pytest 的小结
          r".+?[:(]\d+[\d:,)]* *(fatal )?error\b",                   # 编译器报错
          r"(E +)?[\w.]*(Error|Exception)\b",                        # 异常

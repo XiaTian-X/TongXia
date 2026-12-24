@@ -604,11 +604,11 @@ class 看得懂(Repo):
                  # 下面几条是测试把实现引进来时真跑出来的样子
                  "t.rb:2:in `require_relative': /a/app.rb:2: syntax error, unexpected '=' (SyntaxError)\n  return n + + = 1\n\tfrom t.rb:2:in `<main>'",
                  "syntax error at /a/App.pm line 2, near \"+ =\"\nCompilation failed in require at t.t line 1.\nResult: FAIL",
-                 "./app.sh:1: parse error near `fi'\nup 错了", "/a/我的 项目/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了",
+                 "t.sh: 1: ./app.sh: Syntax error: \"fi\" unexpected (expecting \"then\")", "./app.sh:1: parse error near `fi'\nup 错了", "/a/我的 项目/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了",
                  "/很深的目录" * 40 + "/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了"]
         real = ["AssertionError: 'SyntaxError: x' not found in ''", "--- FAIL: TestSyntaxError (0.00s)", "FAILED t.py::test_syntax_error - assert 1 == 2",
                 "sqlite3.OperationalError: near \"x\": syntax error", "jinja2.exceptions.TemplateSyntaxError: unexpected '}'",
-                "x_test.go:42: parse error: unexpected EOF",            # Go 的测试自己报的,是真抓到了
+                "x_test.go:42: parse error: unexpected EOF", "x_test.go:42: pq: syntax error at or near \"FROM\"",     # 测试自己报的,是真抓到了
                 "a.c:3:14: error: expected ';' after return", "崩了", " "]     # 最后一种:只有退出码变了,打印的和绿的时候一样
         self.commit({"app.py": "kind = 0\n", "tests/t.py": HEAD + (
             "print('  SyntaxError: Unexpected token o in JSON')\ntext = %r[app.kind]\nprint(text)\n"
