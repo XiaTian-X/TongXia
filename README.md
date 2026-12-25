@@ -55,7 +55,7 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 
 工具不认得这个技能时，把开头换成「照 `.agents/skills/pair-protocol/SKILL.md` 做这个需求」。
 
-它会先问清楚没写明的地方，再写测试和实现，提交到一个分支上。
+没写明、选错了又要返工的地方，它会先问你。有惯例可照的它自己定，写在提交说明里。然后它写好测试和实现，提交到一个分支上。
 
 ### 3. 让另一个全新的会话拆
 
