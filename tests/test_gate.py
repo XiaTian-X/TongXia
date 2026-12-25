@@ -100,7 +100,7 @@ class Repo(unittest.TestCase):
             name = p.relative_to(self.root).as_posix()
             if name.split("/")[0] in skip or "__pycache__" in name:
                 continue
-            got[name] = os.readlink(str(p)) if p.is_symlink() else "目录" if p.is_dir() else (oct(p.stat().st_mode), p.read_bytes())
+            got[name] = os.readlink(str(p)) if p.is_symlink() else (oct(p.stat().st_mode), "目录" if p.is_dir() else p.read_bytes())
         return got
 
 
@@ -155,7 +155,8 @@ class 查什么(Repo):
 
     def test_理由是空的_照样拦(self):
         self.add_up()
-        self.assertEqual(self.gate([WRONG, dict(SAME_THING, accept="")])[0], 1)
+        for nothing in ("", "  ", True):
+            self.assertEqual(self.gate([WRONG, dict(SAME_THING, accept=nothing)])[0], 1, "理由写成 %r 也放行了" % nothing)
 
     def test_没拆过_不算过(self):
         self.add_up()
@@ -209,6 +210,8 @@ class 查什么(Repo):
         self.assertIn("新测试放到旧代码上,是红的    ← 卡住了", out)
         self.assertIn("改坏就红:不往前走(app.py)    ← 卡住了:超过 3 秒没跑完", out)
         self.assertLess(time.time() - start, 25)
+        code, out = self.gate([], "--limit", "1", test="sleep 4")
+        self.assertIn("← 卡住了", out.splitlines()[0], "说的是一遍最多跑几秒,第一遍也算")
 
     def test_旧测试删改了几行_列给人看(self):
         self.git("checkout", "-q", "main")
@@ -259,6 +262,9 @@ class 查什么(Repo):
             self.assertEqual(code, 0, out)
         out = self.gate([dict(WRONG, file="pkg/app_test.py", old="== tests", new="!= tests")], "--tests", "*_test.py", test=test)[1]
         self.assertIn("pkg/app_test.py 是测试文件", out)
+        for tests in (("--tests", "pkg/**/*_test.py"), ("--tests", "*_test.py", "--tests", "tests/")):
+            code, out = self.gate([WRONG, ours], *tests, test=test)     # ** 可以是零层;写两次 --tests 是两样都要
+            self.assertEqual(code, 0, "%s\n%s" % (tests, out))
 
     def test_第一遍吃了缓存_改坏后要重新编译_慢不等于卡死(self):
         """go test、cargo 都这样:没变就秒回,变了要编译。慢却跑得完、又是绿的,就得说还绿。"""
@@ -274,6 +280,9 @@ class 查什么(Repo):
         """检查命令的钟走快 40 倍:第一遍"20 秒",改坏后重新编译"80 秒"。不到 10 倍就不算卡死,得说还绿。"""
         self.clock = "start = real()\ntime.time = time.monotonic = time.perf_counter = lambda: start + (real() - start) * 40"
         self.add_up("app.up\ntime.sleep(0.5 if 'n + 1' in open('app.py').read() else 2)\nassert app.up(1) == 2\n")
+        self.assertIn("不通过 改坏还绿", self.gate([SAME_THING])[1])
+        self.clock = "time.time = lambda: real() + 3600 * os.path.exists(os.environ['MARK'])"   # 跑到一半合盖睡了一小时
+        self.add_up("app.up\nif 'n + 1' not in open('app.py').read():\n    open(os.environ['MARK'], 'w').close()\n    time.sleep(0.5)\nassert app.up(1) == 2\n")
         self.assertIn("不通过 改坏还绿", self.gate([SAME_THING])[1])
 
     def test_旧代码留下的东西让后面全红_不算抓到(self):
@@ -327,6 +336,13 @@ class 拒跑(Repo):
         self.git("add", "sub")
         self.git("commit", "-q", "-m", "x")
         code, out = self.gate(None, "--breaks", "../breaks.json", cwd="sub")
+        self.assertEqual(code, 0, out)
+        self.git("add", "breaks.json")                      # 顺手 add 过
+        code, out = self.gate(None, "--breaks", "breaks.json")
+        self.assertEqual(code, 0, out)
+        self.git("commit", "-q", "-m", "x")                 # 早先提交过,这次又改了
+        self.write({"breaks.json": json.dumps([WRONG, WRONG_NEGATIVE])})
+        code, out = self.gate(None, "--breaks", "breaks.json")
         self.assertEqual(code, 0, out)
 
     def test_清单写错_一次说全(self):
@@ -432,8 +448,17 @@ class 不留痕迹(Repo):
         self.assertIn("thing", want)
 
     def test_新增的文件_权限也还原(self):
-        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "added.txt": "新增\n"})
+        self.git("checkout", "-q", "main")
+        self.commit({"数据/.gitkeep": ""})
+        self.git("checkout", "-q", "-B", "work")
+        self.git("rm", "-q", "数据/.gitkeep")
+        self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "added.txt": "新增\n", "私人/k.txt": "新增\n"})
         os.chmod(str(self.root / "added.txt"), 0o600)
+        before = self.tree()
+        self.assertEqual(self.gate([WRONG])[0], 0)
+        self.assertEqual(self.tree(), before)
+        os.chmod(str(self.root / "私人"), 0o700)              # 目录也一样:只给自己看的还是只给自己看
+        (self.root / "数据").mkdir()                          # 本来就在的空目录还在
         before = self.tree()
         self.assertEqual(self.gate([WRONG])[0], 0)
         self.assertEqual(self.tree(), before)
@@ -552,6 +577,11 @@ class 不留痕迹(Repo):
         self.assertEqual(self.git("status", "--porcelain"), b"")
         self.git("stash", "pop", "-q")
         self.assertEqual(self.tree(), before)
+        self.commit({".gitignore": "/breaks.json\n"})        # 清单已被忽略:本来就收不走,命令里再提它,git 反而报错
+        self.write({"app.py": NEW + "# 又改了一半\n", "breaks.json": json.dumps([WRONG])})
+        self.do_as_told(None, "--breaks", "breaks.json")
+        self.assertEqual(self.git("status", "--porcelain"), b"")
+        self.assertTrue((self.root / "breaks.json").exists())
 
     def do_as_told(self, breaks, *extra):
         """它拒跑,再把它给的那行恢复命令原样执行一遍。"""
@@ -653,7 +683,9 @@ class 看得懂(Repo):
                  "t.rb:2:in `require_relative': /a/app.rb:2: syntax error, unexpected '=' (SyntaxError)\n  return n + + = 1\n\tfrom t.rb:2:in `<main>'",
                  "syntax error at /a/App.pm line 2, near \"+ =\"\nCompilation failed in require at t.t line 1.\nResult: FAIL",
                  "t.sh: 1: ./app.sh: Syntax error: \"fi\" unexpected (expecting \"then\")", "./app.sh:1: parse error near `fi'\nup 错了", "/a/我的 项目/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了",
-                 "/很深的目录" * 40 + "/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了"]
+                 "/很深的目录" * 40 + "/app.sh: line 1: syntax error near unexpected token `fi'\nup 错了",
+                 "t.sh: 1: " + "/很深的目录" * 40 + "/app.sh: Syntax error: \"fi\" unexpected",       # dash 引进路径很长的脚本
+                 "\x1b[1;35mSyntaxError\x1b[0m: \x1b[35minvalid syntax\x1b[0m"]                       # 带颜色:Python 3.14 加 FORCE_COLOR=1
         real = ["AssertionError: 'SyntaxError: x' not found in ''", "--- FAIL: TestSyntaxError (0.00s)", "FAILED t.py::test_syntax_error - assert 1 == 2",
                 "sqlite3.OperationalError: near \"x\": syntax error", "jinja2.exceptions.TemplateSyntaxError: unexpected '}'",
                 "x_test.go:42: parse error: unexpected EOF", "x_test.go:42: pq: syntax error at or near \"FROM\"",     # 测试自己报的,是真抓到了
