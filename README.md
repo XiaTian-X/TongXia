@@ -4,7 +4,7 @@
 
 # 同夏 TóngXià
 
-让一个 AI 会话写代码，再让另一个全新的会话把代码故意改坏，看测试抓不抓得到。
+让几方一起把一次代码改动做对：一个 AI 会话写，另一个全新的会话拆，工具自带的评审也来找错，最后由一条命令判断能不能合。
 
 [![tests](https://github.com/XiaTian-X/TongXia/actions/workflows/tests.yml/badge.svg)](https://github.com/XiaTian-X/TongXia/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-%E2%89%A5%203.9-3776AB?logo=python&logoColor=white)
@@ -20,6 +20,8 @@
 
 同夏把这件事交给一个没写过这段代码的会话。它照着需求和代码，列出最可能做错的地方，再由脚本把代码逐一改成那样。
 测试没有变红的，就是漏洞。
+
+工具自带的评审也接得上。它说的每一条，拆的会话都会实际跑一遍，真错就变成一条测试。
 
 它是一个 [Agent Skill](https://agentskills.io)，只有一页说明和一个脚本。没有配置文件，没有状态文件，也不往 `.git` 里写东西。
 能执行 shell 命令的 AI 编程工具都可以用，两个会话可以来自不同的工具。
@@ -64,7 +66,8 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 
 > 用 pair-protocol 技能（`.agents/skills/pair-protocol/SKILL.md`）拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
 
-拆的会话会列出改坏清单，跑一遍检查，补上漏掉的测试。你会看到这样的结果。
+拆的会话会列出改坏清单，再请工具自带的评审看一遍，然后跑检查，补上漏掉的测试。
+目前写明了怎么请的是 Claude Code 的 `code-review`。不想用，就在那句话后面说一声。你会看到这样的结果。
 
 ```text
 通过   现在的代码上,测试是绿的(2 秒)
@@ -101,7 +104,7 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 - **测试很慢时**：测试会跑「清单条数 + 3」遍。检查时只跑和改动有关的那几个，全套另外跑。
 - **不适合**：测试和实现写在同一个文件里（如 Rust 的内联测试），以及带子模块的改动。
 - **检查期间不要动这个目录**：脚本在工作区里原地换文件，跑完还原。中途被终止，它也会还原；万一来不及，下次会拒绝运行，并告诉你怎么恢复。
-- **和自带评审的分工**：找代码里的错，看不出它比 Claude Code 自带的评审更强；它多做的是查测试漏了什么。只在两份改动上各比过一次，见[踩过的坑](docs/lessons.md)。
+- **为什么还要自带评审**：它专门找代码里的错，同夏专门查测试漏了什么，各找到过对方漏掉的。只在两份改动上比过，见[踩过的坑](docs/lessons.md)。
 
 ## 从旧版换过来
 
