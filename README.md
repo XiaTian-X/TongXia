@@ -4,7 +4,7 @@
 
 # 同夏 TóngXià
 
-让几方一起把一次代码改动做对：一个 AI 会话写，另一个全新的会话拆，工具自带的评审也来找错，最后由一条命令判断能不能合。
+让几方一起把一次代码改动做对：一个 AI 会话写，另一个全新的会话把它故意改坏、看测试抓不抓得到，工具自带的评审也来找错，最后由一条命令判断能不能合。
 
 [![tests](https://github.com/XiaTian-X/TongXia/actions/workflows/tests.yml/badge.svg)](https://github.com/XiaTian-X/TongXia/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-%E2%89%A5%203.9-3776AB?logo=python&logoColor=white)
@@ -67,7 +67,9 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 > 用 pair-protocol 技能（`.agents/skills/pair-protocol/SKILL.md`）拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
 
 拆的会话会列出改坏清单，再请工具自带的评审看一遍，然后跑检查，补上漏掉的测试。
-目前写明了怎么请的是 Claude Code 的 `code-review`。不想用，就在那句话后面说一声。你会看到这样的结果。
+目前写明了怎么请的是 Claude Code 的 `code-review`。不想用，就在那句话后面说一声。
+
+检查跑完，你会看到这样的结果。
 
 ```text
 通过   现在的代码上,测试是绿的(2 秒)
