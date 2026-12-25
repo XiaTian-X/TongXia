@@ -77,8 +77,12 @@ class Repo(unittest.TestCase):
     def add_up(self, asserts="assert app.up(1) == 2\nassert app.up(-5) == 0\n"):
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.low(-1) == 0\n" + asserts})
 
+    clock = ""                                          # 要给检查命令换一个假钟时,写在这里
+
     def args(self, breaks, extra, test, base):
-        args = [PY, str(GATE), "--base", base, "--test", test] + list(extra)
+        fake = ["-c", "import os, runpy, sys, time\nreal = time.time\n%s\nsys.argv = sys.argv[1:]\n"
+                      "runpy.run_path(sys.argv[0], run_name='__main__')" % self.clock] if self.clock else []
+        args = [PY] + fake + [str(GATE), "--base", base, "--test", test] + list(extra)
         if breaks is not None:
             (self.out / "breaks.json").write_text(json.dumps(breaks), encoding="utf-8")
             args += ["--breaks", str(self.out / "breaks.json")]
@@ -171,6 +175,7 @@ class 查什么(Repo):
             self.assertEqual(code, 1, out)
             self.assertIn("改坏就红:弄坏老代码(app.py,这次没改过)", out)
             self.assertIn("红的都不在这次改过的文件里", out.splitlines()[-1])
+            self.assertIn(",1 处红,", out.splitlines()[-1])
         code, out = self.gate([WRONG_OLD, dict(missed, new="return 0")])
         self.assertEqual(code, 0, out)
         self.assertIn("改坏就红:弄坏新代码(new.py)    ←", out)
@@ -192,10 +197,12 @@ class 查什么(Repo):
 
     def test_卡死_算红_不会一直等(self):
         """修死循环的改动:新测试放到旧代码上跑不完,改坏了也跑不完。"""
-        loop = "import time\n\ndef down(n):\n    while n > 0:\n        time.sleep(0.01)\n        n -= %d\n    return n\n"
+        loop = ("import time\nend = time.time() + 20\n\ndef down(n):\n    while n > 0 and time.time() < end:\n"
+                "        time.sleep(0.01)\n        n -= %d\n    return n\n")
         self.commit({"app.py": loop % 0, "tests/t.py": HEAD})
         self.git("branch", "-f", "main")
-        self.commit({"app.py": loop % 1, "tests/t.py": HEAD + "assert app.down(2) == 0\n"})
+        self.commit({"app.py": loop % 1, "tests/t.py": HEAD + (
+            "import signal\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)     # 好好说停不下来的,也得停\nassert app.down(2) == 0\n")})
         start = time.time()
         code, out = self.gate([{"why": "不往前走", "file": "app.py", "old": "n -= 1", "new": "n -= 0"}], "--limit", "3")
         self.assertEqual(code, 0, out)
@@ -243,10 +250,15 @@ class 查什么(Repo):
         self.assertEqual(code, 0, out)
 
     def test_测试文件和实现放在一起_用通配认(self):
-        self.commit({"app.py": NEW, "pkg/app_test.py": HEAD + "assert app.up(1) == 2\n"})
+        self.commit({"app.py": NEW, "tests_util.py": "two = 2\n",
+                     "pkg/app_test.py": HEAD + "import tests_util\nassert app.up(1) == tests_util.two\n"})
         test = '"%s" pkg/app_test.py' % PY
-        code, out = self.gate([WRONG], "--tests", "*_test.py", "tests", test=test)
-        self.assertEqual(code, 0, out)
+        ours = {"why": "名字像测试的实现", "file": "tests_util.py", "old": "2", "new": "3"}
+        for tests in (("*_test.py", "tests"), ("pkg/*_test.py", "tests/")):
+            code, out = self.gate([WRONG, ours], "--tests", *tests, test=test)
+            self.assertEqual(code, 0, out)
+        out = self.gate([dict(WRONG, file="pkg/app_test.py", old="== tests", new="!= tests")], "--tests", "*_test.py", test=test)[1]
+        self.assertIn("pkg/app_test.py 是测试文件", out)
 
     def test_第一遍吃了缓存_改坏后要重新编译_慢不等于卡死(self):
         """go test、cargo 都这样:没变就秒回,变了要编译。慢却跑得完、又是绿的,就得说还绿。"""
@@ -257,6 +269,12 @@ class 查什么(Repo):
         code, out = self.gate([SAME_THING])
         self.assertIn("不通过 改坏还绿", out)
         self.assertEqual(code, 1)
+
+    def test_本来就慢的测试_时限跟着变长(self):
+        """检查命令的钟走快 40 倍:第一遍"20 秒",改坏后重新编译"80 秒"。不到 10 倍就不算卡死,得说还绿。"""
+        self.clock = "start = real()\ntime.time = time.monotonic = time.perf_counter = lambda: start + (real() - start) * 40"
+        self.add_up("app.up\ntime.sleep(0.5 if 'n + 1' in open('app.py').read() else 2)\nassert app.up(1) == 2\n")
+        self.assertIn("不通过 改坏还绿", self.gate([SAME_THING])[1])
 
     def test_旧代码留下的东西让后面全红_不算抓到(self):
         """旧代码那一遍留下了旧的数据库、旧的编译结果,之后每一遍都红,和改坏无关。"""
@@ -275,6 +293,7 @@ class 查什么(Repo):
 
     def test_旧测试只加不删_不列(self):
         self.add_up()
+        self.commit({"tests/新样本.bin": b"\0\1"})             # 二进制的,git 数不出删了几行
         self.assertNotIn("请人看", self.gate([WRONG])[1])
 
 
@@ -330,6 +349,12 @@ class 拒跑(Repo):
         self.assertEqual(code, 1)
         self.assertIn("git merge-base 失败", out)
         self.refused(out)
+        self.env["GIT_CEILING_DIRECTORIES"] = str(self.out)     # 不许往上找到同夏自己的仓库
+        (self.out / "别处").mkdir()
+        code, out = self.gate([WRONG], cwd="../别处")
+        self.assertEqual(code, 1)
+        self.assertIn("git rev-parse 失败", out)
+        self.assertNotIn("Traceback", out)
 
     def test_没有共同的祖先_说清楚(self):
         """CI 默认只拉一层历史,就会这样;git 自己一个字都不说。"""
@@ -354,12 +379,13 @@ class 拒跑(Repo):
         self.refused(out)
 
     def test_清单读不了_说一句话_不甩一屏堆栈(self):
-        self.write({"breaks.json": '[{"why": "多一个逗号",}]'})
-        for name in ("breaks.json", "没有这个文件.json"):
+        self.write({"breaks.json": '[{"why": "多一个逗号",}]', "数字.json": "5"})
+        for name in ("breaks.json", "没有这个文件.json", "数字.json"):
             code, out = self.gate(None, "--breaks", name)
             self.assertEqual(code, 1)
             self.refused(out)
             self.assertNotIn("Traceback", out)
+            self.assertIn("清单读不了", out)
 
 
 class 不留痕迹(Repo):
@@ -367,7 +393,7 @@ class 不留痕迹(Repo):
         """各种花样的改动:换行符、权限、软链接、新增、删除、文件和目录互换。"""
         self.git("checkout", "-q", "main")
         self.commit({"中 文.txt": b"a\r\nb\r\n\0\xff", "run.sh": "old\n", "plain.sh": "same\n", "gone/deep/x.txt": "删掉\n",
-                     "thing": "本来是文件\n", "folder/x.txt": "本来是目录\n", "to_link": "本来是文件\n"})
+                     "thing": "本来是文件\n", "folder/x.txt": "本来是目录\n", "to_link": "本来是文件\n", "要能执行.sh": "same\n"})
         os.chmod(str(self.root / "run.sh"), 0o755)
         for name, to in (("old_link", "run.sh"), ("dir_link", "tests"), ("moved_link", "run.sh")):
             os.symlink(to, str(self.root / name))
@@ -379,6 +405,7 @@ class 不留痕迹(Repo):
                     "run.sh": "new\n", "thing/y.txt": "变成目录\n", "folder": "变成文件\n", "added/deep/z.txt": "新增\n"})
         for name, to in (("to_link", "run.sh"), ("moved_link", "app.py"), ("new_link", "tests")):
             os.symlink(to, str(self.root / name))
+        os.chmod(str(self.root / "要能执行.sh"), 0o755)          # 内容没变,这次只加了可执行位
         self.commit()
         os.chmod(str(self.root / "run.sh"), 0o744)
         os.chmod(str(self.root / "plain.sh"), 0o600)
@@ -387,7 +414,7 @@ class 不留痕迹(Repo):
     def test_逐字节还原_花样再多也一样(self):
         self.messy()
         before = self.tree()
-        code, out = self.gate([WRONG])
+        code, out = self.gate([WRONG, {"why": "不是 UTF-8 的文件", "file": "中 文.txt", "old": "c", "new": "d", "accept": "没有测试管它"}])
         self.assertEqual(code, 0, out)
         self.assertEqual(self.tree(), before)
         self.assertEqual(self.git("status", "--porcelain"), b"")
@@ -553,7 +580,21 @@ class 不留痕迹(Repo):
         wait(lambda: not alive(test_pid))
 
     def test_按名字停止(self):
-        self.killed(lambda pid: subprocess.run(["pkill", "-TERM", "-f", "gate.py.*%s" % self.out.name], check=True))
+        """信号直接发到守着还原的那个进程上。"""
+        for s in ("-TERM", "-HUP", "-INT"):
+            with self.subTest(s):
+                self.doCleanups()
+                self.setUp()
+                self.killed(lambda pid: subprocess.run(["pkill", s, "-f", "gate.py.*%s" % self.out.name], check=True))
+
+    def test_测试进程里_标准输入是空的_停止信号照常_打印什么编码都行(self):
+        self.add_up("import select, signal\nsys.stdout.buffer.write(b'\\xff\\xfe\\n')\n"
+                    "assert select.select([0], [], [], 5)[0] and not sys.stdin.read(), '标准输入没关上,读它的测试会一直等'\n"
+                    "assert signal.getsignal(signal.SIGINT) == signal.default_int_handler, '中断被忽略了'\n"
+                    "assert signal.getsignal(signal.SIGTERM) == signal.getsignal(signal.SIGHUP) == signal.SIG_DFL, '停止信号被忽略了'\n"
+                    "assert app.up(1) == 2\nassert app.up(-5) == 0\n")
+        code, out = self.gate([WRONG])
+        self.assertEqual(code, 0, out)
 
     def test_依赖在被忽略的目录里(self):
         self.commit({".gitignore": "装的/\n", "app.py": NEW, "tests/t.py": HEAD.replace("'.'", "'.', '装的'") + "import dep\nassert app.up(1) == dep.two\n"})
@@ -693,6 +734,7 @@ class 看得懂(Repo):
         code, out = self.gate([WRONG])
         self.assertEqual(code, 1, out)
         self.assertIn("检查没跑完。再跑一遍", out)
+        self.assertIn("'thing'", out)                       # 说得出是哪个文件换不上去
         self.assertEqual(self.tree(), before)
 
     def test_前一次的内容不会混进后一次(self):
