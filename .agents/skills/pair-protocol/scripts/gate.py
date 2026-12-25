@@ -147,9 +147,9 @@ def check(a, base, changed, breaks):
         red, _, text = trial(a.test, files, limit)
         return red, reason(text, usual) if red else ""
 
-    red, took, usual = trial(a.test, {})
-    say(BAD if red else OK, "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if red else "绿", took), why=red and reason(usual))
-    if not red:
+    stop, took, usual = trial(a.test, {})
+    say(BAD if stop else OK, "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if stop else "绿", took), why=stop and reason(usual))
+    if not stop:
         limit = a.limit or max(60, took * 10)
         red, why = run({Path(f): before(f) for f in mine})
         told = "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿")
@@ -178,7 +178,7 @@ def check(a, base, changed, breaks):
     for f in dirty("no"):
         say(BAD, "跑完后这个文件变了,多半是测试改的", f)
     bad, red, ours = tally[BAD], tally["改坏就红"], tally["算数的红"]
-    end = ("先别合:%d 条不通过" % bad if bad else "可以合" if ours else
+    end = ("先别合:%d 条不通过%s" % (bad, ",清单还没跑" if stop and breaks else "") if bad else "可以合" if ours else
            "红绿没问题,但红的都不在这次改过的文件里:新写的代码还没人拆过" if red else
            "红绿没问题,但还没人拆过:换一个没写过它的会话,列出 breaks.json 再跑")
     print("\n%s。%d 处改坏,%d 处红,%d 处决定不补" % (end, len(breaks), red, tally["改坏还绿,决定不补"]), flush=True)

@@ -112,7 +112,7 @@ class 查什么(Repo):
         code, out = self.gate([WRONG])
         self.assertEqual(code, 1)
         self.assertRegex(out, r"现在的代码上,测试是红的.*    ← AssertionError")
-        self.assertIn("先别合", out.splitlines()[-1])
+        self.assertIn("先别合:1 条不通过,清单还没跑", out.splitlines()[-1])
         self.assertEqual((self.out / "记号").read_text(), "跑", "红了还往下跑")
 
     def test_新测试在旧代码上也绿_不通过(self):
