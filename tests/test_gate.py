@@ -11,7 +11,7 @@ from pathlib import Path
 signal.signal(signal.SIGINT, signal.default_int_handler)    # 用 & 放后台跑时它是被忽略的,还会传给检查命令,就测不了中断
 
 HERE = Path(__file__).resolve().parent
-GATE = HERE.parent / ".agents/skills/pair-protocol/scripts/gate.py"
+GATE = HERE.parent / ".agents/skills/tongxia/scripts/gate.py"
 PY = sys.executable
 RUN = '"%s" tests/t.py' % PY
 HEAD = "import os, sys, time\nsys.path[:0] = ['.']\nimport app\n"
@@ -663,12 +663,14 @@ class 看得懂(Repo):
             subprocess.run(["sh", "-ec", "\n".join(steps)], cwd=str(self.root), env=self.env, check=True)
             seen.append(self.tree(skip=(".git", ".tongxia-tmp")))
         self.assertEqual(seen[1], seen[0])
-        self.assertTrue((self.root / ".claude/skills/pair-protocol/scripts/gate.py").is_file())
+        self.assertTrue((self.root / ".claude/skills/tongxia/scripts/gate.py").is_file())
 
     def test_说明里的路径都在_查找旧版入口文件的命令找得到(self):
-        readme, skill = ((HERE.parent / x).read_text(encoding="utf-8") for x in ("README.md", ".agents/skills/pair-protocol/SKILL.md"))
+        readme, skill = ((HERE.parent / x).read_text(encoding="utf-8") for x in ("README.md", ".agents/skills/tongxia/SKILL.md"))
+        self.assertIn("\nname: %s\n" % GATE.parents[1].name, skill)              # 技能名要和目录名一样,工具才认
         for path in re.findall(r"\.agents/[\w./-]+", readme + skill):
-            self.assertTrue((HERE.parent / path).exists(), path)
+            if path != ".agents/skills/pair-protocol/":                          # 旧版的目录,写着是教人删的
+                self.assertTrue((HERE.parent / path).exists(), path)
         self.commit({"GEMINI.md": "<!-- pair-protocol:begin -->\n旧版写的\n<!-- pair-protocol:end -->\n"})
         find = re.search(r"git grep .*", readme).group()
         self.assertEqual(subprocess.run(find, shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout, b"GEMINI.md\n")

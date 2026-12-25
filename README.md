@@ -32,13 +32,13 @@
 
 需要 Git 和 Python 3.9 或更高版本（命令为 `python3`），系统为 macOS 或 Linux。Windows 请用 WSL。
 
-在项目根目录执行下面的命令。项目里已有 `.agents/skills/pair-protocol/` 时，同名文件会被覆盖。
+在项目根目录执行下面的命令。项目里已有 `.agents/skills/tongxia/` 时，同名文件会被覆盖。
 用过旧版的项目，先看[从旧版换过来](#从旧版换过来)。
 
 ```bash
 git clone --depth 1 https://github.com/XiaTian-X/TongXia.git .tongxia-tmp
 mkdir -p .agents/skills
-cp -R .tongxia-tmp/.agents/skills/pair-protocol .agents/skills/
+cp -R .tongxia-tmp/.agents/skills/tongxia .agents/skills/
 rm -rf .tongxia-tmp
 ```
 
@@ -46,16 +46,16 @@ rm -rf .tongxia-tmp
 
 ```bash
 mkdir -p .claude/skills
-ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
+ln -sfn ../../.agents/skills/tongxia .claude/skills/tongxia
 ```
 
 最后把这些新文件提交一次。检查只在没有未提交的改动时才跑。
 
 ### 2. 让一个会话做
 
-> 用 pair-protocol 技能做这个需求：（写下你的需求）。做完派一个全新的子任务去拆。
+> 用 tongxia 技能做这个需求：（写下你的需求）。做完派一个全新的子任务去拆。
 
-工具不认得这个技能时，把开头换成「照 `.agents/skills/pair-protocol/SKILL.md` 做这个需求」。
+工具不认得这个技能时，把开头换成「照 `.agents/skills/tongxia/SKILL.md` 做这个需求」。
 
 它写好测试和实现，提交到一个分支上。没写明的地方它多半自己定，写在提交说明里，**合并前请看一眼那几条**。
 
@@ -64,7 +64,7 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 能派子任务的工具，会照上面那句话派一个没看过这段代码的去拆，你不用传话。
 不能派，或者你想换一家的工具来拆（先跟它说一声），就在同一个目录里新开一个会话，把它填好的这句话贴过去。
 
-> 用 pair-protocol 技能（`.agents/skills/pair-protocol/SKILL.md`）拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
+> 用 tongxia 技能（`.agents/skills/tongxia/SKILL.md`）拆这次改动。需求在：（位置）。从 main 分出来的。测试命令：（命令）。
 
 拆的会话会列出改坏清单，再请工具自带的评审看一遍，然后跑检查，补上漏掉的测试。
 说明里目前只写了怎么请 Claude Code 的 `code-review`，别的工具会跳过这一步。不想用它，就在那句话后面说一声。
@@ -97,7 +97,7 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 旧测试被删改了几行、哪些漏洞决定不补、哪一处像是清单自己写坏了，也会列出来给人看。
 
 脚本只核对，不会自己发现问题。**清单想得多周全，结果就多可信。**
-完整的做法和命令见 [SKILL.md](.agents/skills/pair-protocol/SKILL.md)。
+完整的做法和命令见 [SKILL.md](.agents/skills/tongxia/SKILL.md)。
 
 ## 适用范围
 
@@ -111,11 +111,12 @@ ln -sfn ../../.agents/skills/pair-protocol .claude/skills/pair-protocol
 ## 从旧版换过来
 
 旧版让两个角色轮流写测试和实现，由 `pair.py` 管理回合，已经停止开发。[为什么换掉它](docs/lessons.md)
+旧版的技能叫 `pair-protocol`，新版改叫 `tongxia`。旧的不删，两个技能会同时在。
 
 换用新版前，在你的项目里删掉三样东西，再按[快速开始](#快速开始)安装。
 
 1. `.pair/` 目录。
-2. `.agents/skills/pair-protocol/` 目录。
+2. `.agents/skills/pair-protocol/` 目录，和指向它的 `.claude/skills/pair-protocol` 链接。
 3. 各家工具的入口文件里，从 `<!-- pair-protocol:begin -->` 到 `<!-- pair-protocol:end -->` 的内容。
    旧版最多写了 8 个这样的文件，先删完前两样，再用下面的命令找出来。
 

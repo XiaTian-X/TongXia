@@ -1,6 +1,6 @@
 # 同夏仓库怎么开发
 
-产物只有两样,都在 `.agents/skills/pair-protocol/`:一页说明 `SKILL.md`,一条命令 `scripts/gate.py`。
+产物只有两样,都在 `.agents/skills/tongxia/`:一页说明 `SKILL.md`,一条命令 `scripts/gate.py`。
 
 **方向是协同,不只是结对编程**(人类 2026-12-25 定)。几方都可以找毛病:拆的会话、工具自带的评审、别家的工具、人。拆的核实,做的改,一条命令判,剩下的人定。
 每个发现都落到三处之一:一条测试、一处改坏、列给人看。加帮手不加机制,派活和看进度交给各家工具,上限不变。
@@ -9,7 +9,7 @@
 
 ```bash
 python3 tests/test_gate.py     # 全套测试,只用标准库,约十秒
-python3 .agents/skills/pair-protocol/scripts/gate.py --base main --test "python3 tests/test_gate.py" --breaks breaks.json
+python3 .agents/skills/tongxia/scripts/gate.py --base main --test "python3 tests/test_gate.py" --breaks breaks.json
 ```
 
 **上限,超了先删再加:** 一个命令;脚本 230 行;说明一页 6 KB;测试 60 条、一分钟;状态文件和配置文件 0 个。

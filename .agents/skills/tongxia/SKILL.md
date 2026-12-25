@@ -1,6 +1,6 @@
 ---
-name: pair-protocol
-description: 一个会话做,另一个全新的会话拆:把实现故意改坏,看测试抓不抓得到。写功能、修 bug、重构、补测试,准备合并之前用,改一两行的小事不用;被要求"拆一下""验收这次改动""看看测试够不够"时也用。
+name: tongxia
+description: 同夏 TóngXià:一个会话做,另一个全新的会话拆:把实现故意改坏,看测试抓不抓得到。写功能、修 bug、重构、补测试,准备合并之前用,改一两行的小事不用;被要求"拆一下""验收这次改动""看看测试够不够"时也用。
 compatibility: 需要 git 和 python3(3.9 起,只用标准库)。macOS、Linux;Windows 用 WSL。
 metadata:
   version: "4.0"
@@ -22,7 +22,7 @@ metadata:
 3. 跑一遍检查命令(先不带 `--breaks`),前两条要通过。
 4. 把下面这句话填好,交给一个全新的会话。能派不带上下文的子任务就自己派;不能派,或者人想换一家模型来拆,才请人去开。
 
-> 用 pair-protocol 技能(`.agents/skills/pair-protocol/SKILL.md`)拆这次改动。需求在:___。从 ___ 分出来的。测试命令:___。
+> 用 tongxia 技能(`.agents/skills/tongxia/SKILL.md`)拆这次改动。需求在:___。从 ___ 分出来的。测试命令:___。
 
 ## 拆
 
@@ -50,7 +50,7 @@ metadata:
 `gate.py` 在这份说明旁边的 `scripts/` 里。先提交,再跑:
 
 ```bash
-python3 .agents/skills/pair-protocol/scripts/gate.py --base main --test "python3 -m pytest -q -x" --breaks breaks.json
+python3 .agents/skills/tongxia/scripts/gate.py --base main --test "python3 -m pytest -q -x" --breaks breaks.json
 ```
 
 - `--base`:从哪里分出来的。直接在主分支上干活,就写动手之前的那次提交。
