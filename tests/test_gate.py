@@ -665,12 +665,18 @@ class 看得懂(Repo):
         self.assertEqual(seen[1], seen[0])
         self.assertTrue((self.root / ".claude/skills/tongxia/scripts/gate.py").is_file())
 
-    def test_说明里的路径都在_查找旧版入口文件的命令找得到(self):
-        readme, skill = ((HERE.parent / x).read_text(encoding="utf-8") for x in ("README.md", ".agents/skills/tongxia/SKILL.md"))
-        self.assertIn("\nname: %s\n" % GATE.parents[1].name, skill)              # 技能名要和目录名一样,工具才认
-        for path in re.findall(r"\.agents/[\w./-]+", readme + skill):
-            if path != ".agents/skills/pair-protocol/":                          # 旧版的目录,写着是教人删的
-                self.assertTrue((HERE.parent / path).exists(), path)
+    def test_旧名只留在该留的地方_说明里的路径都在_查找旧版入口文件的命令找得到(self):
+        top, name = HERE.parent, GATE.parents[1].name
+        readme, agents, skill = ((top / x).read_text(encoding="utf-8") for x in ("README.md", "AGENTS.md", ".agents/skills/%s/SKILL.md" % name))
+        self.assertIn("\nname: %s\n" % name, skill)                              # 技能名要和目录名一样,工具才认
+        self.assertTrue((top / ".claude/skills" / name / "SKILL.md").is_file())  # 仓库自己的链接
+        moving = re.search(r"(?s)\n## 从旧版换过来\n.*?(?=\n## )", readme).group()
+        for old in (".pair/", ".agents/skills/pair-protocol/", ".claude/skills/pair-protocol"):
+            self.assertIn("`%s`" % old, moving)                                  # 教人删的得是旧的,写成新名就删错了
+        live = readme.replace(moving, "").split("\n## 许可与署名\n")[0] + agents + skill
+        self.assertEqual([x for x in live.splitlines() if "pair-protocol" in x], [])     # 别处不该再有旧名;许可那一节归人类
+        for path in re.findall(r"\.agents/[\w./-]+", live):
+            self.assertTrue((top / path).exists(), path)
         self.commit({"GEMINI.md": "<!-- pair-protocol:begin -->\n旧版写的\n<!-- pair-protocol:end -->\n"})
         find = re.search(r"git grep .*", readme).group()
         self.assertEqual(subprocess.run(find, shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout, b"GEMINI.md\n")
