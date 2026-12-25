@@ -114,6 +114,8 @@ class 查什么(Repo):
         self.assertRegex(out, r"现在的代码上,测试是红的.*    ← AssertionError")
         self.assertIn("先别合:1 条不通过,清单还没跑", out.splitlines()[-1])
         self.assertEqual((self.out / "记号").read_text(), "跑", "红了还往下跑")
+        self.assertIn("清单还没跑", self.gate([WRONG], "--same")[1])
+        self.assertNotIn("清单还没跑", self.gate()[1])                  # 没给清单,就没有没跑的
 
     def test_新测试在旧代码上也绿_不通过(self):
         self.add_up("assert app.low(3) == 3\n")
@@ -121,6 +123,7 @@ class 查什么(Repo):
         self.assertEqual(code, 1)
         self.assertIn("不通过 新测试放到旧代码上,是绿的", out)
         self.assertIn("--same", out)
+        self.assertNotIn("清单还没跑", out)
 
     def test_没有新测试_不跑(self):
         self.commit({"app.py": NEW})
@@ -156,6 +159,7 @@ class 查什么(Repo):
             code, out = self.gate(breaks)
             self.assertEqual(code, 1, out)
             self.assertIn("还没人拆过", out.splitlines()[-1])
+            self.assertNotIn("清单还没跑", out)
 
     def test_红的都不在这次改过的文件里_还没人拆过(self):
         self.write({"new.py": "def two():\n    return 2\n"})
@@ -261,6 +265,7 @@ class 查什么(Repo):
             "assert not os.path.exists('数据/旧版')\nassert app.up(1) == 2\n")})
         code, out = self.gate([SAME_THING])
         self.assertEqual(code, 1, out)
+        self.assertNotIn("清单还没跑", out)
 
     def test_写了理由却红了_按红算(self):
         self.add_up()
@@ -581,6 +586,8 @@ class 不留痕迹(Repo):
         self.assertIn("跑完后这个文件变了", out)
         self.assertNotIn("git checkout", out)
         self.assertIn("记录.txt", out)
+        self.commit()
+        self.assertIn("先别合:2 条不通过,清单还没跑", self.gate([WRONG], test="echo x >> 记录.txt; false")[1])
 
 
 class 看得懂(Repo):
