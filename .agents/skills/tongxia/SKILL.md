@@ -54,9 +54,9 @@ python3 .agents/skills/tongxia/scripts/gate.py --base main --test "python3 -m py
 ```
 
 - `--base`:从哪里分出来的。直接在主分支上干活,就写动手之前的那次提交。
-- `--tests`:测试不在根目录的 `tests/` 里时要写,比如 `--tests '*.test.ts'`、`'*_test.go'`。
+- `--tests`:测试不全在根目录的 `tests/` 里时要写,有几处写几处,比如 `--tests tests/ '*.test.ts'`。
 - `--same`:这次不改行为(只重构、只补测试、删没人用的代码)。
-- `--limit`:一遍最多跑几秒,超过就算卡住、算红。默认第一遍的 10 倍,至少 60 秒。
+- `--limit`:一遍最多跑几秒,超过就算红。默认第一遍的 10 倍,至少 60 秒。
 
 `breaks.json` 放在仓库根目录,不用提交:
 
