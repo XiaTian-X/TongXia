@@ -791,21 +791,21 @@ class 不留痕迹(Repo):
         other = self.root.with_name("另一个")                # 开在另一个 worktree 里:它的锁不在 .git/ 下面
         self.git("worktree", "add", "-q", "-b", "也在", str(other))
         (self.out / "放后台.py").write_text(                  # 等它占上锁再往下走
-            "import os, subprocess, sys, time\nsubprocess.Popen(sys.argv[1], shell=True, start_new_session=True)\n"
-            "lock = subprocess.check_output(['git', 'rev-parse', '--git-path', 'index.lock']).decode().rstrip('\\n')\n"
-            "while not os.path.exists(lock):\n    time.sleep(0.01)\n", encoding="utf-8")
+            "import os, subprocess, sys, time\nlock = subprocess.check_output(['git', 'rev-parse', '--git-path', 'index.lock']).decode().rstrip('\\n')\n"
+            "p = subprocess.Popen(sys.argv[1], shell=True, start_new_session=True)\n"
+            "while p.poll() is None and not os.path.exists(lock):\n    time.sleep(0.01)\n", encoding="utf-8")
         aside = lambda cmd: '"%s" "%s" \'%s\'' % (PY, self.out / "放后台.py", cmd)      # 不跟着测试一起被停掉
         hook = self.root / ".git/hooks/pre-commit"
         hook.parent.mkdir(exist_ok=True)
-        hook.write_text('#!/bin/sh\nwhile [ $(wc -l < "$MARK") -lt 4 ]; do sleep 0.02; done; sleep 0.5\n')     # 最后一遍都开跑了,它还没完
+        hook.write_text('#!/bin/sh\nwhile [ $(wc -l < "$MARK") -lt 4 ] || kill -0 $(tail -n 1 "$MARK") 2> /dev/null; do sleep 0.02; done; sleep 0.5\n')      # 等最后一遍跑完,再拖半秒:机器再忙也准
         os.chmod(str(hook), 0o755)
         locked = ': > .git/index.lock; '
         for how, turn, cmd, root in (("提交前的钩子比检查还慢", 3, "git commit -qam 顺手", other), ("锁一直占着", 3, locked, self.root),
-                                     ("别人看了一眼状态,锁只占一下", 4, locked + "sleep 0.5; rm .git/index.lock", self.root)):
+                                     ("别人看了一眼状态,锁只占一下", 4, locked + ".git/hooks/pre-commit; rm .git/index.lock", self.root)):
             with self.subTest(how):
                 (self.out / "记号").write_text("")
-                self.clock = "time.sleep = lambda _: None" if "一直" in how else ""       # 不真等
-                code, out = self.gate([WRONG], cwd=root, test='echo >> "$MARK"; [ $(wc -l < "$MARK") != %d ] || %s; %s' % (turn, aside(cmd), RUN))
+                self.clock = "real = time.sleep\ntime.sleep = lambda s: real(s / 100)" if "一直" in how else ""       # 不真等
+                code, out = self.gate([WRONG], cwd=root, test='echo $$ >> "$MARK"; [ $(wc -l < "$MARK") != %d ] || %s; %s' % (turn, aside(cmd), RUN))
                 self.assertEqual("可以合" in out, "一下" in how, out)
                 self.assertEqual(code, "一下" not in how)
                 if turn == 3:
