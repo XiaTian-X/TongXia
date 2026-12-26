@@ -72,7 +72,8 @@ class Repo(unittest.TestCase):
     def commit(self, files=None):
         self.write(files or {})
         self.git("add", "-A")
-        self.git("commit", "-q", "-m", "x")
+        # 提交触发的后台维护可能在检查期间才删掉 .git/objects/maintenance.lock。
+        self.git("-c", "maintenance.auto=false", "commit", "-q", "-m", "x")
 
     def add_up(self, asserts="assert app.up(1) == 2\nassert app.up(-5) == 0\n"):
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.low(-1) == 0\n" + asserts})
@@ -720,7 +721,8 @@ class 看得懂(Repo):
                 "sqlite3.OperationalError: near \"x\": syntax error", "jinja2.exceptions.TemplateSyntaxError: unexpected '}'",
                 "x_test.go:42: parse error: unexpected EOF", "x_test.go:42: pq: syntax error at or near \"FROM\"",     # 测试自己报的,是真抓到了
                 "a.c:3:14: error: expected ';' after return", "崩了", " "]     # 最后一种:只有退出码变了,打印的和绿的时候一样
-        self.commit({"app.py": "kind = 0\n", "tests/t.py": HEAD + (
+        # macOS 上部分 Python 3.9 直接运行含长中文行的脚本时会误报编码错误。
+        self.commit({"app.py": "kind = 0\n", "tests/t.py": "# coding: utf-8\n" + HEAD + (
             "print('  SyntaxError: Unexpected token o in JSON')\ntext = %r[app.kind]\nprint(text)\n"
             "if text == '崩了':\n    os.kill(os.getpid(), 9)\nsys.exit(bool(text))\n" % ([""] + slips + real))})
         code, out = self.gate([{"why": "第 %d 种" % i, "file": "app.py", "old": "kind = 0", "new": "kind = %d" % i}
