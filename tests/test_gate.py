@@ -261,13 +261,14 @@ class 查什么(Repo):
         self.assertEqual(code, 0, out)
 
     def test_测试文件和实现放在一起_用通配认(self):
+        self.git("rm", "-q", "tests/t.py")                  # 搬走了的旧测试,写在 --tests 里也算对得上
         self.commit({"app.py": NEW, "tests_util.py": "two = 2\n",
                      "src/pkg/app_test.py": HEAD + "import tests_util\nassert app.up(1) == tests_util.two\n"})
         test = '"%s" src/pkg/app_test.py' % PY
         ours = {"why": "名字像测试的实现", "file": "tests_util.py", "old": "2", "new": "3"}
         for tests in (("*_test.py", "--tests", "tests"),              # 写两次 --tests 是两样都要
                       ("src/*/", "tests/"),                         # 目录也能带通配,像 packages/*/tests/
-                      ("**/pkg/**/*_test.py",)):                    # ** 可以是零层,有两个时各算各的
+                      ("**/pkg/**/*_test.py",), ("**/src/**/app_test.py",)):    # ** 可以是零层,有两个时各算各的
             code, out = self.gate([WRONG, ours], "--tests", *tests, test=test)
             self.assertEqual(code, 0, "%s\n%s" % (tests, out))
         for tests in ("./src/pkg/", "src/{pkg,web}/", "scr/pkg/"):     # 一个文件都对不上,多半是写错了:不说的话,那里的测试会被当成实现
@@ -463,16 +464,16 @@ class 不留痕迹(Repo):
 
     def test_新增的文件_权限也还原(self):
         self.git("checkout", "-q", "main")
-        self.commit({"数据/.gitkeep": ""})
+        self.commit({"数据/深/.gitkeep": ""})
         self.git("checkout", "-q", "-B", "work")
-        self.git("rm", "-q", "数据/.gitkeep")
+        self.git("rm", "-q", "数据/深/.gitkeep")
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.up(1) == 2\n", "added.txt": "新增\n", "私人/k.txt": "新增\n"})
         os.chmod(str(self.root / "added.txt"), 0o600)
         before = self.tree()
         self.assertEqual(self.gate([WRONG])[0], 0)
         self.assertEqual(self.tree(), before)
         os.chmod(str(self.root / "私人"), 0o700)              # 目录也一样:只给自己看的还是只给自己看
-        (self.root / "数据").mkdir()                          # 本来就在的空目录还在
+        (self.root / "数据/深").mkdir(parents=True)           # 本来就在的空目录还在,有几层就还有几层
         before = self.tree()
         self.assertEqual(self.gate([WRONG])[0], 0)
         self.assertEqual(self.tree(), before)
