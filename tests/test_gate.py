@@ -718,7 +718,14 @@ class 不留痕迹(Repo):
         self.assertEqual(sorted(x for x, why in told if "写的那份在这里" not in why), sorted(["换回原样.txt", "删掉.txt", "锁/不让写.txt", long]))
         self.assertTrue(all(re.search("测试自己动的.*--tests", why) for _, why in told), out)
         self.assertIn("先别合:8 条不通过", out)           # 只动权限、只动时间的不算
-        self.assertRegex(self.gate([WRONG])[1], r"app\.py%s2    ← .*挑回新写的.*再删掉" % re.escape(self.LATE))      # 下一次拒跑,也要说得出这是什么
+        late = set(self.tree()) - set(before)
+        self.write({"app.py": OLD})                       # 当作后来又全被强杀了一次,旧代码也留在原地
+        out = self.gate([WRONG])[1]
+        self.assertRegex(out, r"app\.py%s2    ← .*挑回新写的.*再删掉" % re.escape(self.LATE))      # 下一次拒跑,也要说得出这是什么
+        told = re.search("git stash -.*", out)
+        if told:
+            subprocess.run(told.group(), shell=True, cwd=str(self.root), env=self.env, check=True, stdout=subprocess.DEVNULL)
+        self.assertEqual(late - set(self.tree()), set(), "照它说的还原,把别人写的那几份也收走了")
 
     def test_跑的时候有人提交_换分支_说出来(self):
         self.git("checkout", "-q", "main")
@@ -739,6 +746,24 @@ class 不留痕迹(Repo):
         self.assertIn("有人提交过", out)
         code, out = self.gate([WRONG], test="git checkout -q main; false")
         self.assertRegex(out, "测试是红的(.|\n)*换过分支")     # 换回了旧的提交,第一遍就红:得让人知道为什么
+        self.git("checkout", "-q", "work")
+        self.commit({"新的.py": "two = 2\n"})
+        with self.subTest("第一遍里换了分支,那边没有后面要改坏的文件"):
+            out = self.gate([dict(WRONG, file="新的.py", old="two", new="three")], test=RUN + " && git checkout -q main")[1]
+            self.assertIn("换过分支", out)
+            self.assertNotIn("Traceback", out)
+        self.git("checkout", "-q", "work")
+        with self.subTest("开了别的分支,提交了改坏的代码,又换回来"):
+            out = self.gate([WRONG], test="grep -q 'n + 2' app.py && git checkout -q -b 别处 && " + commit + "git checkout -q work; " + RUN)[1]
+            told = re.search("有人提交过.*?(git .*)", out)
+            self.assertTrue(told, "提交里有改坏的代码,一个字没提:\n" + out)
+            self.assertIn(b"+    return n + 2", subprocess.run(told.group(1), shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout)
+        with self.subTest("提交了改坏的代码,接着检查被叫停"):       # 不说的话,照下次拒跑时教的 git stash -u 做,留下的正是改坏的那份
+            test = "if grep -q 'n + 2' app.py; then " + commit + 'touch "$MARK"停; sleep 600; fi; ' + RUN
+            p = subprocess.Popen(self.args([WRONG], (), test, "main"), cwd=str(self.root), env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            wait((self.out / "记号停").exists)
+            p.terminate()
+            self.assertIn("有人提交过", p.communicate(timeout=30)[0].decode())
 
     def test_测试自己改了仓库里的文件_说出来(self):
         self.add_up()
@@ -864,6 +889,23 @@ class 看得懂(Repo):
         self.assertIn("检查没跑完。再跑一遍", out)
         self.assertIn("'thing'", out)                       # 说得出是哪个文件换不上去
         self.assertEqual(self.tree(), before)
+        for how in ("echo 别人写的 >> folder/x.txt", "chmod 000 app.py"):     # 还原的时候有一个文件不顺:别的照样还原
+            with self.subTest(how):
+                self.doCleanups()
+                self.setUp()
+                self.git("checkout", "-q", "main")
+                self.commit({"folder/x.txt": "本来是目录\n", "甲.txt": "旧\n"})
+                self.git("checkout", "-q", "-B", "work")
+                self.git("rm", "-rq", "folder")
+                self.commit({"app.py": NEW, "folder": "变成文件\n", "甲.txt": "新\n", "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+                before = self.tree()
+                code, out = self.gate([WRONG], test="[ -d folder ] && %s; %s" % (how, RUN))
+                self.assertTrue(os.access(str(self.root / "app.py"), os.R_OK), "权限没还原\n" + out)
+                self.assertEqual({k: v for k, v in self.tree().items() if "edited-during-check" not in k}, before, out)
+                if how.startswith("echo"):
+                    self.assertEqual(code, 1)
+                    self.assertIn("有人动过", out)
+                    subprocess.run(["grep", "-rq", "别人写的", "."], cwd=str(self.root), check=True)     # 新写的还找得到
 
     def test_前一次的内容不会混进后一次(self):
         """两处改坏一样长、在同一秒里换上。.pyc 只认"整秒的时间 + 长度",-E 让 PYTHONDONTWRITEBYTECODE 不起作用。"""
