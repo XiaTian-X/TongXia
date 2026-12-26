@@ -204,15 +204,15 @@ class 查什么(Repo):
         """修死循环的改动:新测试放到旧代码上跑不完,改坏了也跑不完。转一圈当过了一秒。"""
         self.clock = self.SKIP
         loop = ("import os, time\nend = time.time() + 10\n\ndef down(n):\n    while n > 0 and time.time() < end:\n        time.sleep(0.01)\n"
-                "        with open(os.environ['MARK'], 'a') as f:\n            f.write('.')\n        n -= %d\n    return n\n")
+                "        with open(os.environ['MARK'], 'a') as f:\n            f.write('.')\n        n -= %d\n"
+                "    if n > 0:\n        open(os.environ['MARK'] + '没停掉', 'w').close()\n    return n\n")
         self.commit({"app.py": loop % 0, "tests/t.py": HEAD})
         self.git("branch", "-f", "main")
         self.commit({"app.py": loop % 1, "tests/t.py": HEAD + (
             "import signal\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)     # 好好说停不下来的,也得停\nassert app.down(2) == 0\n")})
-        start = time.time()
         code, out = self.gate([{"why": "不往前走", "file": "app.py", "old": "n -= 1", "new": "n -= 0"}], "--limit", "15")
         self.assertEqual(code, 0, out)
-        self.assertLess(time.time() - start, 18, "没停掉,一直等到它自己跑完(两遍各 10 秒)")
+        self.assertFalse((self.out / "记号没停掉").exists(), "说是停掉了,其实一直等到它自己跑完")
         self.assertIn("新测试放到旧代码上,是红的    ← 卡住了", out)
         self.assertIn("改坏就红:不往前走(app.py)    ← 卡住了:超过 15 秒没跑完", out)
         code, out = self.gate([], "--limit", "15", test='printf %020d 0 >> "$MARK"; sleep 5')
@@ -262,12 +262,15 @@ class 查什么(Repo):
                      "src/pkg/app_test.py": HEAD + "import tests_util\nassert app.up(1) == tests_util.two\n"})
         test = '"%s" src/pkg/app_test.py' % PY
         ours = {"why": "名字像测试的实现", "file": "tests_util.py", "old": "2", "new": "3"}
-        for tests in (("src/pkg/*_test.py", "tests/"), ("*_test.py", "--tests", "tests"),   # 写两次 --tests 是两样都要
-                      ("**/pkg/**/*_test.py",)):                                        # ** 可以是零层,有两个时各算各的
+        for tests in (("*_test.py", "--tests", "tests"),              # 写两次 --tests 是两样都要
+                      ("src/*/", "tests/"),                         # 目录也能带通配,像 packages/*/tests/
+                      ("**/pkg/**/*_test.py",)):                    # ** 可以是零层,有两个时各算各的
             code, out = self.gate([WRONG, ours], "--tests", *tests, test=test)
             self.assertEqual(code, 0, "%s\n%s" % (tests, out))
-        out = self.gate([dict(WRONG, file="src/pkg/app_test.py", old="== tests", new="!= tests")], "--tests", "*_test.py", test=test)[1]
+        out = self.gate([dict(WRONG, file="src/pkg/app_test.py", old="== tests", new="!= tests"), dict(WRONG, file="tests/t.py", old="app.low")],
+                        "--tests", "*_test.py", test=test)[1]
         self.assertIn("src/pkg/app_test.py 是测试文件", out)
+        self.assertNotIn("tests/t.py 是测试文件", out)                 # 自己写了 --tests,就不再算上默认的 tests/
 
     def slow(self, fast, rebuilt):
         """没变就秒回、变了要重新编译:原样的代码跑 fast 秒,别的跑 rebuilt 秒。"""
@@ -530,6 +533,8 @@ class 不留痕迹(Repo):
         mark = self.out / "记号"
         test_pid = int(wait(lambda: mark.exists() and mark.read_text()))
         self.assertNotEqual(self.tree(), before, "还没换上就动手了,这条测试没测到东西")
+        if old:
+            self.assertNotIn("git stash", self.gate([WRONG])[1], "正换着文件,却教人把它们收走")
         how(p.pid)
         p.wait(10)
         wait(lambda: not alive(test_pid))
@@ -614,9 +619,16 @@ class 不留痕迹(Repo):
         mark = self.out / "记号"
         test_pid = int(wait(lambda: mark.exists() and mark.read_text()))
         self.addCleanup(lambda: alive(test_pid) and os.kill(test_pid, signal.SIGKILL))
+        code, out = self.gate([WRONG], test="true")         # 同一个目录里又来一个:两份互相换,会把旧代码留在工作区
+        self.assertEqual(code, 1)
+        self.assertIn("已经有一份检查在跑", out)
+        self.assertNotIn("现在的代码上", out)
         os.killpg(p.pid, signal.SIGKILL)
         p.wait(10)
         wait(lambda: not alive(test_pid))
+        wait(lambda: "现在的代码上" in self.gate([WRONG], test="true")[1])      # 前一份没了,就又能跑
+        self.clock = "import fcntl\ndef no(*_):\n    raise OSError(45, '这种盘不支持')\nfcntl.flock = no"
+        self.assertIn("现在的代码上", self.gate([WRONG], test="true")[1], "锁不了的网络盘上,一次都跑不了")
 
     def test_按名字停止(self):
         """信号直接发到守着还原的那个进程上。"""

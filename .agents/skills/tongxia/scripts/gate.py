@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""验收:这次改动的测试,分得出对错吗。不留状态,不写 .git,不提交。macOS 和 Linux;Windows 用 WSL。
+"""验收:这次改动的测试,分得出对错吗。不留状态,不写 .git,不提交。退出码 0 只表示可以合。macOS 和 Linux;Windows 用 WSL。
 
 1. 现在的代码上,测试要绿。
 2. 新测试放到旧代码上要红。加 --same(这次只重构或只补测试)则要绿。
-3. 清单里每一处"改坏"都要让测试变红;还绿着,就是测试漏掉的一种错。
+3. 清单里每一处"改坏"都要让测试变红;还绿着,就是测试漏掉的一种错。至少一处红要落在这次改过的文件里。
 4. 最后再跑一遍现在的代码,还得是绿的,不然前面的红不算数。
-
-breaks.json 是一个数组,一项一处:
-    {"why": "错成这样会怎样", "file": "src/a.py", "old": "原文", "new": "换成"}
-old 在文件里要恰好出现一次。明知测试抓不到、决定不补的,加一项 "accept": "理由"。
-至少一处红要落在这次改过的文件里(加了 --same 不要求),不然算还没人拆过。语法错引起的红不算。退出码 0 只表示可以合。
-直接在工作区里换内容,跑完逐字节还原,所以要先提交再跑;跑的时候别的会话不要动这个目录。
+直接在工作区里换内容,跑完逐字节还原:先提交再跑,跑的时候谁都不要动这个目录。清单怎么写、每句话什么意思,见旁边的 SKILL.md。
 """
-import argparse, fnmatch, json, os, re, select, shlex, signal, subprocess, sys, tempfile, time, traceback
+import argparse, fcntl, fnmatch, json, os, re, select, shlex, signal, subprocess, sys, tempfile, time, traceback
 from collections import Counter
 from contextlib import suppress
 from pathlib import Path
@@ -38,8 +33,8 @@ def dirty(untracked, skip):
 
 
 def hit(path, pats):
-    return any(path.startswith(p.rstrip("/") + "/") or fnmatch.fnmatchcase(path, p) or "**/" in p and    # **/ 可以是零层
-               hit(path, (p.replace("**/", "", 1), p.replace("**/", "*/", 1))) for p in pats)
+    return any(path.startswith(p.rstrip("/") + "/") or any(fnmatch.fnmatchcase(path, x) for x in (p, p.rstrip("/") + "/*")) or
+               "**/" in p and hit(path, (p.replace("**/", "", 1), p.replace("**/", "*/", 1))) for p in pats)    # **/ 可以是零层
 
 
 def look(p):
@@ -201,6 +196,10 @@ def main():
     except (OSError, ValueError, TypeError) as e:
         return "清单读不了,它得是一个 JSON 数组:%s" % e
     os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel")).rstrip("\n"))
+    try:                                                # 锁住这个目录,不建文件。守着还原的进程也拿着它,还原完才放开
+        fcntl.flock(os.open(".", os.O_RDONLY), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as e:                                # 有的网络盘锁不了,那就不锁
+        if isinstance(e, BlockingIOError): return "这个目录里已经有一份检查在跑,等它跑完再来:两份会互相换文件"
     left = dirty("all", a.breaks)
     if left:                                            # 清单也没提交的话,不能一起收走;被忽略的本来就收不走,提了 git 反而报错
         keep = "".join(" -- . " + shlex.quote(":!" + f) for f in dirty("all", None) if f not in left)
