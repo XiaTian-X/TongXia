@@ -78,7 +78,7 @@ class Repo(unittest.TestCase):
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.low(-1) == 0\n" + asserts})
 
     clock = ""                                          # 要给检查命令换一个假钟时,写在这里
-    SKIP = "mark, was = os.environ['MARK'], time.monotonic\ntime.monotonic = lambda: was() + (os.path.exists(mark) and os.path.getsize(mark))"
+    SKIP = "mark, was = os.environ['MARK'], time.monotonic\ntime.monotonic = time.perf_counter = lambda: was() + (os.path.exists(mark) and os.path.getsize(mark))"
 
     def args(self, breaks, extra, test, base):
         """用 SKIP 这个假钟时,测试往记号里写几个字节,就当过了几秒:不用真等,机器再忙也不会误判。"""
@@ -203,14 +203,16 @@ class 查什么(Repo):
     def test_卡死_算红_不会一直等(self):
         """修死循环的改动:新测试放到旧代码上跑不完,改坏了也跑不完。转一圈当过了一秒。"""
         self.clock = self.SKIP
-        loop = ("import os, time\nend = time.time() + 20\n\ndef down(n):\n    while n > 0 and time.time() < end:\n        time.sleep(0.01)\n"
+        loop = ("import os, time\nend = time.time() + 10\n\ndef down(n):\n    while n > 0 and time.time() < end:\n        time.sleep(0.01)\n"
                 "        with open(os.environ['MARK'], 'a') as f:\n            f.write('.')\n        n -= %d\n    return n\n")
         self.commit({"app.py": loop % 0, "tests/t.py": HEAD})
         self.git("branch", "-f", "main")
         self.commit({"app.py": loop % 1, "tests/t.py": HEAD + (
             "import signal\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)     # 好好说停不下来的,也得停\nassert app.down(2) == 0\n")})
+        start = time.time()
         code, out = self.gate([{"why": "不往前走", "file": "app.py", "old": "n -= 1", "new": "n -= 0"}], "--limit", "15")
         self.assertEqual(code, 0, out)
+        self.assertLess(time.time() - start, 18, "没停掉,一直等到它自己跑完(两遍各 10 秒)")
         self.assertIn("新测试放到旧代码上,是红的    ← 卡住了", out)
         self.assertIn("改坏就红:不往前走(app.py)    ← 卡住了:超过 15 秒没跑完", out)
         code, out = self.gate([], "--limit", "15", test='printf %020d 0 >> "$MARK"; sleep 5')

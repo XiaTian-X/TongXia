@@ -131,7 +131,7 @@ def check(a, base, changed, breaks):
     tally = Counter()
     # 除了测试,还有几种不换:.gitignore(换了它,.env 会冒出来);git 里没有、换了再被强杀就找不回来的(清单、移出了 git 但本地还留着的)
     mine = [f for f in changed if not hit(f, a.tests) and Path(f).name != ".gitignore" and Path(f).resolve() != a.breaks
-            and not (changed[f][4] == "D" and look(Path(f)) and git("ls-files", "-z", "-o", "--", f))]
+            and not (changed[f][4] == "D" and look(Path(f)) and git("--literal-pathspecs", "ls-files", "-z", "-o", "--", f))]
     fresh = {f for f in mine if changed[f][1][:3] == "100"}                              # 改过、还在的实现
 
     def say(mark, what, detail="", why=""):
