@@ -1,3 +1,3 @@
 # AI 使用说明
 
-同夏 TóngXià 由夏 Xià 与 AI 共同制作，制作过程中使用了 Anthropic 的 AI 工具。
+同夏 TóngXià 由 夏 Xià 与 AI 共同制作，使用了 Anthropic 和 OpenAI 的 AI 工具。
