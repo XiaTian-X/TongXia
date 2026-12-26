@@ -2,18 +2,15 @@
 """验收:这次改动的测试,分得出对错吗。不留状态,不写 .git,不提交。退出码 0 只表示可以合。macOS 和 Linux;Windows 用 WSL。
 依次跑:现在的代码,要绿;新测试放到旧代码上,要红(加 --same 则要绿);清单里每一处改坏,都要红,至少一处落在这次改过的文件里;最后再跑一遍现在的代码,还得是绿的。
 直接在工作区里换内容,跑完逐字节还原:先提交再跑,跑的时候谁都不要动这个目录。清单怎么写、每句话什么意思,见旁边的 SKILL.md。"""
-import argparse, fcntl, fnmatch, json, os, re, select, shlex, signal, subprocess, sys, tempfile, time, traceback
-from collections import Counter
+import argparse, collections, fcntl, fnmatch, json, os, re, select, shlex, signal, subprocess, sys, tempfile, time, traceback
 from contextlib import suppress
 from pathlib import Path
 
-OK, BAD, SEE, LATE = "通过  ", "不通过", "请人看", ".edited-during-check-"
+OK, BAD, SEE, LATE, tally = "通过  ", "不通过", "请人看", ".edited-during-check-", collections.Counter()
 KINDS = (r"(?i)(E +)?[^\w'\"]*(Syntax|Indentation|Tab)Error:"     # 语法错
          r"|(.*\d: *([./].*: *)?)?(syntax errors?|parse error near)\b|(PHP )?Parse error: .* on line \d",
-         r"(FAILED|ERROR) .+? - ",                                  # pytest 的小结
-         r".+?[:(]\d+[\d:,)]*[ -]*(fatal )?error\b",                   # 编译器报错
-         r"(E +)?[\w.]*(Error|Exception)\b",                        # 异常
-         r"(?i)[^\w=]*(fail|error|not ok|thread .* panicked)")      # 失败的用例
+         r"(FAILED|ERROR) .+? - ", r".+?[:(]\d+[\d:,)]*[ -]*(fatal )?error\b",                       # pytest 的小结;编译器报错
+         r"(E +)?[\w.]*(Error|Exception)\b", r"(?i)[^\w=]*(fail|error|not ok|thread .* panicked)")   # 异常;失败的用例
 
 
 def git(*args):
@@ -32,6 +29,11 @@ def hit(path, pats):
                "**/" in p and hit(path, (p.replace("**/", "", 1), p.replace("**/", "*/", 1))) for p in pats)    # **/ 可以是零层
 
 
+def say(mark, what, detail="", why=""):
+    tally.update((mark, what))
+    print("%s %s%s%s" % (mark, what, detail and ":" + detail, "    ← %s" % why if why else ""), flush=True)
+
+
 def look(p):
     """文件现在的样子:(内容, 权限);软链接是 (指向, None);没有就是 None。"""
     return (os.readlink(p), None) if p.is_symlink() else (p.read_bytes(), p.stat().st_mode) if p.is_file() else None
@@ -45,8 +47,7 @@ def put(files, kept):
         if p.is_symlink() or now and (what is None or what[1] is None or not os.access(str(p), os.W_OK)):
             p.unlink()
         if what is None:
-            with suppress(OSError):
-                os.removedirs(p.parent)             # 空了的目录一起拿走
+            with suppress(OSError): os.removedirs(p.parent)     # 空了的目录一起拿走
             continue
         p.parent.mkdir(parents=True, exist_ok=True)
         if what[1] is None:
@@ -57,6 +58,22 @@ def put(files, kept):
             os.utime(p, (int(max(was, time.time())) + 1,) * 2)      # 每次至少往后走一秒:.pyc 和 make 靠它认出内容变了
 
 
+def back(ours, kept):
+    """还原,返回别人趁这时候动过的(和 ours,也就是当初放上去的,不一样)。新写的挪到旁边,别盖掉;有一个不顺,别的照样还原。"""
+    late = []
+    for p, what in sorted(kept.items(), key=lambda kv: kv[1] is not None):      # 要拿走的先来,边比边还原:同一个文件可能有两个名字(大小写、软链接)
+        with suppress(OSError):
+            if p.is_file() and not p.is_symlink() and not os.access(p, os.R_OK): os.chmod(p, 0o600)     # 被人改成读不了的
+            now, stuck = (look(p) or [None])[0], what and p.is_dir() and not p.is_symlink()     # 该放文件的地方是个清不空的目录:有人往里放过东西
+            if stuck or ours and now != (ours[p] or [None])[0]:
+                aside = next(x for i in range(1, 9999) if not os.path.lexists(x := "%s%s%d" % (p, LATE, i)))
+                with suppress(OSError):
+                    if stuck or now not in (None, (what or [None])[0]): os.rename(p, aside)
+                late.append(aside if os.path.lexists(aside) else str(p))
+            put({p: what}, {})
+    return [x for x in late if LATE not in x or os.path.lexists(x)]     # 跟着目录一起挪走的,说目录就够了
+
+
 def detached(work):
     """把活交给一个分出去的进程:自成会话、过继给 init,按进程组杀、按进程树杀都够不着它。
     调用者不管怎么没的(包括 kill -9),管道一断,它就停掉测试、还原文件再退出。"""
@@ -64,8 +81,7 @@ def detached(work):
     if os.fork() == 0:
         try:
             os.setsid()
-            for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-                signal.signal(s, lambda *_: None)       # 不用 SIG_IGN:那会传给测试进程
+            for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: None)      # 不用 SIG_IGN:那会传给测试进程
             if os.fork() == 0:
                 os.close(hold)
                 os.dup2(life, 0)
@@ -88,14 +104,14 @@ def reason(text, usual=""):
     return (m.string[max(0, m.end() - 100):] if m else lines[-1])[:150], kind == KINDS[0]       # 路径再长,也要看得到报的错
 
 
-def trial(cmd, files, limit):
-    """把这些文件换成给定的样子,跑一遍测试,再还原。返回 (红没红, 用了几秒, 输出, 别人趁这时候动过的)。"""
-    kept, ours, late, proc, start, took = {}, {}, [], None, time.monotonic(), 0     # 不看墙上的钟:电脑睡一觉,它会往前跳
+def trial(cmd, files, limit, usual=""):
+    """把这些文件换成给定的样子,跑一遍测试,再还原。返回 (红没红, 为什么红, 像不像语法错, 用了几秒, 输出)。换上去的文件有人动过,这一遍就不算,红没红是 None。"""
+    kept, ours, proc, start, took = {}, {}, None, time.monotonic(), 0       # 不看墙上的钟:电脑睡一觉,它会往前跳
     dirs = {d: d.stat().st_mode for p in files for d in p.parents if d.is_dir()}
     with tempfile.TemporaryFile() as out:               # 不用管道接输出:测试留在后台的进程会一直占着它
         try:
             put(files, kept)
-            ours = {p: (what or look(p) or [None])[0] for p, what in files.items()}     # 不分大小写的盘上,拿走了 A.py,还看得见刚放的 a.py
+            ours = files                                # 都放上去了,还原时才好拿来比
             proc = subprocess.Popen(cmd, shell=True, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                     start_new_session=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
             while proc.poll() is None and took <= limit:
@@ -104,76 +120,61 @@ def trial(cmd, files, limit):
                 took = time.monotonic() - start
         finally:
             if proc:
-                with suppress(OSError):
-                    os.killpg(proc.pid, signal.SIGKILL)  # 整组停掉,包括测试留在后台的
+                with suppress(OSError): os.killpg(proc.pid, signal.SIGKILL)     # 整组停掉,包括测试留在后台的
                 proc.wait()
-            for p in (p for p in ours if (now := (look(p) or [None])[0]) != ours[p]):       # 放上去以后又有人动过,这一遍就不算数
-                aside = next(x for i in range(1, 9999) if not os.path.lexists(x := "%s%s%d" % (p, LATE, i)))
-                with suppress(OSError):                 # 新写的挪到旁边,别盖掉。挪不成也要接着还原
-                    if now != (kept[p] or [None])[0]: os.rename(p, aside)
-                late.append(aside if os.path.lexists(aside) else str(p))
-            put(kept, {})
+            late = back(ours, kept)
             for d, mode in sorted(dirs.items()):        # 目录也照原样:权限不变,本来空着的还在
                 d.mkdir(exist_ok=True)
                 if d.stat().st_mode != mode: os.chmod(d, mode)
+            for x in late:                              # 都还原了再说:没人在听的时候,说话会报错
+                say(BAD, "跑的时候有人动过这个文件", x, "这一遍不算。%s。每次都这样,就是测试自己动的:让它别动,或者把原文件和原来的 tests/ 一起写进 --tests" % (
+                    "写的那份在这里,它照着的是临时换上的代码:只挑回新写的,别整份拷回去" if LATE in x else "删了、换回了原样,或者写的那份留不下;挪走、stash 走的是临时换上的代码"))
         out.seek(0)
         text = "卡住了:超过 %d 秒没跑完。只是慢的话,用 --limit 放宽" % limit if took > limit else out.read().decode("utf-8", "replace")
-        return took > limit or proc.returncode != 0, took, text, late
+        red = None if late else took > limit or proc.returncode != 0
+        return (red, *(reason(text, usual) if red else ("", False)), took, text)
 
 
 def check(a, base, changed, breaks):
-    tally, head = Counter(), git("rev-parse", "HEAD").decode().strip()
+    spot = lambda: git("rev-parse", "HEAD") + git("reflog", "-1", "--date=raw")         # 换走又换回来,HEAD 没变,记录会多一条
+    began, head = time.time(), spot()
+    broken = [(b, Path(b["file"]), *look(Path(b["file"]))) for b in breaks]             # 先读好:轮到它之前被人删了、改了,也照样弄坏原来那份
     # 除了测试,还有几种不换:.gitignore(换了它,.env 会冒出来);git 里没有、换了再被强杀就找不回来的(清单、移出了 git 但本地还留着的)
     mine = [f for f in changed if not hit(f, a.tests) and Path(f).name != ".gitignore" and Path(f).resolve() != a.breaks
             and not (changed[f][4] == "D" and look(Path(f)) and git("--literal-pathspecs", "ls-files", "-z", "-o", "--", f))]
     fresh = {f for f in mine if changed[f][1][:3] == "100"}                              # 改过、还在的实现
 
-    def say(mark, what, detail="", why=""):
-        tally.update((mark, what))
-        print("%s %s%s%s" % (mark, what, detail and ":" + detail, "    ← %s" % why if why else ""), flush=True)
-
     def before(f):
         kind, data = changed[f][0], changed[f][4] != "A" and git("cat-file", "--filters", "%s:%s" % (base, f))
         return None if data is False else (os.fsdecode(data), None) if kind == "120000" else (data, int(kind[-3:], 8))
-
-    def run(files):
-        red, _, text, late = trial(a.test, files, limit)
-        for x in late:
-            say(BAD, "跑的时候有人动过这个文件", x, ("写的那份在这里,它照着的是临时换上的代码:只挑回新写的,别整份拷回去" if LATE in x else
-                "删了、挪走了、换回了原样,或者写的那份留不下") + "。每次都这样,就是测试自己动的:让它别动,或者把原文件加进 --tests")
-        return (red,) + (reason(text, usual) if red else ("", False))
-
-    stop, took, usual, _ = trial(a.test, {}, a.limit or float("inf"))
-    say(BAD if stop else OK, "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if stop else "绿", took), why=stop and reason(usual)[0])
-    if not stop:
-        limit = a.limit or max(60, took * 10)
-        red, why, _ = run({Path(f): before(f) for f in mine})
-        told = "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿")
-        say(BAD if red == a.same else OK, told, why=why or not a.same and "没在测这次的改动;不改行为的就加 --same")
-        for b in breaks:
-            p, ours = Path(b["file"]), a.same or not fresh or b["file"] in fresh
-            now, mode = look(p)
-            red, why, slip = run({p: (now.replace(b["old"].encode(), b["new"].encode()), mode)})
-            what = "%s(%s%s)" % (b["why"], b["file"], "" if ours else ",这次没改过")
-            if slip:
-                say(SEE, "红了但不算,多半是清单自己写坏了", what, why)
-            elif red:
-                say(OK, "改坏就红", what, why)
-                tally["算数的红"] += ours
-            elif b.get("accept", "").strip():
-                say(SEE, "改坏还绿,决定不补", what, b["accept"])
-            else:
-                say(BAD, "改坏还绿,测试漏掉了这种错", what)
-        if tally["改坏就红"]:                       # 哪一遍留下了旧数据库、旧编译结果,后面就会全红,那不是抓到了
-            red, why, _ = run({})
-            say(BAD if red else OK, "最后再跑一遍现在的代码,%s" % ("变红了:前面的红不算数" if red else "还是绿的"), why=why)
-    for gone, f in (row.split("\t", 2)[1:] for row in git("diff-tree", "-r", "-z", "--no-renames", "--numstat", base, head)):
+    try:
+        stop, why, _, took, usual = trial(a.test, {}, a.limit or float("inf"))
+        say(BAD if stop else OK, "现在的代码上,测试是%s的(%.0f 秒)" % ("红" if stop else "绿", took), why=why)
+        if not stop:
+            limit = a.limit or max(60, took * 10)
+            red, why, *_ = trial(a.test, {Path(f): before(f) for f in mine}, limit, usual)
+            if red is not None:                         # 不算数的那一遍,不下结论
+                say(BAD if red == a.same else OK, "%s放到旧代码上,是%s的" % ("同一批测试" if a.same else "新测试", "红" if red else "绿"),
+                    why=why or not a.same and "没在测这次的改动;不改行为的就加 --same")
+            for b, p, now, mode in broken:
+                red, why, slip, *_ = trial(a.test, {p: (now.replace(b["old"].encode(), b["new"].encode()), mode)}, limit, usual)
+                ours, skip = a.same or not fresh or b["file"] in fresh, b.get("accept", "").strip()
+                what = "%s(%s%s)" % (b["why"], b["file"], "" if ours else ",这次没改过")
+                if red is not None:
+                    say(*(SEE, "红了但不算,多半是清单自己写坏了", what, why) if slip else (OK, "改坏就红", what, why) if red else
+                        (SEE, "改坏还绿,决定不补", what, skip) if skip else (BAD, "改坏还绿,测试漏掉了这种错", what))
+                    tally["算数的红"] += red and ours and not slip
+            if tally["改坏就红"]:                       # 哪一遍留下了旧数据库、旧编译结果,后面就会全红,那不是抓到了
+                red, why, *_ = trial(a.test, {}, limit, usual)
+                say(BAD if red else OK, "最后再跑一遍现在的代码,%s" % ("变红了:前面的红不算数" if red else "还是绿的"), why=why)
+    finally:                                            # 被叫停也要说
+        if spot() != head:
+            say(BAD, "跑的时候有人提交过、换过分支或 stash 过。里面可能有临时换上的代码,目录里的才是原样,逐行核对", "git log --cc --reflog --since=%d" % began)
+    for gone, f in (row.split("\t", 2)[1:] for row in git("diff-tree", "-r", "-z", "--no-renames", "--numstat", base, head.split()[0])):
         if hit(f, a.tests) and gone != "0" and changed[f][4] != "A":
             say(SEE, "旧测试删改了 %s 行" % gone.replace("-", "?"), f)
-    if git("rev-parse", "HEAD").decode().strip() != head:
-        say(BAD, "跑的时候有人提交过,或者换过分支。提交里可能有改坏的代码,目录里的才是原样,逐行核对", "git diff %s HEAD" % head[:9])
     for f in dirty("no", a.breaks):
-        say(BAD, "跑完后这个文件变了,测试改的,或者有人写过、暂存过(暂存的可能是改坏的代码)", f)
+        say(BAD, "跑完后这个文件变了", f, "测试改的,有人写过、暂存过,或者没能还原。看 git diff HEAD:里面可能有临时换上的代码")
     end = ("先别合:%d 条不通过%s" % (tally[BAD], ",清单还没跑" if stop and breaks else "") if tally[BAD] else "可以合" if tally["算数的红"] else
            "红绿没问题,但红的都不在这次改过的文件里:新写的代码还没人拆过" if tally["改坏就红"] else
            "红绿没问题,但还没人拆过:换一个没写过它的会话,列出 breaks.json 再跑")
@@ -201,11 +202,11 @@ def main():
     except OSError as e:                                # 有的网络盘锁不了,那就不锁
         if isinstance(e, BlockingIOError): return "这个目录里已经有一份检查在跑,等它跑完再来:两份会互相换文件"
     left = dirty("all", a.breaks)
-    if left:                                            # 清单也没提交的话,不能一起收走;被忽略的本来就收不走,提了 git 反而报错
-        keep = "".join(" -- . " + shlex.quote(":!" + f) for f in dirty("all", None) if f not in left)
+    if left:                                            # 不能一起收走的:上次留下的那几份,没提交的清单(被忽略的本来就收不走,提了 git 反而报错)
+        keep = "".join(" " + shlex.quote(":!" + f) for f in {*dirty("all", None)} - {*left} | {"*%s*" % LATE for f in left if LATE in f})
         left = "\n  ".join(f + "    ← 上次检查时别人写的:挑回新写的,再删掉" * (LATE in f) for f in left)
-        return ("有还没提交的改动:\n  %s\n是你写的,先提交再跑,不该进仓库的写进 .gitignore。上次检查被强杀、之后没人写过的,在仓库根目录跑这行还原,"
-                "收错了去 git stash list 里找:\n  git stash -u%s\n都不是,就别提交也别收走:可能是别的会话正在写,先问人" % (left, keep))
+        return ("有还没提交的改动:\n  %s\n先看 git diff HEAD。是你写的,提交了再跑,不该进仓库的写进 .gitignore。上次检查被强杀、没来得及还原的(目录里是旧代码或改坏的代码),"
+                "在仓库根目录跑这行还原,收错了去 git stash list 里找:\n  git stash -u%s\n都不是,就别提交也别收走:可能是别的会话正在写,先问人" % (left, keep and " -- ." + keep))
     base = git("merge-base", a.base, "HEAD").decode().strip()
     rows = git("diff-tree", "-r", "-z", "--no-renames", base, "HEAD")
     changed = {f: meta[1:].split() for meta, f in zip(rows[::2], rows[1::2])}   # 旧模式 新模式 旧sha 新sha 状态
@@ -226,5 +227,4 @@ def main():
     return "要先改对:\n  " + "\n  ".join(wrong) if wrong else detached(lambda: check(a, base, changed, breaks))
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__ == "__main__": sys.exit(main())

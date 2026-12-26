@@ -78,6 +78,7 @@ class Repo(unittest.TestCase):
     def add_up(self, asserts="assert app.up(1) == 2\nassert app.up(-5) == 0\n"):
         self.commit({"app.py": NEW, "tests/t.py": HEAD + "assert app.low(-1) == 0\n" + asserts})
 
+    LATE = ".edited-during-check-"                      # 别人写的那份,挪到旁边叫什么
     clock = ""                                          # 要给检查命令换一个假钟时,写在这里
     SKIP = "mark, was = os.environ['MARK'], time.monotonic\ntime.monotonic = time.perf_counter = lambda: was() + (os.path.exists(mark) and os.path.getsize(mark))"
 
@@ -419,8 +420,6 @@ class 拒跑(Repo):
 
 
 class 不留痕迹(Repo):
-    LATE = ".edited-during-check-"
-
     def messy(self):
         """各种花样的改动:换行符、权限、软链接、新增、删除、文件和目录互换。"""
         self.git("checkout", "-q", "main")
@@ -500,6 +499,9 @@ class 不留痕迹(Repo):
         self.assertNotIn("改坏就红", out)
         self.assertNotIn("有人", out)
         self.assertEqual(self.git("status", "--porcelain"), b"")
+        out = self.gate([SAME_THING], "--same", test="ls | grep -qx Helper.py && echo '# 别人写的' >> Helper.py; " + RUN)[1]
+        self.assertEqual(re.findall("有人动过这个文件:(.*?)    ←", out), ["Helper.py" + self.LATE + "1"])
+        self.assertIn("helper.py", os.listdir(str(self.root)))
 
     def test_换行符由_git_转换的仓库_旧代码也转换(self):
         self.git("config", "core.autocrlf", "true")
@@ -538,9 +540,10 @@ class 不留痕迹(Repo):
             "if getattr(app, 'up', int)(1) != 2:\n    open(os.environ['MARK'], 'w').write(str(os.getpid()))\n    time.sleep(600)\n")
         self.commit({"tests/t.py": test})
         os.chmod(str(self.root / "app.py"), 0o640)
+        os.chmod(str(self.root / "added"), 0o700)
         before = self.tree()
         p = subprocess.Popen(self.args([WRONG], (), RUN, "main"), cwd=str(self.root), env=self.env, start_new_session=True,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         mark = self.out / "记号"
         test_pid = int(wait(lambda: mark.exists() and mark.read_text()))
         self.assertNotEqual(self.tree(), before, "还没换上就动手了,这条测试没测到东西")
@@ -548,6 +551,7 @@ class 不留痕迹(Repo):
             self.assertNotIn("git stash", self.gate([WRONG])[1], "正换着文件,却教人把它们收走")
         with open(str(self.root / "app.py"), "a", encoding="utf-8") as f:
             f.write("# 别的会话写的\n")
+        p.stdout.close()                                    # 听的人也没了:这时说话会报错,不能耽误还原
         how(p.pid)
         p.wait(10)
         wait(lambda: not alive(test_pid))
@@ -718,6 +722,7 @@ class 不留痕迹(Repo):
         self.assertEqual(sorted(x for x, why in told if "写的那份在这里" not in why), sorted(["换回原样.txt", "删掉.txt", "锁/不让写.txt", long]))
         self.assertTrue(all(re.search("测试自己动的.*--tests", why) for _, why in told), out)
         self.assertIn("先别合:8 条不通过", out)           # 只动权限、只动时间的不算
+        self.assertNotRegex(out, "放到旧代码上|改坏就红|改坏还绿")      # 两遍都有人动过,就都不下结论
         late = set(self.tree()) - set(before)
         self.write({"app.py": OLD})                       # 当作后来又全被强杀了一次,旧代码也留在原地
         out = self.gate([WRONG])[1]
@@ -728,6 +733,11 @@ class 不留痕迹(Repo):
         self.assertEqual(late - set(self.tree()), set(), "照它说的还原,把别人写的那几份也收走了")
 
     def test_跑的时候有人提交_换分支_说出来(self):
+        def shown(out):
+            """把它给的那条核对命令照跑一遍。"""
+            told = re.search("有人提交过.*?(git .*)", out)
+            self.assertTrue(told, "一个字没提:\n" + out)
+            return subprocess.run(told.group(1), shell=True, cwd=str(self.root), env=self.env, check=True, stdout=subprocess.PIPE).stdout
         self.git("checkout", "-q", "main")
         self.commit({"tests/老的.py": "a = 1\n"})
         self.git("checkout", "-q", "-B", "work")
@@ -735,15 +745,13 @@ class 不留痕迹(Repo):
         commit = "git add -A && git -c maintenance.auto=false commit -qm 顺手; "
         code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && echo 1 | tee 别的.txt > tests/老的.py && " + commit + RUN)
         self.assertEqual(code, 1)
-        self.assertIn("有人提交过", out)
         self.assertNotIn("Traceback", out)
-        told = re.search(r"git diff \w+ HEAD", out).group()
-        self.assertIn(b"+    return n + 2", subprocess.run(told, shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout)
+        self.assertIn(b"+    return n + 2", shown(out))
         self.assertEqual((self.root / "app.py").read_text(encoding="utf-8"), NEW)
         self.commit()
         code, out = self.gate([WRONG], test='echo >> "$MARK"; [ $(wc -l < "$MARK") = 4 ] && echo 2 > 别的.txt && ' + commit + RUN)
         self.assertEqual(code, 1, "最后一遍里提交的,目录是干净的,可要合的已经不是查过的那个提交")
-        self.assertIn("有人提交过", out)
+        shown(out)
         code, out = self.gate([WRONG], test="git checkout -q main; false")
         self.assertRegex(out, "测试是红的(.|\n)*换过分支")     # 换回了旧的提交,第一遍就红:得让人知道为什么
         self.git("checkout", "-q", "work")
@@ -752,23 +760,46 @@ class 不留痕迹(Repo):
             out = self.gate([dict(WRONG, file="新的.py", old="two", new="three")], test=RUN + " && git checkout -q main")[1]
             self.assertIn("换过分支", out)
             self.assertNotIn("Traceback", out)
+        for how, took in (("开了别的分支,提交了改坏的代码,又换回来", "git checkout -q -b 别处 && " + commit + "git checkout -q work"),
+                          ("收走了", "git stash -q"), ("只开了新分支,没提交", "git switch -qc 新名"),
+                          ("不记移动的仓库里,没提交代码", "git config core.logAllRefUpdates false && rm -r .git/logs && git commit -q --allow-empty -m 顺手")):
+            with self.subTest(how):
+                self.git("checkout", "-q", "-f", "work")
+                code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && %s; %s" % (took, RUN))
+                self.assertEqual(code, 1)
+                self.assertTrue(b"+    return n + 2" in shown(out) or "没提交" in how, "照它给的命令看,看不到改坏的代码")
+                self.git("config", "core.logAllRefUpdates", "true")
+                self.assertEqual((self.root / "app.py").read_text(encoding="utf-8"), NEW)
         self.git("checkout", "-q", "work")
-        with self.subTest("开了别的分支,提交了改坏的代码,又换回来"):
-            out = self.gate([WRONG], test="grep -q 'n + 2' app.py && git checkout -q -b 别处 && " + commit + "git checkout -q work; " + RUN)[1]
-            told = re.search("有人提交过.*?(git .*)", out)
-            self.assertTrue(told, "提交里有改坏的代码,一个字没提:\n" + out)
-            self.assertIn(b"+    return n + 2", subprocess.run(told.group(1), shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout)
         with self.subTest("提交了改坏的代码,接着检查被叫停"):       # 不说的话,照下次拒跑时教的 git stash -u 做,留下的正是改坏的那份
-            test = "if grep -q 'n + 2' app.py; then " + commit + 'touch "$MARK"停; sleep 600; fi; ' + RUN
+            test = "if grep -q 'n + 2' app.py; then " + commit + 'echo "# 别人写的" >> app.py; touch "$MARK"停; sleep 600; fi; ' + RUN
             p = subprocess.Popen(self.args([WRONG], (), test, "main"), cwd=str(self.root), env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             wait((self.out / "记号停").exists)
             p.terminate()
-            self.assertIn("有人提交过", p.communicate(timeout=30)[0].decode())
+            out = p.communicate(timeout=30)[0].decode()
+            self.assertIn("有人提交过", out)
+            self.assertIn("有人动过这个文件:app.py" + self.LATE + "1", out)
+            self.assertRegex(self.gate([WRONG])[1], "先看 git diff HEAD(.|\n)*目录里是旧代码或改坏的代码(.|\n)*\n  git stash -u")     # 没人看见上面那句,也不会照着收走
 
     def test_测试自己改了仓库里的文件_说出来(self):
         self.add_up()
         code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && rm app.py; " + RUN)
         self.assertEqual(code, 1, "红是因为文件没了,不是抓到了")
+        self.git("checkout", "-q", "main")
+        self.commit({"真的/a.txt": "一\n"})
+        os.symlink("真的", str(self.root / "库"))
+        self.commit()
+        self.git("checkout", "-q", "-B", "work")
+        self.git("rm", "-q", "库")
+        self.add_up()
+        self.commit({"库/a.txt": "变成了真目录\n", "后面的.py": "two = 2\n", "tests/t.py": HEAD + "import 后面的\nassert app.up(1) == 后面的.two\n"})
+        code, out = self.gate([dict(WRONG, file="后面的.py", old="= 2", new="= 3")],
+                              test='[ -L 库 ] && echo 别人写的 >> 真的/a.txt; %s; r=$?; [ -e "$MARK" ] || rm 后面的.py; touch "$MARK"; exit $r' % RUN)
+        self.assertEqual(re.findall("跑完后这个文件变了:(.*?)    ←", out), ["后面的.py", "真的/a.txt"])
+        self.assertIn("改坏就红:多加了一(后面的.py)", out)      # 轮到它之前就被人删了,也照样弄坏原来那份
+        self.assertEqual((self.root / "真的/a.txt").read_text(encoding="utf-8"), "一\n别人写的\n", "没换过的文件,隔着软链接被挪走了")
+        self.assertEqual((self.root / "库/a.txt").read_text(encoding="utf-8"), "变成了真目录\n")
+        self.assertEqual([x for x in self.tree() if self.LATE in x], [])
         self.commit({"记录.txt": ""})
         code, out = self.gate([WRONG], test="echo x >> 记录.txt; " + RUN)
         self.assertEqual(code, 1)
@@ -889,23 +920,24 @@ class 看得懂(Repo):
         self.assertIn("检查没跑完。再跑一遍", out)
         self.assertIn("'thing'", out)                       # 说得出是哪个文件换不上去
         self.assertEqual(self.tree(), before)
-        for how in ("echo 别人写的 >> folder/x.txt", "chmod 000 app.py"):     # 还原的时候有一个文件不顺:别的照样还原
-            with self.subTest(how):
+        for how in ("echo 别人写的 >> folder/x.txt", "echo 别人写的 > folder/另一个.txt", "mkdir 新的.txt && echo 别人写的 > 新的.txt/x", "chmod 000 app.py"):
+            with self.subTest(how):                         # 还原的时候有一个文件不顺:它自己照样还原,更不连累别的
                 self.doCleanups()
                 self.setUp()
                 self.git("checkout", "-q", "main")
                 self.commit({"folder/x.txt": "本来是目录\n", "甲.txt": "旧\n"})
                 self.git("checkout", "-q", "-B", "work")
                 self.git("rm", "-rq", "folder")
-                self.commit({"app.py": NEW, "folder": "变成文件\n", "甲.txt": "新\n", "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+                self.commit({"app.py": NEW, "folder": "变成文件\n", "新的.txt": "新增\n", "甲.txt": "新\n", "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
                 before = self.tree()
                 code, out = self.gate([WRONG], test="[ -d folder ] && %s; %s" % (how, RUN))
                 self.assertTrue(os.access(str(self.root / "app.py"), os.R_OK), "权限没还原\n" + out)
-                self.assertEqual({k: v for k, v in self.tree().items() if "edited-during-check" not in k}, before, out)
-                if how.startswith("echo"):
+                self.assertEqual({k: v for k, v in self.tree().items() if self.LATE not in k}, before, out)
+                if "别人写的" in how:
                     self.assertEqual(code, 1)
-                    self.assertIn("有人动过", out)
-                    subprocess.run(["grep", "-rq", "别人写的", "."], cwd=str(self.root), check=True)     # 新写的还找得到
+                    told = re.findall("有人动过这个文件:(.*?)    ←", out)
+                    self.assertEqual([x for x in told if self.LATE in x and (self.root / x).exists()], told)       # 说的地方真有
+                    subprocess.run(["grep", "-rq", "别人写的"] + told, cwd=str(self.root), check=True)              # 新写的就在那里
 
     def test_前一次的内容不会混进后一次(self):
         """两处改坏一样长、在同一秒里换上。.pyc 只认"整秒的时间 + 长度",-E 让 PYTHONDONTWRITEBYTECODE 不起作用。"""
