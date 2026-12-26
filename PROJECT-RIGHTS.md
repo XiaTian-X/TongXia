@@ -41,7 +41,7 @@
 | CLAUDE.md | 336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49 | 所选协议范围 |
 | README.md | 41ee0f9cc2195ce61b9f5e0d61e752b46a8634d0e5de073b82d852ae19d1dae6 | 所选协议范围<br>公开说明：页首标志按《允夏品牌标识展示许可证》展示，图样来源及声明见 README 末尾。标志、徽章和第三方引文不在本次授权范围内。 |
 | docs/lessons.md | 214586011ad76998f4c970cd269fdab555574e8ebdefb98496bedf69c42fa276 | 所选协议范围 |
-| tests/test_gate.py | 59e24ef05970ec9747bbbddc830f540238d6d99c5ea6cddb36a923ff013ee409 | 所选协议范围<br>公开说明：仅授权原创测试内容，第三方工具的诊断信息保留原有权利。 |
+| tests/test_gate.py | 41d110864701d5ad8b15412bbccda33f09a53de910db2175f3611f67aba03a3a | 所选协议范围<br>公开说明：仅授权原创测试内容，第三方工具的诊断信息保留原有权利。 |
 
 范围按列出的内容快照确定。文件名和管理记录不是额外的下游许可条件。
 排除项只表示未由本声明授权，不证明其不在交付物中或无需履行其他条件。
