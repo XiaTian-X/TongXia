@@ -742,11 +742,12 @@ class 不留痕迹(Repo):
         self.commit({"tests/老的.py": "a = 1\n"})
         self.git("checkout", "-q", "-B", "work")
         self.add_up()
-        commit = "git add -A && git -c maintenance.auto=false commit -qm 顺手; "
+        commit, start = "git add -A && git -c maintenance.auto=false commit -qm 顺手; ", self.git("rev-parse", "HEAD").decode()
         code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && echo 1 | tee 别的.txt > tests/老的.py && " + commit + RUN)
         self.assertEqual(code, 1)
         self.assertNotIn("Traceback", out)
         self.assertIn(b"+    return n + 2", shown(out))
+        self.assertIn("原样在开跑时的提交 %s 里" % start[:9], out)      # 不能说"目录里的才是原样":接着再 stash 一下,目录就跟着坏提交走了
         self.assertEqual((self.root / "app.py").read_text(encoding="utf-8"), NEW)
         self.commit()
         code, out = self.gate([WRONG], test='echo >> "$MARK"; [ $(wc -l < "$MARK") = 4 ] && echo 2 > 别的.txt && ' + commit + RUN)
@@ -762,13 +763,15 @@ class 不留痕迹(Repo):
             self.assertNotIn("Traceback", out)
         for how, took in (("开了别的分支,提交了改坏的代码,又换回来", "git checkout -q -b 别处 && " + commit + "git checkout -q work"),
                           ("收走了", "git stash -q"), ("只开了新分支,没提交", "git switch -qc 新名"),
-                          ("不记移动的仓库里,没提交代码", "git config core.logAllRefUpdates false && rm -r .git/logs && git commit -q --allow-empty -m 顺手")):
+                          ("不记移动的仓库里,没提交代码", "git commit -q --allow-empty -m 顺手")):
             with self.subTest(how):
                 self.git("checkout", "-q", "-f", "work")
+                if "不记移动" in how:                        # 开跑之前就没有记录
+                    self.git("config", "core.logAllRefUpdates", "false")
+                    self.git("reflog", "expire", "--expire=all", "--all")
                 code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && %s; %s" % (took, RUN))
                 self.assertEqual(code, 1)
                 self.assertTrue(b"+    return n + 2" in shown(out) or "没提交" in how, "照它给的命令看,看不到改坏的代码")
-                self.git("config", "core.logAllRefUpdates", "true")
                 self.assertEqual((self.root / "app.py").read_text(encoding="utf-8"), NEW)
         self.git("checkout", "-q", "work")
         with self.subTest("提交了改坏的代码,接着检查被叫停"):       # 不说的话,照下次拒跑时教的 git stash -u 做,留下的正是改坏的那份
@@ -920,19 +923,25 @@ class 看得懂(Repo):
         self.assertIn("检查没跑完。再跑一遍", out)
         self.assertIn("'thing'", out)                       # 说得出是哪个文件换不上去
         self.assertEqual(self.tree(), before)
-        for how in ("echo 别人写的 >> folder/x.txt", "echo 别人写的 > folder/另一个.txt", "mkdir 新的.txt && echo 别人写的 > 新的.txt/x", "chmod 000 app.py"):
-            with self.subTest(how):                         # 还原的时候有一个文件不顺:它自己照样还原,更不连累别的
+        for how in ("echo 别人写的 >> folder/x.txt", "echo 别人写的 > folder/另一个.txt", "mkdir 新的.txt && echo 别人写的 > 新的.txt/x", "chmod 000 app.py",
+                    "rm 乙/丙.txt && chmod 555 乙", "echo 占了目录的位置 > 丁"):
+            with self.subTest(how):                         # 还原的时候有一个文件不顺:能还原的照样还原,实在不行也不连累别的
                 self.doCleanups()
                 self.setUp()
                 self.git("checkout", "-q", "main")
-                self.commit({"folder/x.txt": "本来是目录\n", "甲.txt": "旧\n"})
+                self.commit({"folder/x.txt": "本来是目录\n", "甲.txt": "旧\n", "乙/丙.txt": "旧\n"})
                 self.git("checkout", "-q", "-B", "work")
                 self.git("rm", "-rq", "folder")
-                self.commit({"app.py": NEW, "folder": "变成文件\n", "新的.txt": "新增\n", "甲.txt": "新\n", "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+                self.commit({"app.py": NEW, "folder": "变成文件\n", "新的.txt": "新增\n", "甲.txt": "新\n", "乙/丙.txt": "新\n", "丁/戊.txt": "新增\n", "己/庚.txt": "新增\n", "tests/t.py": HEAD + "assert app.up(1) == 2\n"})
+                os.chmod(str(self.root / "己"), 0o700)
                 before = self.tree()
                 code, out = self.gate([WRONG], test="[ -d folder ] && %s; %s" % (how, RUN))
                 self.assertTrue(os.access(str(self.root / "app.py"), os.R_OK), "权限没还原\n" + out)
-                self.assertEqual({k: v for k, v in self.tree().items() if self.LATE not in k}, before, out)
+                stuck = ["乙/丙.txt"] if "乙" in how else ["丁/戊.txt", "丁"] if "丁" in how else []
+                for name in stuck[:1]:                      # 这一个是真还原不了,得说出来
+                    self.assertIn("跑完后这个文件变了:%s    ←" % name, out)
+                left = lambda tree: {k: v for k, v in tree.items() if self.LATE not in k and k not in stuck}
+                self.assertEqual(left(self.tree()), left(before), out)
                 if "别人写的" in how:
                     self.assertEqual(code, 1)
                     told = re.findall("有人动过这个文件:(.*?)    ←", out)

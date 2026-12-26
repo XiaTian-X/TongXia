@@ -124,8 +124,9 @@ def trial(cmd, files, limit, usual=""):
                 proc.wait()
             late = back(ours, kept)
             for d, mode in sorted(dirs.items()):        # 目录也照原样:权限不变,本来空着的还在
-                d.mkdir(exist_ok=True)
-                if d.stat().st_mode != mode: os.chmod(d, mode)
+                with suppress(OSError):
+                    d.mkdir(exist_ok=True)
+                    if d.stat().st_mode != mode: os.chmod(d, mode)
             for x in late:                              # 都还原了再说:没人在听的时候,说话会报错
                 say(BAD, "跑的时候有人动过这个文件", x, "这一遍不算。%s。每次都这样,就是测试自己动的:让它别动,或者把原文件和原来的 tests/ 一起写进 --tests" % (
                     "写的那份在这里,它照着的是临时换上的代码:只挑回新写的,别整份拷回去" if LATE in x else "删了、换回了原样,或者写的那份留不下;挪走、stash 走的是临时换上的代码"))
@@ -135,10 +136,9 @@ def trial(cmd, files, limit, usual=""):
         return (red, *(reason(text, usual) if red else ("", False)), took, text)
 
 
-def check(a, base, changed, breaks):
+def check(a, base, changed, breaks):                    # changed 是 文件: [旧模式, 新模式, 旧sha, 新sha, 状态]
     spot = lambda: git("rev-parse", "HEAD") + git("reflog", "-1", "--date=raw")         # 换走又换回来,HEAD 没变,记录会多一条
-    began, head = time.time(), spot()
-    broken = [(b, Path(b["file"]), *look(Path(b["file"]))) for b in breaks]             # 先读好:轮到它之前被人删了、改了,也照样弄坏原来那份
+    began, head, broken = time.time(), spot(), [(b, Path(b["file"]), *look(Path(b["file"]))) for b in breaks]   # 先读好:轮到它之前被人删了、改了,也照样弄坏原来那份
     # 除了测试,还有几种不换:.gitignore(换了它,.env 会冒出来);git 里没有、换了再被强杀就找不回来的(清单、移出了 git 但本地还留着的)
     mine = [f for f in changed if not hit(f, a.tests) and Path(f).name != ".gitignore" and Path(f).resolve() != a.breaks
             and not (changed[f][4] == "D" and look(Path(f)) and git("--literal-pathspecs", "ls-files", "-z", "-o", "--", f))]
@@ -169,7 +169,8 @@ def check(a, base, changed, breaks):
                 say(BAD if red else OK, "最后再跑一遍现在的代码,%s" % ("变红了:前面的红不算数" if red else "还是绿的"), why=why)
     finally:                                            # 被叫停也要说
         if spot() != head:
-            say(BAD, "跑的时候有人提交过、换过分支或 stash 过。里面可能有临时换上的代码,目录里的才是原样,逐行核对", "git log --cc --reflog --since=%d" % began)
+            say(BAD, "跑的时候有人提交过、换过分支或 stash 过,里面可能有临时换上的代码。原样在开跑时的提交 %s 里,逐行核对" % head[:9].decode(),
+                "git log --cc --reflog --since=%d" % began)
     for gone, f in (row.split("\t", 2)[1:] for row in git("diff-tree", "-r", "-z", "--no-renames", "--numstat", base, head.split()[0])):
         if hit(f, a.tests) and gone != "0" and changed[f][4] != "A":
             say(SEE, "旧测试删改了 %s 行" % gone.replace("-", "?"), f)
@@ -208,8 +209,7 @@ def main():
         return ("有还没提交的改动:\n  %s\n先看 git diff HEAD。是你写的,提交了再跑,不该进仓库的写进 .gitignore。上次检查被强杀、没来得及还原的(目录里是旧代码或改坏的代码),"
                 "在仓库根目录跑这行还原,收错了去 git stash list 里找:\n  git stash -u%s\n都不是,就别提交也别收走:可能是别的会话正在写,先问人" % (left, keep and " -- ." + keep))
     base = git("merge-base", a.base, "HEAD").decode().strip()
-    rows = git("diff-tree", "-r", "-z", "--no-renames", base, "HEAD")
-    changed = {f: meta[1:].split() for meta, f in zip(rows[::2], rows[1::2])}   # 旧模式 新模式 旧sha 新sha 状态
+    changed = {f: meta[1:].split() for meta, f in zip(*[iter(git("diff-tree", "-r", "-z", "--no-renames", base, "HEAD"))] * 2)}     # 两个一组
     if not any(a.same or hit(f, a.tests) and how[4] != "D" for f, how in changed.items()):
         return "和 %s 比,没有%s" % (a.base, "任何改动" if a.same else "新增或改过的测试(按 --tests %s 找的)。只重构就加 --same" % " ".join(a.tests))
     tracked = set(git("ls-files", "-z"))                # 写了却一个文件都对不上,多半是写错了:不说的话,那里的测试会被当成实现
