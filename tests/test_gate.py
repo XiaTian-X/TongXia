@@ -768,9 +768,11 @@ class 不留痕迹(Repo):
                           ("不记移动的仓库里,提交了改坏的代码", commit[:-2])):
             with self.subTest(how):
                 self.git("checkout", "-q", "-f", "work")
-                if "不记移动" in how:                        # 开跑之前就没有记录
+                if "不记移动" in how:                        # 从来没记过,只有早先收起来的一份:有它在,git log --reflog 就不看当前提交了
                     self.git("config", "core.logAllRefUpdates", "false")
-                    self.git("reflog", "expire", "--expire=all", "--all")
+                    os.rename(str(self.root / ".git/logs"), str(self.out / "记过的"))      # 只清空不行:文件还在,git 就接着往里记
+                    self.write({"app.py": NEW + "# 早先收起来的\n"})
+                    self.git("stash", "-q")
                 code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && %s; %s" % (took, RUN))
                 self.assertEqual(code, 1)
                 self.assertTrue("+    return n + 2" in self.shown(out) or "没提交" in how, "照它给的命令看,看不到改坏的代码")
