@@ -149,16 +149,13 @@ class 查什么(Repo):
         self.assertIn("不通过 改坏还绿,测试漏掉了这种错:负数没拦住(app.py)\n", out)
         self.assertIn("先别合:1 条不通过。2 处改坏,1 处红,0 处决定不补", out)
 
-    def test_决定不补的_列给人看_不拦(self):
+    def test_决定不补的_列给人看_不拦_理由不能是空的(self):
         self.add_up()
         code, out = self.gate([WRONG, dict(SAME_THING, accept="改了等于没改")])
         self.assertEqual(code, 0, out)
         self.assertIn("请人看 改坏还绿,决定不补:换个写法(app.py)    ← 改了等于没改", out)
         self.assertIn("可以合。2 处改坏,1 处红,1 处决定不补", out)
-
-    def test_理由是空的_照样拦(self):
-        self.add_up()
-        for nothing in ("", "  ", True):
+        for nothing in ("", "  ", True):                    # 理由是空的,照样拦
             code, out = self.gate([WRONG, dict(SAME_THING, accept=nothing)])
             self.assertEqual(code, 1, "理由写成 %r 也放行了" % nothing)
             self.assertNotIn("Traceback", out)
@@ -336,6 +333,7 @@ class 拒跑(Repo):
         self.assertEqual(code, 1)
         for name in ("app.py", "tests/t.py", "tests/改名.py"):
             self.assertIn(name, out)
+        self.assertRegex(out.splitlines()[-1], "别提交也别收走.*先问人")        # 常有会话只照最后一行做:最后一行不能是收走别人东西的命令
         self.refused(out)
         self.assertTrue((self.root / "app.py").read_text(encoding="utf-8").endswith("# 改了一半\n"))
 
@@ -421,6 +419,8 @@ class 拒跑(Repo):
 
 
 class 不留痕迹(Repo):
+    LATE = ".edited-during-check-"
+
     def messy(self):
         """各种花样的改动:换行符、权限、软链接、新增、删除、文件和目录互换。"""
         self.git("checkout", "-q", "main")
@@ -498,6 +498,8 @@ class 不留痕迹(Repo):
         self.assertIn("放到旧代码上,是绿的", out)
         self.assertIn("helper.py", os.listdir(str(self.root)))
         self.assertNotIn("改坏就红", out)
+        self.assertNotIn("有人", out)
+        self.assertEqual(self.git("status", "--porcelain"), b"")
 
     def test_换行符由_git_转换的仓库_旧代码也转换(self):
         self.git("config", "core.autocrlf", "true")
@@ -544,15 +546,18 @@ class 不留痕迹(Repo):
         self.assertNotEqual(self.tree(), before, "还没换上就动手了,这条测试没测到东西")
         if old:
             self.assertNotIn("git stash", self.gate([WRONG])[1], "正换着文件,却教人把它们收走")
+        with open(str(self.root / "app.py"), "a", encoding="utf-8") as f:
+            f.write("# 别的会话写的\n")
         how(p.pid)
         p.wait(10)
         wait(lambda: not alive(test_pid))
-        wait(lambda: self.tree() == before)
+        wait(lambda: {k: v for k, v in self.tree().items() if k != "app.py" + self.LATE + "1"} == before)
+        self.assertIn("# 别的会话写的\n", (self.root / ("app.py" + self.LATE + "1")).read_text(encoding="utf-8"))
 
-    def test_强杀(self):
+    def test_强杀_单个进程_整个进程组(self):
         self.killed(lambda pid: os.kill(pid, signal.SIGKILL))
-
-    def test_强杀整个进程组(self):
+        self.doCleanups()
+        self.setUp()
         self.killed(lambda pid: os.killpg(pid, signal.SIGKILL))
 
     def test_强杀整个进程组_在旧代码那一遍(self):
@@ -679,8 +684,49 @@ class 不留痕迹(Repo):
         self.assertEqual(len(pids), 4)                  # 现在的、旧的、改坏的,最后再跑一遍现在的
         wait(lambda: not any(alive(int(x)) for x in pids))
 
+    def test_跑的时候有人动过被换掉的文件_说出来_写的留在旁边(self):
+        """同一个目录里常有别的会话在写。分不清是谁动的,就都当成人动的:原文件照样还原,新写的一个字不丢,这一遍不算数。"""
+        long = "x" * 240 + ".py"                          # 再接上一截就超过 255 个字:挪不成
+        self.git("checkout", "-q", "main")
+        self.commit({"换回原样.txt": "旧\n", "删掉.txt": "旧\n"})
+        self.git("checkout", "-q", "-B", "work")
+        self.add_up()
+        self.commit({"换回原样.txt": "新\n", "删掉.txt": "新\n", long: "x = 1\n", "包/新的.py": "x = 1\n"})
+        before = self.tree()
+        (self.out / "别人.py").write_text(
+            "import os\nmine = '# 别的会话写的\\n'\ntext = open('app.py', encoding='utf-8').read()\n"
+            "if 'n + 1' not in text:\n    open('app.py', 'a', encoding='utf-8').write(mine)\n"
+            "if 'def up' not in text:\n    os.makedirs('包', exist_ok=True)\n    os.remove('删掉.txt')\n"
+            "    open('换回原样.txt', 'w', encoding='utf-8').write('新\\n')\n"
+            "    for new in ('包/新的.py', %r):\n        open(new, 'w', encoding='utf-8').write(mine)\n" % long, encoding="utf-8")
+        code, out = self.gate([WRONG], test='"%s" "%s"; %s' % (PY, self.out / "别人.py", RUN))
+        after = self.tree()
+        self.assertEqual({k: after.pop(k)[1].decode() for k in sorted(set(after) - set(before))}, {
+            "app.py" + self.LATE + "1": OLD + "# 别的会话写的\n",                                 # 换上旧代码的时候
+            "app.py" + self.LATE + "2": NEW.replace("n + 1", "n + 2") + "# 别的会话写的\n",       # 改坏的时候,又撞上一回
+            "包/新的.py" + self.LATE + "1": "# 别的会话写的\n"})                                  # 旧代码里没有的文件,这时存了一份
+        self.assertEqual(after, before)
+        self.assertEqual(code, 1)
+        told = [x.split("有人动过这个文件:")[1].split("    ← ") for x in out.splitlines() if "有人动过这个文件:" in x]
+        self.assertEqual(sorted(x for x, why in told if "写的那份在这里" in why), sorted(set(self.tree()) - set(before)))
+        self.assertEqual(sorted(x for x, why in told if "写的那份在这里" not in why), sorted(["换回原样.txt", "删掉.txt", long]))
+        self.assertIn("先别合:6 条不通过", out)
+        self.assertRegex(self.gate([WRONG])[1], r"app\.py%s2    ← .*再删掉" % re.escape(self.LATE))      # 下一次拒跑,也要说得出这是什么
+
+    def test_跑的时候有人提交_说出来(self):
+        self.add_up()
+        code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && echo 1 > 别的.txt && git add -A && git -c maintenance.auto=false commit -qm 顺手; " + RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("有人提交过", out)
+        self.assertNotIn("Traceback", out)
+        told = re.search(r"git diff \w+ HEAD", out).group()
+        self.assertIn(b"+    return n + 2", subprocess.run(told, shell=True, cwd=str(self.root), env=self.env, stdout=subprocess.PIPE).stdout)
+        self.assertEqual((self.root / "app.py").read_text(encoding="utf-8"), NEW)
+
     def test_测试自己改了仓库里的文件_说出来(self):
         self.add_up()
+        code, out = self.gate([WRONG], test="grep -q 'n + 2' app.py && rm app.py; " + RUN)
+        self.assertEqual(code, 1, "红是因为文件没了,不是抓到了")
         self.commit({"记录.txt": ""})
         code, out = self.gate([WRONG], test="echo x >> 记录.txt; " + RUN)
         self.assertEqual(code, 1)
