@@ -39,7 +39,7 @@
 | .gitignore | ea898c0070e3aca825e82f02478d54be35c312509fa80ade7b0dad6d8a9e7990 | 所选协议范围 |
 | AGENTS.md | f829c175fe6df04decbed95a22e780df9916d60e23c06ae0c0937f07b007ced3 | 所选协议范围 |
 | CLAUDE.md | 336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49 | 所选协议范围 |
-| README.md | 41ee0f9cc2195ce61b9f5e0d61e752b46a8634d0e5de073b82d852ae19d1dae6 | 所选协议范围<br>公开说明：页首标志按《允夏品牌标识展示许可证》展示，图样来源及声明见 README 末尾。标志、徽章和第三方引文不在本次授权范围内。 |
+| README.md | deaf38973c3ad3cd791f0982ba8ccf7bf91d9050be3790ec0343d6ebbff17b6e | 所选协议范围<br>公开说明：页首标志按《允夏品牌标识展示许可证》展示，图样来源及声明见 README 末尾。标志、徽章和第三方引文不在本次授权范围内。 |
 | docs/lessons.md | 214586011ad76998f4c970cd269fdab555574e8ebdefb98496bedf69c42fa276 | 所选协议范围 |
 | tests/test_gate.py | 41d110864701d5ad8b15412bbccda33f09a53de910db2175f3611f67aba03a3a | 所选协议范围<br>公开说明：仅授权原创测试内容，第三方工具的诊断信息保留原有权利。 |
 
