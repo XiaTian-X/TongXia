@@ -18,6 +18,7 @@ python3 .agents/skills/tongxia/scripts/gate.py --base main --test "python3 tests
 - 许可与权利文件(`LICENSE.md`、`PROJECT-RIGHTS.md`、`THIRD-PARTY.md`、`AI-USAGE.md`)归人类,agent 不改。
 - 推送由人类开口,agent 不自行推送。远端先有了提交时只做 `git pull --ff-only`,拉不下来就停下告诉人类,不要变基。
 - 密钥和凭据不进仓库。
+- 试“被杀”只用 TERM、HUP、INT、KILL。QUIT、SEGV、ABRT 会让 macOS 弹出“Python 意外退出”,打扰人。
 
 ## 规夏 GuīXià 规范
 
