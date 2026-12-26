@@ -232,9 +232,12 @@ class 查什么(Repo):
         self.assertNotIn("same.py", out)
 
     def test_只重构_加_same(self):
+        self.git("mv", "tests/t.py", "t.py")                # 没有 tests/ 目录的项目,也不必写 --tests
+        self.commit()
+        self.git("branch", "-f", "main")
         self.commit({"app.py": "def low(n):\n    return n if n > 0 else 0\n"})
         breaks = [{"why": "负数没拦住", "file": "app.py", "old": "n > 0", "new": "True"}]
-        code, out = self.gate(breaks, "--same")
+        code, out = self.gate(breaks, "--same", test='"%s" t.py' % PY)
         self.assertEqual(code, 0, out)
         self.assertIn("通过   同一批测试放到旧代码上,是绿的", out)
 
@@ -267,6 +270,10 @@ class 查什么(Repo):
                       ("**/pkg/**/*_test.py",)):                    # ** 可以是零层,有两个时各算各的
             code, out = self.gate([WRONG, ours], "--tests", *tests, test=test)
             self.assertEqual(code, 0, "%s\n%s" % (tests, out))
+        for tests in ("./src/pkg/", "src/{pkg,web}/", "scr/pkg/"):     # 一个文件都对不上,多半是写错了:不说的话,那里的测试会被当成实现
+            code, out = self.gate([WRONG], "--tests", "*_test.py", tests, test=test)
+            self.assertEqual(code, 1, out)
+            self.assertIn(tests + " 一个文件都对不上", out)
         out = self.gate([dict(WRONG, file="src/pkg/app_test.py", old="== tests", new="!= tests"), dict(WRONG, file="tests/t.py", old="app.low")],
                         "--tests", "*_test.py", test=test)[1]
         self.assertIn("src/pkg/app_test.py 是测试文件", out)
@@ -614,7 +621,7 @@ class 不留痕迹(Repo):
 
     def test_第一遍就被停下_测试也停(self):
         self.add_up("open(os.environ['MARK'], 'w').write(str(os.getpid()))\ntime.sleep(600)\n")
-        p = subprocess.Popen(self.args([WRONG], (), RUN, "main"), cwd=str(self.root), env=self.env, start_new_session=True,
+        p = subprocess.Popen(self.args([WRONG], (), RUN, "main"), cwd=str(self.root / "tests"), env=self.env, start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         mark = self.out / "记号"
         test_pid = int(wait(lambda: mark.exists() and mark.read_text()))

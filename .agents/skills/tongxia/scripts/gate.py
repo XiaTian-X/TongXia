@@ -185,7 +185,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", required=True, help="从哪里分出来的:分支、标签或提交")
     ap.add_argument("--test", required=True, help="测试命令,在仓库根目录跑")
-    ap.add_argument("--tests", nargs="+", action="extend", help="哪些是测试文件:目录或通配,默认 tests/")
+    ap.add_argument("--tests", nargs="+", action="extend", help="哪些是测试文件:目录或通配,从仓库根目录写起,默认 tests/")
     ap.add_argument("--breaks", type=lambda x: Path(x).resolve(), help="改坏清单")
     ap.add_argument("--same", action="store_true", help="这次不改行为:只重构,或只补测试")
     ap.add_argument("--limit", type=float, help="一遍最多跑几秒,超过就算卡住、算红。默认是第一遍的 10 倍,至少 60 秒")
@@ -210,7 +210,8 @@ def main():
     changed = {f: meta[1:].split() for meta, f in zip(rows[::2], rows[1::2])}   # 旧模式 新模式 旧sha 新sha 状态
     if not any(a.same or hit(f, a.tests) and how[4] != "D" for f, how in changed.items()):
         return "和 %s 比,没有%s" % (a.base, "任何改动" if a.same else "新增或改过的测试(按 --tests %s 找的)。只重构就加 --same" % " ".join(a.tests))
-    tracked, wrong = set(git("ls-files", "-z")), []
+    tracked = set(git("ls-files", "-z"))                # 写了却一个文件都对不上,多半是写错了:不说的话,那里的测试会被当成实现
+    wrong = ["--tests 里的 %s 一个文件都对不上" % p for p in a.tests if p != "tests/" and not any(hit(f, [p]) for f in tracked | {*changed})]
     for i, b in enumerate(breaks, 1):
         if not isinstance(b, dict) or b.get("old") == b.get("new") or not all(
                 isinstance({"accept": "", **b}.get(k), str) for k in ("why", "file", "old", "new", "accept")):
@@ -222,7 +223,7 @@ def main():
             n = now[0].count(b["old"].encode()) if now and now[1] else 0
             if n != 1:
                 wrong.append("第 %d 项:原文要在仓库里的 %s 恰好出现一次,现在是 %d 次" % (i, b["file"], n))
-    return "清单要先改对:\n  " + "\n  ".join(wrong) if wrong else detached(lambda: check(a, base, changed, breaks))
+    return "要先改对:\n  " + "\n  ".join(wrong) if wrong else detached(lambda: check(a, base, changed, breaks))
 
 
 if __name__ == "__main__":
