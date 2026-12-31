@@ -173,7 +173,7 @@ python3 tests/test_gate.py
 第三方引文、徽章和其他第三方内容保留各自的许可和署名。[第三方与保留声明](THIRD-PARTY.md) · [AI 使用说明](AI-USAGE.md)
 
 此前交付的旧版项目及其 Python 安装包继续适用各自的原授权。
-[精简前的授权范围及选版声明](https://github.com/XiaTian-X/TongXia/blob/d4250de52d39bf0c1cb1b02a2e3b8ee3cad27d76/PROJECT-RIGHTS.md) · [`2026.11.29` 版全文](https://github.com/XiaTian-X/TongXia/blob/e4fabd8b79e354fd9abc1441af596f184c1767c8/LICENSE.md) · [该版授权范围](https://github.com/XiaTian-X/TongXia/blob/e4fabd8b79e354fd9abc1441af596f184c1767c8/PROJECT-RIGHTS.md)
+[精简前的授权范围及选版声明](https://github.com/XiaTian-X/TongXia/blob/31956e4637c06f495a047c7dedc5ae2fd210a24a/PROJECT-RIGHTS.md) · [`2026.11.29` 版全文](https://github.com/XiaTian-X/TongXia/blob/1aff7367621c6caa00e4078ad03f069055de2c24/LICENSE.md) · [该版授权范围](https://github.com/XiaTian-X/TongXia/blob/1aff7367621c6caa00e4078ad03f069055de2c24/PROJECT-RIGHTS.md)
 
 页首的 同夏 TóngXià 主标志（r1）按《允夏品牌标识展示许可证》`2026.12.12` 展示，署名为 夏 Xià。根据标志采用声明，接收者可在该声明的授权范围内完整选用此基准版或同一协议（`yunxia-brand-mark-display-license`）的任一后续正式版。
 
