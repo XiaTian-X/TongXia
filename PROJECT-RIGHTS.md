@@ -13,7 +13,7 @@
 - 交付范围：下表列明的仓库原创内容及其在独立 tongxia Skill 中的相应副本，仅限 夏 Xià 有权许可的部分。仓库中的符号链接 .claude/skills/tongxia 指向 .agents/skills/tongxia/。第三方内容保留原许可、署名及出处。此前交付的版本及其安装包仍按各自的原授权使用。
 - 接收者：获取本仓库或独立 tongxia Skill 的接收者
 
-采用日期：2026-12-26
+采用日期：2026-12-31
 
 - 版本策略：明示跟随后续版本
 - 基准版：`yunxia-license` / `2026.12.12`，正文 SHA-256 `c58c3cd1ae0ab10ee31dc8df7ca03c772d738b65a4d17c69ef84f5e4357be6c7`，[首次正式交付](https://github.com/XiaTian-X/YunXia-Agreements/releases/tag/yunxia-license/v2026.12.12)为北京时间 2026.12.12。
@@ -30,18 +30,18 @@
 | 文件 | 内容 SHA-256 | 范围 |
 |---|---|---|
 | .agents/skills/tongxia/LICENSE.md | c58c3cd1ae0ab10ee31dc8df7ca03c772d738b65a4d17c69ef84f5e4357be6c7 | 保留原许可 |
-| .agents/skills/tongxia/NOTICE.md | 7218b5a137f7644b6507fc06f3564c020cd45d97059feea0cf0f215ab96cfc1b | 保留原许可 |
-| .agents/skills/tongxia/SKILL.md | 6c487c0ca20b724dd3787c6b86cf8d534fc51e2fda642b9706c02899ed1b5c05 | 所选协议范围 |
-| .agents/skills/tongxia/scripts/gate.py | 967e9b2879e5d97402f74678a0161ace31bd7ebd563e741b19b9cd4a6c5b4fa8 | 所选协议范围 |
+| .agents/skills/tongxia/NOTICE.md | 144963ef5d124fae2fe3ca8fabd2f486402d1403c3b59b0c637d7111d6a90d81 | 保留原许可 |
+| .agents/skills/tongxia/SKILL.md | f6eb31dbe5132b0d5ab754ec82ee42fc5835a04ad701e4b02c18081748be3429 | 所选协议范围 |
+| .agents/skills/tongxia/scripts/gate.py | 88ca7f7213640788a8517ec17dd9f0338da6391e2069f3ba63a7b05a690f86f4 | 所选协议范围 |
 | .claude/settings.json | 6325509a6bc50fa4bb0fb45f63fc007735e9720be8f37f47f1ea035b7ea1f0c9 | 所选协议范围 |
 | .github/dependabot.yml | c488a3b30ff1dda84c6e817820bd98187c8e88083e957813c01a271ba114e65a | 所选协议范围 |
 | .github/workflows/tests.yml | d00c7067aa5b9edd6fc12566b89c1a2e927766f342f63370b659c16a23dde7cf | 所选协议范围<br>公开说明：仅授权工作流中的原创配置，所引用的外部 Actions 保留各自的许可。 |
 | .gitignore | ea898c0070e3aca825e82f02478d54be35c312509fa80ade7b0dad6d8a9e7990 | 所选协议范围 |
 | AGENTS.md | f829c175fe6df04decbed95a22e780df9916d60e23c06ae0c0937f07b007ced3 | 所选协议范围 |
 | CLAUDE.md | 336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49 | 所选协议范围 |
-| README.md | deaf38973c3ad3cd791f0982ba8ccf7bf91d9050be3790ec0343d6ebbff17b6e | 所选协议范围<br>公开说明：页首标志按《允夏品牌标识展示许可证》展示，图样来源及声明见 README 末尾。标志、徽章和第三方引文不在本次授权范围内。 |
-| docs/lessons.md | 214586011ad76998f4c970cd269fdab555574e8ebdefb98496bedf69c42fa276 | 所选协议范围 |
-| tests/test_gate.py | 41d110864701d5ad8b15412bbccda33f09a53de910db2175f3611f67aba03a3a | 所选协议范围<br>公开说明：仅授权原创测试内容，第三方工具的诊断信息保留原有权利。 |
+| README.md | a22d42fcfdf0b50d59627e7d18c0d35ba450338df1029b8b1aa3ce1b12d18221 | 所选协议范围<br>公开说明：页首标志按《允夏品牌标识展示许可证》展示，图样来源及声明见 README 末尾。标志、徽章和第三方引文不在本次授权范围内。 |
+| docs/lessons.md | cea00e1da2fe64690ac444fb8a22998d2dee60b2f5b03a88918e6228d78243b5 | 所选协议范围 |
+| tests/test_gate.py | 7309a2d77fc0e3b39d3a0ad932548618c14e13173ab1b6b4bda5db9b209a42ac | 所选协议范围<br>公开说明：仅授权原创测试内容，第三方工具的诊断信息保留原有权利。 |
 
 范围按列出的内容快照确定。文件名和管理记录不是额外的下游许可条件。
 排除项只表示未由本声明授权，不证明其不在交付物中或无需履行其他条件。
